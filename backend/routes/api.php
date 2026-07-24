@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\HabitController;
+use App\Http\Controllers\Api\HabitCompletionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register']);
@@ -11,4 +13,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::apiResource('habits', HabitController::class);
+    Route::post('/habits/{habit}/complete', [HabitCompletionController::class, 'store']);
+    Route::get('/habits/{habit}/completions', [HabitCompletionController::class, 'index']);
+    Route::get('/achievements', [AchievementController::class, 'index']);
 });

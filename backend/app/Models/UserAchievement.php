@@ -10,6 +10,7 @@ class UserAchievement extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'user_id',
         'achievement_id',
         'unlocked_at',
     ];
