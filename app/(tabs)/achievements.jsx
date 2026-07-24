@@ -15,10 +15,8 @@ const awards = [
 
 export default function Achievements() {
     const { habits } = useHabits();
-
     const max = Math.max(0, ...habits.map((h) => h.streak));
     const total = habits.reduce((a, h) => a + h.total, 0);
-
     const unlockedCount = awards.filter(
         (a) => (a[1].includes("Step") ? total : max) >= a[3]
     ).length;
@@ -43,14 +41,9 @@ export default function Achievements() {
                 contentContainerStyle={s.list}
                 renderItem={({ item }) => {
                     const value = item[1].includes("Step") ? total : max;
-
                     const unlocked = value >= item[3];
-
-                    const progress = Math.min(
-                        1,
-                        value / item[3]
-                    );
-
+                    const progress = Math.min(1, value / item[3]);
+                    
                     return (
                         <View
                             style={[

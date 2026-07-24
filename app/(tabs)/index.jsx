@@ -94,6 +94,7 @@ export default function Home() {
             {view === "Today" ? (
                 <FlatList
                     data={habits}
+                    showsVerticalScrollIndicator={false}
                     keyExtractor={(x) => x.id}
                     contentContainerStyle={s.list}
                     renderItem={({ item, index }) => (
@@ -122,6 +123,7 @@ export default function Home() {
             ) : (
                 <FlatList
                     data={habits}
+                    showsVerticalScrollIndicator={false}
                     keyExtractor={(x) => x.id}
                     contentContainerStyle={s.list}
                     renderItem={({ item }) => (
@@ -197,6 +199,7 @@ const s = StyleSheet.create({
 
     segment: {
         marginHorizontal: 20,
+        marginBottom: 12,
         backgroundColor: colors.card,
         borderRadius: 12,
         padding: 3,

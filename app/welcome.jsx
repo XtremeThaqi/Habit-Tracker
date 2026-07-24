@@ -4,44 +4,33 @@ import {
     Pressable,
     StyleSheet,
 } from "react-native";
-
 import { router } from "expo-router";
-
 import { useHabits } from "../src/context/HabitContext";
 import { colors } from "../src/theme";
 
-
 export default function Welcome() {
-
     const { setOnboarded } = useHabits();
-
-
     const go = async () => {
         await setOnboarded();
         router.replace("/create");
     };
 
-
     return (
         <View style={s.page}>
-
             <View style={s.mark}>
                 <Text style={s.icon}>
                     ✓
                 </Text>
             </View>
 
-
             <Text style={s.title}>
                 Make every day{"\n"}
                 count.
             </Text>
 
-
             <Text style={s.copy}>
                 A quiet space for the routines that make you feel your best.
             </Text>
-
 
             <Pressable
                 style={s.button}
@@ -51,15 +40,11 @@ export default function Welcome() {
                     Get Started
                 </Text>
             </Pressable>
-
         </View>
     );
 }
 
-
-
 const s = StyleSheet.create({
-
     page: {
         flex: 1,
         backgroundColor: colors.bg,
@@ -67,7 +52,6 @@ const s = StyleSheet.create({
         justifyContent: "center",
         padding: 28,
     },
-
 
     mark: {
         width: 88,
@@ -79,13 +63,11 @@ const s = StyleSheet.create({
         marginBottom: 32,
     },
 
-
     icon: {
         fontSize: 46,
         color: "#fff",
         fontWeight: "700",
     },
-
 
     title: {
         color: colors.text,
@@ -95,7 +77,6 @@ const s = StyleSheet.create({
         textAlign: "center",
     },
 
-
     copy: {
         color: colors.muted,
         fontSize: 17,
@@ -104,7 +85,6 @@ const s = StyleSheet.create({
         marginTop: 18,
         maxWidth: 290,
     },
-
 
     button: {
         position: "absolute",
@@ -118,11 +98,9 @@ const s = StyleSheet.create({
         alignItems: "center",
     },
 
-
     buttonText: {
         color: "#fff",
         fontSize: 17,
         fontWeight: "700",
     },
-
 });

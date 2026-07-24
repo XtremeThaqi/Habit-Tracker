@@ -1,47 +1,15 @@
-import {
-    View,
-    Text,
-    Pressable,
-    StyleSheet,
-} from "react-native";
-
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
-
-import {
-    Gesture,
-    GestureDetector,
-} from "react-native-gesture-handler";
-
-import Animated, {
-    FadeInDown,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-} from "react-native-reanimated";
-
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { router } from "expo-router";
-
 import { colors } from "../theme";
-import {
-    today,
-    useHabits,
-} from "../context/HabitContext";
+import { today, useHabits } from "../context/HabitContext";
 
-
-export default function HabitCard({
-    habit,
-    index,
-    onDelete,
-}) {
-
+export default function HabitCard({ habit, onDelete, }) {
     const { toggle } = useHabits();
-
-    const done = !!habit.history[today()];
-
-
+    const done = !!habit.history?.[today()];
     const x = useSharedValue(0);
-
-
     const style = useAnimatedStyle(() => ({
         transform: [
             {
@@ -50,9 +18,9 @@ export default function HabitCard({
         ],
     }));
 
-
-    const pan = Gesture
-        .Pan()
+    const pan = Gesture.Pan()
+        .activeOffsetX([-10, 10])
+        .failOffsetY([-10, 10])
         .onUpdate((e) => {
             x.value = Math.min(
                 0,
@@ -65,19 +33,15 @@ export default function HabitCard({
             );
         });
 
-
     const complete = () => {
         Haptics.impactAsync(
             Haptics.ImpactFeedbackStyle.Medium
         );
-
         toggle(habit.id);
     };
 
-
     return (
         <View style={s.wrap}>
-
             <Pressable
                 onPress={onDelete}
                 style={s.delete}
@@ -87,47 +51,47 @@ export default function HabitCard({
                 </Text>
             </Pressable>
 
-
             <GestureDetector gesture={pan}>
-
                 <Animated.View
-                    entering={FadeInDown.delay(index * 60)}
                     style={[
                         s.card,
                         done && s.done,
                         style,
                     ]}
                 >
-
                     <Pressable
                         onPress={() =>
                             router.push(`/habit/${habit.id}`)
                         }
                         style={s.main}
-                        android_ripple={{ color: "transparent" }}
+                        android_ripple={{
+                            color: "transparent",
+                        }}
                     >
-
                         <Text style={s.emoji}>
-                            {habit.emoji}
+                            {habit.emoji || "⭐"}
                         </Text>
 
-
                         <View style={{ flex: 1 }}>
-
                             <Text style={s.name}>
                                 {habit.name}
                             </Text>
 
-
                             <Text style={s.sub}>
-                                {habit.streak} day streak · {habit.total} completions
+                                {habit.total === 0
+                                    ? "No progress yet"
+                                    : done
+                                        ? "✓ Completed today"
+                                        : habit.streak > 0
+                                            ? `🔥 ${habit.streak} ${habit.streak === 1 ? "day" : "days"
+                                            } streak`
+                                            : `${habit.total} ${habit.total === 1
+                                                ? "completion"
+                                                : "completions"
+                                            }`}
                             </Text>
-
                         </View>
-
                     </Pressable>
-
-
 
                     <Pressable
                         onPress={complete}
@@ -135,28 +99,22 @@ export default function HabitCard({
                             s.check,
                             done && s.checked,
                         ]}
-                        android_ripple={{ color: "transparent" }}
+                        android_ripple={{
+                            color: "transparent",
+                        }}
                     >
-
                         <Text style={s.tick}>
                             {done ? "✓" : ""}
                         </Text>
-
                     </Pressable>
 
-
                 </Animated.View>
-
             </GestureDetector>
-
         </View>
     );
 }
 
-
-
 const s = StyleSheet.create({
-
     wrap: {
         marginHorizontal: 20,
         marginBottom: 12,
@@ -164,7 +122,6 @@ const s = StyleSheet.create({
         backgroundColor: colors.danger,
         overflow: "hidden",
     },
-
 
     card: {
         backgroundColor: colors.card,
@@ -175,11 +132,9 @@ const s = StyleSheet.create({
         alignItems: "center",
     },
 
-
     done: {
         backgroundColor: "#123021",
     },
-
 
     main: {
         flex: 1,
@@ -188,11 +143,9 @@ const s = StyleSheet.create({
         gap: 13,
     },
 
-
     emoji: {
         fontSize: 32,
     },
-
 
     name: {
         color: colors.text,
@@ -200,13 +153,11 @@ const s = StyleSheet.create({
         fontWeight: "700",
     },
 
-
     sub: {
         color: colors.muted,
         fontSize: 13,
         marginTop: 5,
     },
-
 
     check: {
         width: 32,
@@ -218,19 +169,16 @@ const s = StyleSheet.create({
         justifyContent: "center",
     },
 
-
     checked: {
         backgroundColor: colors.green,
         borderColor: colors.green,
     },
-
 
     tick: {
         color: "#061709",
         fontWeight: "900",
         fontSize: 18,
     },
-
 
     delete: {
         position: "absolute",
@@ -241,7 +189,6 @@ const s = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-
 
     deleteText: {
         fontWeight: "800",

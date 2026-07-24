@@ -14,42 +14,24 @@ import {
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
-import {
-    useHabits,
-    today,
-} from "../../src/context/HabitContext";
-
+import { useHabits, today } from "../../src/context/HabitContext";
 
 export default function Detail() {
-
     const { id } = useLocalSearchParams();
-
-    const {
-        habit,
-        toggle,
-    } = useHabits();
-
-
+    const { habit, toggle, } = useHabits();
     const h = habit(id);
-
     if (!h) return null;
-
-
     const done = !!h.history?.[today()];
-
 
     const completedDays = Object.values(h.history || {})
         .filter(Boolean)
         .length;
 
-
     const totalDays = Object.keys(h.history || {}).length;
-
 
     const successRate = totalDays
         ? Math.round((completedDays / totalDays) * 100)
         : 0;
-
 
     const formattedDate = h.createdAt
         ? new Date(h.createdAt).toLocaleDateString("en-GB", {
@@ -59,11 +41,9 @@ export default function Detail() {
         })
         : "-";
 
-
     return (
         <Screen>
             <ScrollView>
-
                 <View style={s.nav}>
                     <Pressable onPress={() => router.back()}>
                         <Text style={s.back}>
@@ -72,23 +52,18 @@ export default function Detail() {
                     </Pressable>
                 </View>
 
-
                 <View style={s.hero}>
-
                     <Text style={s.emoji}>
                         {h.emoji}
                     </Text>
-
 
                     <Text style={s.name}>
                         {h.name}
                     </Text>
 
-
                     <Text style={s.sub}>
                         {h.streak} day current streak
                     </Text>
-
 
                     <Pressable
                         style={[
@@ -97,76 +72,54 @@ export default function Detail() {
                         ]}
                         onPress={() => toggle(h.id)}
                     >
-
                         <Text style={s.buttonText}>
                             {done
                                 ? "Completed today ✓"
                                 : "Complete today"}
                         </Text>
-
                     </Pressable>
-
                 </View>
 
-
-
                 <View style={s.stats}>
-
                     <Box
                         n={h.streak}
                         t="Current streak"
                     />
-
 
                     <Box
                         n={`${successRate}%`}
                         t="Success rate"
                     />
 
-
                     <Box
                         n={formattedDate}
                         t="Started"
                     />
-
                 </View>
 
-
-
                 <View style={s.section}>
-
                     <Text style={s.sectionTitle}>
                         30-day activity
                     </Text>
-
 
                     <View style={s.map}>
 
                         <Heatmap
                             history={h.history ?? {}}
                         />
-
                     </View>
-
                 </View>
-
-
             </ScrollView>
         </Screen>
     );
 }
 
-
-
 function Box({ n, t }) {
-
     return (
         <View style={s.box}>
-
             <Text style={s.num}>
                 {n}
             </Text>
-
 
             <Text style={s.boxText}>
                 {t}
@@ -174,17 +127,12 @@ function Box({ n, t }) {
 
         </View>
     );
-
 }
 
-
-
 const s = StyleSheet.create({
-
     nav: {
         padding: 20,
     },
-
 
     backText: {
         color: colors.accent,
@@ -192,12 +140,10 @@ const s = StyleSheet.create({
         fontWeight: "700",
     },
 
-
     back: {
         color: colors.accent,
         fontSize: 18,
     },
-
 
     hero: {
         alignItems: "center",
@@ -205,11 +151,9 @@ const s = StyleSheet.create({
         paddingHorizontal: 20,
     },
 
-
     emoji: {
         fontSize: 70,
     },
-
 
     name: {
         color: colors.text,
@@ -218,12 +162,10 @@ const s = StyleSheet.create({
         marginTop: 12,
     },
 
-
     sub: {
         color: colors.muted,
         marginTop: 5,
     },
-
 
     button: {
         marginTop: 24,
@@ -233,11 +175,9 @@ const s = StyleSheet.create({
         paddingHorizontal: 40,
     },
 
-
     completed: {
         backgroundColor: colors.green,
     },
-
 
     buttonText: {
         color: "#fff",
@@ -245,13 +185,11 @@ const s = StyleSheet.create({
         fontSize: 16,
     },
 
-
     stats: {
         flexDirection: "row",
         padding: 20,
         gap: 9,
     },
-
 
     box: {
         flex: 1,
@@ -260,13 +198,11 @@ const s = StyleSheet.create({
         padding: 12,
     },
 
-
     num: {
         color: colors.text,
         fontSize: 20,
         fontWeight: "800",
     },
-
 
     boxText: {
         color: colors.muted,
@@ -274,11 +210,9 @@ const s = StyleSheet.create({
         marginTop: 3,
     },
 
-
     section: {
         padding: 20,
     },
-
 
     sectionTitle: {
         color: colors.text,
@@ -287,11 +221,9 @@ const s = StyleSheet.create({
         marginBottom: 12,
     },
 
-
     map: {
         backgroundColor: colors.card,
         borderRadius: 20,
         padding: 18,
     },
-
 });
