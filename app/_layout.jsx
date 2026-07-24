@@ -2,6 +2,10 @@ import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import {
+    AuthProvider
+} from "../src/context/AuthContext";
+
+import {
     HabitProvider,
     useHabits
 } from "../src/context/HabitContext";
@@ -37,14 +41,19 @@ function AppContent() {
     );
 }
 
-
 export default function RootLayout() {
 
     return (
-        <GestureHandlerRootView style={{ flex: 1 }}>
-            <HabitProvider>
-                <AppContent />
-            </HabitProvider>
+
+        <GestureHandlerRootView
+            style={{ flex: 1 }}
+        >
+            <AuthProvider>
+                <HabitProvider>
+                    <AppContent />
+                </HabitProvider>
+            </AuthProvider>
         </GestureHandlerRootView>
+
     );
 }

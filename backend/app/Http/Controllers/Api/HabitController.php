@@ -13,34 +13,72 @@ class HabitController extends Controller
 {
     public function index(Request $request)
     {
-        return HabitResource::collection($request->user()->habits()->latest()->get());
+        $habits = $request->user()
+            ->habits()
+            ->with('completions')
+            ->latest()
+            ->get();
+
+        return HabitResource::collection($habits);
     }
+
 
     public function store(StoreHabitRequest $request): HabitResource
     {
-        $habit = $request->user()->habits()->create($request->validated());
+        $habit = $request->user()
+            ->habits()
+            ->create($request->validated());
+
+
+        $habit->load('completions');
+
 
         return new HabitResource($habit);
     }
+
 
     public function show(Request $request, Habit $habit): HabitResource
     {
-        $habit = $request->user()->habits()->findOrFail($habit->id);
+        $habit = $request->user()
+            ->habits()
+            ->with('completions')
+            ->findOrFail($habit->id);
+
 
         return new HabitResource($habit);
     }
 
+
     public function update(UpdateHabitRequest $request, Habit $habit): HabitResource
     {
-        $habit = $request->user()->habits()->findOrFail($habit->id);
-        $habit->update($request->validated());
+        $habit = $request->user()
+            ->habits()
+            ->findOrFail($habit->id);
 
-        return new HabitResource($habit->refresh());
+
+        $habit->update(
+            $request->validated()
+        );
+
+
+        $habit->load('completions');
+
+
+        return new HabitResource(
+            $habit->refresh()
+        );
     }
+
 
     public function destroy(Request $request, Habit $habit)
     {
-        $request->user()->habits()->findOrFail($habit->id)->delete();
+        $habit = $request->user()
+            ->habits()
+            ->findOrFail($habit->id);
+
+
+        $habit->delete();
+
 
         return response()->noContent();
     }

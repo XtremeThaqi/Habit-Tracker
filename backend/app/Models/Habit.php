@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\HabitCompletion;
 
 class Habit extends Model
 {
@@ -18,8 +19,10 @@ class Habit extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function completions(): HasMany
+    public function completions()
     {
-        return $this->hasMany(HabitCompletion::class);
+        return $this->hasMany(
+            HabitCompletion::class
+        );
     }
 }

@@ -8,7 +8,7 @@ import Screen from "../src/components/Screen";
 const emojis = [
     // Health
     "💧", "🥗", "🍎", "🥑", "😴",
-    "🏃", "🚴", "🏋️", "🧘",  "🧴",
+    "🏃", "🚴", "🏋️", "🧘", "🧴",
 
     // Learning
     "📚", "✍️", "📝", "🎓", "💡", "🧠", "🖊️", "🔬",
@@ -39,12 +39,14 @@ export default function Create() {
     const [emoji, setEmoji] = useState("🌱");
     const { addHabit } = useHabits();
 
-    const create = () => {
+    const create = async () => {
         if (!name.trim()) return;
-        addHabit(
+
+        await addHabit(
             name.trim(),
             emoji
         );
+
         router.replace("/(tabs)");
     };
 

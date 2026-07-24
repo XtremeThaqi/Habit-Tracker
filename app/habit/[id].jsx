@@ -14,27 +14,39 @@ import {
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
-import { useHabits, today } from "../../src/context/HabitContext";
+import { useHabits } from "../../src/context/HabitContext";
+
+const today = () =>
+    new Date().toISOString().slice(0, 10);
 
 export default function Detail() {
     const { id } = useLocalSearchParams();
-    const { habit, toggle, } = useHabits();
-    const h = habit(id);
+    const { habits, completeHabit } = useHabits();
+
+    const h = habits.find(
+        habit => habit.id.toString() === id
+    );
+
     if (!h) return null;
-    const done = !!h.history?.[today()];
 
-    const completedDays = Object.values(h.history || {})
-        .filter(Boolean)
-        .length;
+    const done = h.completions?.some(
+        completion =>
+            completion.date === today() &&
+            completion.completed
+    );
 
-    const totalDays = Object.keys(h.history || {}).length;
+    const completedDays = h.completions?.filter(
+        c => c.completed
+    ).length || 0;
+
+    const totalDays = h.completions?.length || 0;
 
     const successRate = totalDays
         ? Math.round((completedDays / totalDays) * 100)
         : 0;
 
-    const formattedDate = h.createdAt
-        ? new Date(h.createdAt).toLocaleDateString("en-GB", {
+    const formattedDate = h.created_at
+        ? new Date(h.created_at).toLocaleDateString("en-GB", {
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -62,7 +74,7 @@ export default function Detail() {
                     </Text>
 
                     <Text style={s.sub}>
-                        {h.streak} day current streak
+                        {completedDays} day current streak
                     </Text>
 
                     <Pressable
@@ -105,7 +117,14 @@ export default function Detail() {
                     <View style={s.map}>
 
                         <Heatmap
-                            history={h.history ?? {}}
+                            history={
+                                Object.fromEntries(
+                                    (h.completions || []).map(c => [
+                                        c.date,
+                                        c.completed
+                                    ])
+                                )
+                            }
                         />
                     </View>
                 </View>
