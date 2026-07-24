@@ -25,11 +25,9 @@ export const HabitProvider = ({ children }) => {
     const fetchHabits = async () => {
         try {
             const response = await api.get("/habits");
-            console.log(
-                "HABITS FROM API:",
-                JSON.stringify(response.data, null, 2)
-            );
-
+            if (__DEV__) {
+                console.log("📋 HABITS FROM API:", response.data);
+            }
             setHabits(response.data.data || []);
         } catch (error) {
             console.log(
