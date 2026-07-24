@@ -27,7 +27,7 @@ export default function Statistics() {
     const doneToday = habits.filter(h =>
         h.completions?.some(
             c =>
-                c.date === today() &&
+                c.date.startsWith(today()) &&
                 c.completed
         )
     ).length;
@@ -49,14 +49,12 @@ export default function Statistics() {
             h => h.longest || h.streak || 0
         )
     );
-
-
-
+    
     const getHistory = (habit) => {
 
         return Object.fromEntries(
             (habit.completions || []).map(c => [
-                c.date,
+                c.date.slice(0, 10),
                 c.completed
             ])
         );
@@ -185,12 +183,8 @@ function Stat({ n, t }) {
             </Text>
 
         </View>
-
     );
-
 }
-
-
 
 const s = StyleSheet.create({
 

@@ -1,18 +1,10 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
-
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-
-import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring
-} from "react-native-reanimated";
-
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { router } from "expo-router";
-
 import { colors } from "../theme";
-import { useHabits, isToday } from "../context/HabitContext";
+import { useHabits, today } from "../context/HabitContext";
 
 
 export default function HabitCard({ habit, onDelete }) {
@@ -71,15 +63,11 @@ export default function HabitCard({ habit, onDelete }) {
         });
 
     const complete = () => {
-
         Haptics.impactAsync(
             Haptics.ImpactFeedbackStyle.Medium
         );
-
         completeHabit(habit.id);
-
     };
-
     return (
         <View style={s.wrap}>
             <Pressable
