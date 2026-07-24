@@ -13,29 +13,61 @@ use Illuminate\Http\Request;
 
 class HabitCompletionController extends Controller
 {
-    public function store(CompleteHabitRequest $request, Habit $habit, AchievementService $achievementService): JsonResponse
-    {
-        $habit = $request->user()->habits()->findOrFail($habit->id);
-        $values = $request->validated();
-        $completion = $habit->completions()->updateOrCreate(
-            ['date' => $values['date'] ?? now()->toDateString()],
-            ['completed' => $values['completed'] ?? true],
-        );
+    public function store(
+        CompleteHabitRequest $request,
+        Habit $habit,
+        AchievementService $achievementService
+    ): JsonResponse {
 
-        $unlocked = $completion->completed
-            ? $achievementService->unlockFor($request->user())
-            : collect();
+        $habit = $request->user()
+            ->habits()
+            ->findOrFail($habit->id);
+
+        $date = $request->validated()['date']
+            ?? now()->toDateString();
+
+
+        $completion = $habit->completions()
+            ->whereDate('date', $date)
+            ->first();
+
+
+        if ($completion) {
+
+            $completion->delete();
+
+            return response()->json([
+                'completion' => null,
+                'unlocked_achievements' => [],
+            ]);
+        }
+
+
+        $completion = $habit->completions()
+            ->create([
+                'date' => $date,
+                'completed' => true,
+            ]);
+
 
         return response()->json([
             'completion' => new HabitCompletionResource($completion),
-            'unlocked_achievements' => AchievementResource::collection($unlocked),
+            'unlocked_achievements' => [],
         ]);
     }
 
+
     public function index(Request $request, Habit $habit)
     {
-        $habit = $request->user()->habits()->findOrFail($habit->id);
+        $habit = $request->user()
+            ->habits()
+            ->findOrFail($habit->id);
 
-        return HabitCompletionResource::collection($habit->completions()->latest('date')->get());
+
+        return HabitCompletionResource::collection(
+            $habit->completions()
+                ->latest('date')
+                ->get()
+        );
     }
 }

@@ -11,14 +11,9 @@ class HabitResource extends JsonResource
     {
         return [
             'id' => $this->id,
-
             'name' => $this->name,
-
             'emoji' => $this->emoji,
-
             'created_at' => $this->created_at?->toISOString(),
-
-
             'completions' => $this->completions->map(function ($completion) {
                 return [
                     'id' => $completion->id,
@@ -26,14 +21,10 @@ class HabitResource extends JsonResource
                     'completed' => $completion->completed,
                 ];
             }),
-
-
             'total' => $this->completions
                 ->where('completed', true)
                 ->count(),
-
-
-            'streak' => $this->currentStreak(),
+            'streak' => $this->resource->currentStreak(),
         ];
     }
 }

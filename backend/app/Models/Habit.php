@@ -25,4 +25,32 @@ class Habit extends Model
             HabitCompletion::class
         );
     }
+
+    public function currentStreak()
+{
+    $streak = 0;
+
+    $days = $this->completions()
+        ->where('completed', true)
+        ->orderByDesc('date')
+        ->pluck('date')
+        ->map(fn($date) => $date->format('Y-m-d'));
+
+    $today = now()->format('Y-m-d');
+
+    foreach ($days as $index => $day) {
+
+        if (
+            $day === now()
+                ->subDays($index)
+                ->format('Y-m-d')
+        ) {
+            $streak++;
+        } else {
+            break;
+        }
+    }
+
+    return $streak;
+}
 }

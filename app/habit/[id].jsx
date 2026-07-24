@@ -14,7 +14,7 @@ import {
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
-import { useHabits } from "../../src/context/HabitContext";
+import { useHabits, isToday } from "../../src/context/HabitContext";
 
 const today = () =>
     new Date().toISOString().slice(0, 10);
@@ -31,7 +31,7 @@ export default function Detail() {
 
     const done = h.completions?.some(
         completion =>
-            completion.date === today() &&
+            isToday(completion.date) &&
             completion.completed
     );
 
@@ -82,7 +82,7 @@ export default function Detail() {
                             s.button,
                             done && s.completed,
                         ]}
-                        onPress={() => toggle(h.id)}
+                        onPress={() => completeHabit(h.id)}
                     >
                         <Text style={s.buttonText}>
                             {done

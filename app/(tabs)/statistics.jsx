@@ -10,32 +10,68 @@ import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
 import { useHabits, today } from "../../src/context/HabitContext";
 
+
 export default function Statistics() {
+
     const { habits } = useHabits();
 
+
+
     const total = habits.reduce(
-        (a, h) => a + h.total,
+        (sum, h) => sum + (h.total || 0),
         0
     );
 
-    const done = habits.filter(
-        (h) => h.history[today()]
+
+
+    const doneToday = habits.filter(h =>
+        h.completions?.some(
+            c =>
+                c.date === today() &&
+                c.completed
+        )
     ).length;
+
+
 
     const streak = Math.max(
         0,
-        ...habits.map((h) => h.streak)
+        ...habits.map(
+            h => h.streak || 0
+        )
     );
+
+
 
     const longest = Math.max(
         0,
-        ...habits.map((h) => h.longest)
+        ...habits.map(
+            h => h.longest || h.streak || 0
+        )
     );
+
+
+
+    const getHistory = (habit) => {
+
+        return Object.fromEntries(
+            (habit.completions || []).map(c => [
+                c.date,
+                c.completed
+            ])
+        );
+
+    };
+
+
 
     return (
         <Screen>
+
             <ScrollView>
+
                 <View style={s.head}>
+
                     <Text style={s.kicker}>
                         YOUR PROGRESS
                     </Text>
@@ -43,78 +79,121 @@ export default function Statistics() {
                     <Text style={s.title}>
                         Statistics
                     </Text>
+
                 </View>
 
+
+
                 <View style={s.grid}>
+
                     <Stat
-                        n={`${done}/${habits.length}`}
+                        n={`${doneToday}/${habits.length}`}
                         t="Today"
                     />
+
 
                     <Stat
                         n={streak}
                         t="Current streak"
                     />
 
+
                     <Stat
                         n={longest}
                         t="Best streak"
                     />
 
+
                     <Stat
                         n={total}
                         t="Completions"
                     />
+
                 </View>
 
+
+
                 <View style={s.section}>
+
                     <Text style={s.sectionTitle}>
                         Last 30 days
                     </Text>
 
+
                     <View style={s.chart}>
+
+
                         {habits.length ? (
-                            habits.map((h) => (
+
+                            habits.map(h => (
+
                                 <View
                                     key={h.id}
                                     style={s.row}
                                 >
+
                                     <Text style={s.label}>
                                         {h.emoji} {h.name}
                                     </Text>
 
+
                                     <Heatmap
-                                        history={h.history}
+                                        history={
+                                            getHistory(h)
+                                        }
                                     />
+
                                 </View>
+
                             ))
+
                         ) : (
+
                             <Text style={s.none}>
                                 Your activity will appear here.
                             </Text>
+
                         )}
+
+
                     </View>
+
                 </View>
+
+
             </ScrollView>
+
         </Screen>
     );
 }
 
+
+
 function Stat({ n, t }) {
+
     return (
+
         <View style={s.stat}>
+
             <Text style={s.number}>
                 {n}
             </Text>
 
+
             <Text style={s.statText}>
                 {t}
             </Text>
+
         </View>
+
     );
+
 }
 
+
+
 const s = StyleSheet.create({
+
     head: {
         padding: 20,
     },
@@ -130,7 +209,6 @@ const s = StyleSheet.create({
         color: colors.text,
         fontSize: 32,
         fontWeight: "800",
-        letterSpacing: -1,
     },
 
     grid: {
@@ -156,7 +234,6 @@ const s = StyleSheet.create({
     statText: {
         color: colors.muted,
         fontSize: 12,
-        marginTop: 3,
     },
 
     section: {
@@ -183,7 +260,6 @@ const s = StyleSheet.create({
     label: {
         color: colors.text,
         fontWeight: "600",
-        fontSize: 14,
         marginBottom: 9,
     },
 
@@ -192,4 +268,5 @@ const s = StyleSheet.create({
         textAlign: "center",
         padding: 30,
     },
+
 });
