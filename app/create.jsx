@@ -1,19 +1,9 @@
-import {
-    useState,
-} from "react";
-
-import {
-    View,
-    Text,
-    TextInput,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-} from "react-native";
+import { useState } from "react";
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import { router } from "expo-router";
-import Screen from "../src/components/Screen";
 import { colors } from "../src/theme";
 import { useHabits } from "../src/context/HabitContext";
+import Screen from "../src/components/Screen";
 
 const emojis = [
     // Health
@@ -51,12 +41,10 @@ export default function Create() {
 
     const create = () => {
         if (!name.trim()) return;
-
         addHabit(
             name.trim(),
             emoji
         );
-
         router.replace("/(tabs)");
     };
 
