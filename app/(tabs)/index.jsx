@@ -195,11 +195,12 @@ const s = StyleSheet.create({
     addText: {
         color: colors.accent,
         fontSize: 26,
+        marginTop: -2,
     },
 
     segment: {
         marginHorizontal: 20,
-        marginBottom: 12,
+        marginBottom: 10,
         backgroundColor: colors.card,
         borderRadius: 12,
         padding: 3,
@@ -229,7 +230,7 @@ const s = StyleSheet.create({
 
     list: {
         paddingTop: 20,
-        paddingBottom: 30,
+        paddingBottom: 120,
     },
 
     empty: {
