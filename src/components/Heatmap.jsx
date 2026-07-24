@@ -29,11 +29,8 @@ export default function Heatmap({ history = {} }) {
         0
     ).getDate();
 
-    const firstDay = new Date(
-        year,
-        month,
-        1
-    ).getDay();
+    const firstDay =
+        (new Date(year, month, 1).getDay() + 6) % 7;
 
     const changeMonth = (amount) => {
 
@@ -133,36 +130,7 @@ export default function Heatmap({ history = {} }) {
                 </Pressable>
             </View>
 
-            <View style={s.week}>
-
-                {
-                    [
-                        "S",
-                        "M",
-                        "T",
-                        "W",
-                        "T",
-                        "F",
-                        "S",
-                    ].map((x, i) => (
-
-                        <Text
-                            key={i}
-                            style={s.weekText}
-                        >
-                            {x}
-                        </Text>
-
-                    ))
-                }
-
-            </View>
-
-
-
             <View style={s.calendar}>
-
-
                 {
                     Array.from({
                         length: firstDay
@@ -175,8 +143,6 @@ export default function Heatmap({ history = {} }) {
 
                     ))
                 }
-
-
 
                 {
                     Array.from({
@@ -226,20 +192,6 @@ const s = StyleSheet.create({
         fontSize: 28,
         fontWeight: "600",
         paddingHorizontal: 10,
-    },
-
-
-    week: {
-        flexDirection: "row",
-        marginBottom: 8,
-    },
-
-    weekText: {
-        width: 22,
-        textAlign: "center",
-        color: colors.muted,
-        fontSize: 10,
-        fontWeight: "600",
     },
 
     calendar: {
