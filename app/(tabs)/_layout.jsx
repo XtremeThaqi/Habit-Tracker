@@ -8,9 +8,7 @@ export default function TabsLayout() {
     return (
         <Tabs
             screenOptions={{
-
                 headerShown: false,
-
                 tabBarStyle: {
                     position: "absolute",
                     bottom: 30,
@@ -22,14 +20,12 @@ export default function TabsLayout() {
                     marginHorizontal: width * 0.075,
                     elevation: 10,
                 },
-
                 tabBarActiveTintColor: "#ffffff",
                 tabBarInactiveTintColor: "#777777",
                 tabBarLabelStyle: {
                     fontSize: 12,
                     fontWeight: "700",
                 },
-
                 tabBarItemStyle: {
                     justifyContent: "center",
                 },
@@ -40,49 +36,36 @@ export default function TabsLayout() {
             <Tabs.Screen
                 name="index"
                 options={{
-
                     title: "Habits",
-
                     tabBarIcon: ({ color, size }) => (
-
                         <Ionicons
                             name="checkmark-circle"
                             color={color}
                             size={size + 4}
                         />
-
                     ),
-
                 }}
             />
 
             <Tabs.Screen
                 name="achievements"
                 options={{
-
                     title: "Awards",
-
                     tabBarIcon: ({ color, size }) => (
-
                         <Ionicons
                             name="trophy"
                             color={color}
                             size={size + 4}
                         />
-
                     ),
-
                 }}
             />
 
             <Tabs.Screen
                 name="statistics"
                 options={{
-
                     title: "Stats",
-
                     tabBarIcon: ({ color, size }) => (
-
                         <Ionicons
                             name="stats-chart"
                             color={color}
@@ -91,9 +74,6 @@ export default function TabsLayout() {
                     ),
                 }}
             />
-
         </Tabs>
-
     );
-
 }

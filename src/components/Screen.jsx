@@ -8,10 +8,7 @@ export default function Screen({
 }) {
     return (
         <SafeAreaView
-            style={[
-                s.screen,
-                style,
-            ]}
+            style={[s.screen, style]}
         >
             {children}
         </SafeAreaView>

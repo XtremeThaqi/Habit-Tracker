@@ -1,34 +1,20 @@
-import {
-    View,
-    Text,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-} from "react-native";
-
-import {
-    router,
-    useLocalSearchParams,
-} from "expo-router";
-
+import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { colors } from "../../src/theme";
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
-import { colors } from "../../src/theme";
 import { useHabits, isToday } from "../../src/context/HabitContext";
 
-const today = () =>
-    new Date().toISOString().slice(0, 10);
+const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Detail() {
     const { id } = useLocalSearchParams();
     const { habits, completeHabit } = useHabits();
-
     const h = habits.find(
         habit => habit.id.toString() === id
     );
 
     if (!h) return null;
-
     const done = h.completions?.some(
         completion =>
             isToday(completion.date) &&
@@ -40,7 +26,6 @@ export default function Detail() {
     ).length || 0;
 
     const totalDays = h.completions?.length || 0;
-
     const successRate = totalDays
         ? Math.round((completedDays / totalDays) * 100)
         : 0;
@@ -115,7 +100,6 @@ export default function Detail() {
                     </Text>
 
                     <View style={s.map}>
-
                         <Heatmap
                             history={
                                 Object.fromEntries(

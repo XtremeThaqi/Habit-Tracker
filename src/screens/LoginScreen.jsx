@@ -1,21 +1,11 @@
 import React, { useState } from "react";
-import {
-    View,
-    Text,
-    TextInput,
-    Pressable,
-    StyleSheet,
-    Alert,
-    ActivityIndicator,
-} from "react-native";
-import { router } from "expo-router";
-
-import { useAuth } from "../context/AuthContext";
+import { View, Text, TextInput, Pressable, StyleSheet, Alert, ActivityIndicator } from "react-native";
 import { colors } from "../theme";
+import { router } from "expo-router";
+import { useAuth } from "../context/AuthContext";
 
 export default function LoginScreen() {
     const { login } = useAuth();
-
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -28,9 +18,7 @@ export default function LoginScreen() {
 
         try {
             setLoading(true);
-
             await login(email.trim(), password);
-
             router.replace("/(tabs)");
         } catch (error) {
             Alert.alert(

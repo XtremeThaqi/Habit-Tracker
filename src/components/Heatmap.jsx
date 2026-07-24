@@ -1,20 +1,12 @@
-import {
-    View,
-    Text,
-    Pressable,
-    StyleSheet,
-} from "react-native";
-
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useState } from "react";
 import { colors } from "../theme";
-
 
 export default function Heatmap({ history = {} }) {
     const today = new Date();
     const [date, setDate] = useState(today);
     const year = date.getFullYear();
     const month = date.getMonth();
-
 
     const monthName = date.toLocaleString(
         "default",
@@ -29,11 +21,9 @@ export default function Heatmap({ history = {} }) {
         0
     ).getDate();
 
-    const firstDay =
-        (new Date(year, month, 1).getDay() + 6) % 7;
+    const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
 
     const changeMonth = (amount) => {
-
         setDate(
             new Date(
                 year,
@@ -41,25 +31,17 @@ export default function Heatmap({ history = {} }) {
                 1
             )
         );
-
     };
 
     const formatDate = (day) => {
-        const m = String(month + 1)
-            .padStart(2, "0");
-
-        const d = String(day)
-            .padStart(2, "0");
-
-
+        const m = String(month + 1).padStart(2, "0");
+        const d = String(day).padStart(2, "0");
         return `${year}-${m}-${d}`;
-
     };
 
     const hasActivityInMonth = (y, m) => {
         return Object.keys(history).some(date => {
             const d = new Date(date);
-
             return (
                 d.getFullYear() === y &&
                 d.getMonth() === m &&
@@ -70,7 +52,6 @@ export default function Heatmap({ history = {} }) {
 
     const canGoBack = () => {
         const previous = new Date(year, month - 1, 1);
-
         return hasActivityInMonth(
             previous.getFullYear(),
             previous.getMonth()
@@ -79,7 +60,6 @@ export default function Heatmap({ history = {} }) {
 
     const canGoForward = () => {
         const next = new Date(year, month + 1, 1);
-
         return (
             next <= today
         );
@@ -143,7 +123,6 @@ export default function Heatmap({ history = {} }) {
 
                     ))
                 }
-
                 {
                     Array.from({
                         length: daysInMonth
@@ -165,13 +144,9 @@ export default function Heatmap({ history = {} }) {
             </View>
         </View>
     );
-
 }
 
-
-
 const s = StyleSheet.create({
-
     header: {
         flexDirection: "row",
         alignItems: "center",
@@ -179,13 +154,11 @@ const s = StyleSheet.create({
         marginBottom: 12,
     },
 
-
     month: {
         color: colors.text,
         fontSize: 15,
         fontWeight: "700",
     },
-
 
     arrow: {
         color: colors.accent,
@@ -219,5 +192,4 @@ const s = StyleSheet.create({
     disabled: {
         opacity: 0.25,
     },
-
 });

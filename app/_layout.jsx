@@ -1,25 +1,14 @@
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-
-import {
-    AuthProvider
-} from "../src/context/AuthContext";
-
-import {
-    HabitProvider,
-    useHabits
-} from "../src/context/HabitContext";
-
+import { AuthProvider } from "../src/context/AuthContext";
+import { HabitProvider, useHabits } from "../src/context/HabitContext";
 import AchievementPopup from "../src/components/AchievementPopup";
 
-
 function AppContent() {
-
     const {
         achievementPopup,
         setAchievementPopup
     } = useHabits();
-
 
     return (
         <>
@@ -28,7 +17,6 @@ function AppContent() {
                     headerShown: false
                 }}
             />
-
             {achievementPopup && (
                 <AchievementPopup
                     achievement={achievementPopup}
@@ -42,9 +30,7 @@ function AppContent() {
 }
 
 export default function RootLayout() {
-
     return (
-
         <GestureHandlerRootView
             style={{ flex: 1 }}
         >

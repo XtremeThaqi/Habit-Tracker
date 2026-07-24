@@ -18,7 +18,6 @@ class HabitCompletionController extends Controller
         Habit $habit,
         AchievementService $achievementService
     ): JsonResponse {
-
         $habit = $request->user()
             ->habits()
             ->findOrFail($habit->id);
@@ -31,17 +30,13 @@ class HabitCompletionController extends Controller
             ->whereDate('date', $date)
             ->first();
 
-
         if ($completion) {
-
             $completion->delete();
-
             return response()->json([
                 'completion' => null,
                 'unlocked_achievements' => [],
             ]);
         }
-
 
         $completion = $habit->completions()
             ->create([
@@ -49,13 +44,11 @@ class HabitCompletionController extends Controller
                 'completed' => true,
             ]);
 
-
         return response()->json([
             'completion' => new HabitCompletionResource($completion),
             'unlocked_achievements' => [],
         ]);
     }
-
 
     public function index(Request $request, Habit $habit)
     {

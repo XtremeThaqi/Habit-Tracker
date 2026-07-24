@@ -22,20 +22,16 @@ class HabitController extends Controller
         return HabitResource::collection($habits);
     }
 
-
     public function store(StoreHabitRequest $request): HabitResource
     {
         $habit = $request->user()
             ->habits()
             ->create($request->validated());
 
-
         $habit->load('completions');
-
 
         return new HabitResource($habit);
     }
-
 
     public function show(Request $request, Habit $habit): HabitResource
     {
@@ -44,10 +40,8 @@ class HabitController extends Controller
             ->with('completions')
             ->findOrFail($habit->id);
 
-
         return new HabitResource($habit);
     }
-
 
     public function update(UpdateHabitRequest $request, Habit $habit): HabitResource
     {
@@ -55,20 +49,16 @@ class HabitController extends Controller
             ->habits()
             ->findOrFail($habit->id);
 
-
         $habit->update(
             $request->validated()
         );
 
-
         $habit->load('completions');
-
 
         return new HabitResource(
             $habit->refresh()
         );
     }
-
 
     public function destroy(Request $request, Habit $habit)
     {
@@ -76,9 +66,7 @@ class HabitController extends Controller
             ->habits()
             ->findOrFail($habit->id);
 
-
         $habit->delete();
-
 
         return response()->noContent();
     }

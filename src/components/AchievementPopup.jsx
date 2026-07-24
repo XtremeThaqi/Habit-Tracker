@@ -1,39 +1,17 @@
-import {
-    View,
-    Text,
-    StyleSheet
-} from "react-native";
-
+import { View, Text, StyleSheet } from "react-native";
 import { useEffect } from "react";
-
-import Animated, {
-    useSharedValue,
-    useAnimatedStyle,
-    withTiming,
-    withSpring,
-    runOnJS
-} from "react-native-reanimated";
-
-import {
-    Gesture,
-    GestureDetector
-} from "react-native-gesture-handler";
-
 import { colors } from "../theme";
-
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 export default function AchievementPopup({
     achievement,
     onClose
 }) {
-
     const y = useSharedValue(-150);
     const x = useSharedValue(0);
     const timer = useSharedValue(100);
-
-
     const close = () => {
-
         y.value = withTiming(-150, {
             duration: 300
         });
@@ -41,63 +19,39 @@ export default function AchievementPopup({
         setTimeout(() => {
             onClose?.();
         }, 300);
-
     };
 
-
     useEffect(() => {
-
         if (!achievement)
             return;
 
-
         y.value = withSpring(0);
-
         timer.value = 100;
-
         timer.value = withTiming(0, {
             duration: 4000
         });
-
 
         const t = setTimeout(() => {
             close();
         }, 4000);
 
-
         return () => clearTimeout(t);
-
     }, [achievement]);
 
-
-
     const pan = Gesture.Pan()
-
         .onUpdate(e => {
-
             x.value = e.translationX;
-
             if (e.translationY < 0)
                 y.value = e.translationY;
-
-        })
-
-        .onEnd(() => {
-
-            if (
-                Math.abs(x.value) > 80 ||
-                y.value < -50
-            ) {
+        }).onEnd(() => {
+            if (Math.abs(x.value) > 80 || y.value < -50) {
                 runOnJS(close)();
             }
             else {
                 x.value = withSpring(0);
                 y.value = withSpring(0);
             }
-
         });
-
-
 
     const style = useAnimatedStyle(() => ({
         transform: [
@@ -106,29 +60,22 @@ export default function AchievementPopup({
         ]
     }));
 
-
     const progress = useAnimatedStyle(() => ({
         width: `${timer.value}%`
     }));
 
-
     if (!achievement)
         return null;
-
 
     return (
 
         <GestureDetector gesture={pan}>
-
             <Animated.View style={[s.box, style]}>
-
                 <Text style={s.icon}>
                     {achievement[0]}
                 </Text>
 
-
                 <View style={s.text}>
-
                     <Text style={s.title}>
                         {achievement[1]}
                     </Text>
@@ -136,7 +83,6 @@ export default function AchievementPopup({
                     <Text style={s.sub}>
                         {achievement[2]}
                     </Text>
-
 
                     <View style={s.timer}>
                         <Animated.View
@@ -146,19 +92,13 @@ export default function AchievementPopup({
                             ]}
                         />
                     </View>
-
                 </View>
-
             </Animated.View>
-
         </GestureDetector>
-
     );
 }
 
-
 const s = StyleSheet.create({
-
     box: {
         position: "absolute",
         top: 55,
@@ -205,5 +145,4 @@ const s = StyleSheet.create({
         height: 4,
         backgroundColor: colors.accent
     }
-
 });
