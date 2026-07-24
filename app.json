@@ -1,0 +1,17 @@
+{
+    "expo": {
+        "name": "Habit",
+        "slug": "habit-tracker",
+        "scheme": "habit",
+        "version": "1.0.0",
+        "orientation": "portrait",
+        "userInterfaceStyle": "dark",
+        "plugins": [
+            "expo-router",
+            "expo-sqlite"
+        ],
+        "experiments": {
+            "typedRoutes": false
+        }
+    }
+}
