@@ -5,15 +5,13 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useHabits, today } from "../context/HabitContext";
+import { triggerHaptic } from "../utils/haptics";
 
 export default function HabitCard({ habit, onDelete }) {
     const { completeHabit } = useHabits();
-
-    const completedToday =
-        (habit.completions || []).some(
-            c =>
-                c.date.startsWith(today()) &&
-                c.completed === true
+    triggerHaptic("success");
+    const completedToday = (habit.completions || []).some(
+            c => c.date.startsWith(today()) && c.completed === true
         );
 
     const completions =
