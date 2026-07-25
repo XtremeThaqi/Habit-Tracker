@@ -8,58 +8,53 @@ import {
 import { colors } from "../theme";
 import { useHabits } from "../context/HabitContext";
 
+import ProgressRing from "../components/ProgressRing";
+import StatCard from "../components/StatCard";
+
+import {
+    calculateWeeklyScore,
+    calculateBestStreak,
+    calculateTotalCompletions,
+} from "../utils/calculations";
+
+import {
+    getLast7Days,
+    getCompletedDays,
+} from "../utils/dates";
+
 
 export default function WeeklyView() {
-
     const { habits } = useHabits();
 
-
-    const totalPossible =
-        habits.length * 7;
-
-
-    const completed =
-        habits.reduce(
-            (sum, habit) =>
-                sum +
-                (habit.completions?.filter(
-                    c => c.completed
-                ).length || 0),
-            0
-        );
-
-
     const percentage =
-        totalPossible
-            ? Math.min(
-                100,
-                Math.round(
-                    (completed / totalPossible) * 100
-                )
+        calculateWeeklyScore(habits);
+
+
+    const streak =
+        calculateBestStreak(habits);
+
+
+    const dates =
+        getLast7Days();
+
+
+    const activity =
+        getCompletedDays(
+            habits,
+            dates.map(
+                d => d.date
             )
-            : 0;
-
-
-
-    const days = [
-        "M",
-        "T",
-        "W",
-        "T",
-        "F",
-        "S",
-        "S",
-    ];
-
-
-
-    const sortedHabits = [...habits]
-        .sort(
-            (a, b) =>
-                (b.streak || 0)
-                -
-                (a.streak || 0)
         );
+
+
+
+    const sortedHabits =
+        [...habits]
+            .sort(
+                (a, b) =>
+                    (b.streak || 0) -
+                    (a.streak || 0)
+            );
 
 
 
@@ -71,171 +66,108 @@ export default function WeeklyView() {
         >
 
 
-            {/* HERO */}
-
             <View style={s.hero}>
-
 
                 <Text style={s.kicker}>
                     THIS WEEK
                 </Text>
 
 
-                <View style={s.circle}>
-
-                    <Text style={s.percent}>
-                        {percentage}%
-                    </Text>
-
-                </View>
+                <ProgressRing
+                    progress={percentage}
+                    size={160}
+                />
 
 
                 <Text style={s.subtitle}>
                     Weekly consistency
                 </Text>
 
-
             </View>
 
+            <View style={s.stats}>
 
-
-            {/* STREAK */}
-
-
-            <View style={s.streak}>
-
-                <Text style={s.fire}>
-                    🔥
-                </Text>
-
-
-                <View>
-
-                    <Text style={s.streakTitle}>
-                        Current streak
-                    </Text>
-
-
-                    <Text style={s.streakValue}>
-                        {
-                            Math.max(
-                                0,
-                                ...habits.map(
-                                    h => h.streak || 0
-                                )
-                            )
-                        } days
-                    </Text>
-
-                </View>
-
+                <StatCard
+                    icon="🔥"
+                    value={`${streak}`}
+                    label="Best streak"
+                />
             </View>
-
-
-
-
-            {/* DAYS */}
-
 
             <Text style={s.section}>
                 Activity
             </Text>
 
-
             <View style={s.days}>
 
                 {
-                    days.map((day, index) => (
+                    activity.map(
+                        (day, index) => (
 
-                        <View
-                            key={index}
-                            style={[
-                                s.day,
-                                index < percentage / 15 &&
-                                s.activeDay
-                            ]}
-                        >
+                            <View
+                                key={index}
+                                style={[
+                                    s.day,
+                                    day.completed &&
+                                    s.activeDay
+                                ]}
+                            >
 
-                            <Text style={s.dayText}>
-                                {day}
-                            </Text>
+                                <Text style={s.dayText}>
+                                    {
+                                        dates[index]
+                                            ?.label
+                                    }
+                                </Text>
 
-
-                        </View>
-
-                    ))
+                            </View>
+                        ))
                 }
-
             </View>
-
-
-
-
-
-            {/* HABITS */}
-
 
             <Text style={s.section}>
                 Habit performance
             </Text>
 
-
-
             {
-                sortedHabits.map(h => (
+                sortedHabits.map(
+                    habit => (
 
+                        <View
+                            key={habit.id}
+                            style={s.card}
+                        >
 
-                    <View
-                        key={h.id}
-                        style={s.card}
-                    >
-
-                        <Text style={s.emoji}>
-                            {h.emoji}
-                        </Text>
-
-
-                        <View style={{ flex: 1 }}>
-
-                            <Text style={s.name}>
-                                {h.name}
+                            <Text style={s.emoji}>
+                                {habit.emoji}
                             </Text>
 
+                            <View style={s.info}>
+                                <Text style={s.name}>
+                                    {habit.name}
+                                </Text>
 
-                            <Text style={s.small}>
-                                🔥 {h.streak || 0} day streak
+                                <Text style={s.small}>
+                                    🔥 {habit.streak || 0} day streak
+                                </Text>
+                            </View>
+
+                            <Text style={s.number}>
+                                {habit.total || 0}
                             </Text>
-
-
                         </View>
-
-
-                        <Text style={s.number}>
-                            {h.total || 0}
-                        </Text>
-
-
-                    </View>
-
-
-                ))
+                    ))
             }
-
-
         </ScrollView>
-
     );
-
 }
 
-
-
 const s = StyleSheet.create({
-
 
     container: {
         padding: 20,
         paddingBottom: 120,
+        paddingTop: 10
     },
 
 
@@ -251,62 +183,20 @@ const s = StyleSheet.create({
         color: colors.accent,
         fontSize: 12,
         fontWeight: "900",
-    },
-
-
-    circle: {
-        width: 150,
-        height: 150,
-        borderRadius: 75,
-        borderWidth: 12,
-        borderColor: colors.accent,
-        justifyContent: "center",
-        alignItems: "center",
-        marginVertical: 20,
-    },
-
-
-    percent: {
-        color: colors.text,
-        fontSize: 42,
-        fontWeight: "900",
+        marginBottom: 15,
     },
 
 
     subtitle: {
         color: colors.muted,
+        marginTop: 10,
     },
 
-
-
-    streak: {
-        backgroundColor: colors.card,
-        marginTop: 15,
-        padding: 18,
-        borderRadius: 22,
+    stats: {
         flexDirection: "row",
-        alignItems: "center",
+        gap: 12,
+        marginTop: 15,
     },
-
-
-    fire: {
-        fontSize: 35,
-        marginRight: 15,
-    },
-
-
-    streakTitle: {
-        color: colors.muted,
-    },
-
-
-    streakValue: {
-        color: colors.text,
-        fontSize: 24,
-        fontWeight: "900",
-    },
-
-
 
     section: {
         color: colors.text,
@@ -317,7 +207,6 @@ const s = StyleSheet.create({
     },
 
 
-
     days: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -325,9 +214,9 @@ const s = StyleSheet.create({
 
 
     day: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         backgroundColor: colors.card,
         alignItems: "center",
         justifyContent: "center",
@@ -343,7 +232,6 @@ const s = StyleSheet.create({
         color: colors.text,
         fontWeight: "800",
     },
-
 
 
     card: {
@@ -362,10 +250,15 @@ const s = StyleSheet.create({
     },
 
 
+    info: {
+        flex: 1,
+    },
+
+
     name: {
         color: colors.text,
-        fontWeight: "800",
         fontSize: 16,
+        fontWeight: "800",
     },
 
 
@@ -377,7 +270,8 @@ const s = StyleSheet.create({
 
     number: {
         color: colors.accent,
-        fontWeight: "900",
         fontSize: 24,
+        fontWeight: "900",
     },
+
 });

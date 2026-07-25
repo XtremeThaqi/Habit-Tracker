@@ -1,4 +1,4 @@
-import { View, Text,ScrollView, StyleSheet } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
@@ -32,7 +32,7 @@ export default function Statistics() {
             h => h.longest || h.streak || 0
         )
     );
-    
+
     const getHistory = (habit) => {
         return Object.fromEntries(
             (habit.completions || []).map(c => [
@@ -45,7 +45,10 @@ export default function Statistics() {
 
     return (
         <Screen>
-            <ScrollView style={{ marginBottom: 50 }}>
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={s.scroll}
+            >
                 <View style={s.head}>
                     <Text style={s.kicker}>
                         YOUR PROGRESS
@@ -201,5 +204,9 @@ const s = StyleSheet.create({
         color: colors.muted,
         textAlign: "center",
         padding: 30,
+    },
+
+    scroll: {
+        paddingBottom: 120,
     },
 });

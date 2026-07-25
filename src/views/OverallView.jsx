@@ -8,10 +8,13 @@ import {
 import { colors } from "../theme";
 import { useHabits } from "../context/HabitContext";
 
-
 export default function OverallView() {
 
     const { habits } = useHabits();
+
+
+    const totalHabits =
+        habits.length;
 
 
     const totalCompletions =
@@ -20,10 +23,6 @@ export default function OverallView() {
                 sum + (habit.total || 0),
             0
         );
-
-
-    const totalHabits =
-        habits.length;
 
 
     const bestStreak =
@@ -35,63 +34,19 @@ export default function OverallView() {
         );
 
 
-
-    // XP SYSTEM
-
-    const xp =
-        totalCompletions * 10;
+    const possible =
+        habits.length * 30;
 
 
-    const level =
-        Math.floor(
-            xp / 100
-        ) + 1;
-
-
-    const currentXP =
-        xp % 100;
-
-
-
-    const achievements = [
-
-        {
-            icon: "🌱",
-            title: "First Step",
-            text: "Create your first habit",
-            unlocked:
-                totalHabits >= 1,
-        },
-
-
-        {
-            icon: "🔥",
-            title: "7 Day Warrior",
-            text: "Reach a 7 day streak",
-            unlocked:
-                bestStreak >= 7,
-        },
-
-
-        {
-            icon: "🏆",
-            title: "Century Club",
-            text: "Complete 100 habits",
-            unlocked:
-                totalCompletions >= 100,
-        },
-
-
-        {
-            icon: "👑",
-            title: "Habit Master",
-            text: "Reach 500 completions",
-            unlocked:
-                totalCompletions >= 500,
-        },
-
-    ];
-
+    const consistency =
+        possible === 0
+            ? 0
+            : Math.min(
+                100,
+                Math.round(
+                    (totalCompletions / possible) * 100
+                )
+            );
 
 
     return (
@@ -102,40 +57,42 @@ export default function OverallView() {
         >
 
 
-            {/* PROFILE */}
-
-            <View style={s.profile}>
+            <View style={s.hero}>
 
 
-                <View style={s.avatar}>
-
-                    <Text style={s.avatarText}>
-                        ⭐
-                    </Text>
-
-                </View>
-
-
-
-                <Text style={s.level}>
-                    Level {level}
+                <Text style={s.icon}>
+                    🏆
                 </Text>
 
 
-                <Text style={s.rank}>
-                    Habit Builder
+                <Text style={s.title}>
+                    Your Journey
                 </Text>
 
 
+                <Text style={s.subtitle}>
+                    Building better habits every day
+                </Text>
 
-                <View style={s.progressBg}>
+
+                <Text style={s.percent}>
+                    {consistency}%
+                </Text>
+
+
+                <Text style={s.small}>
+                    Overall consistency
+                </Text>
+
+
+                <View style={s.barBg}>
 
                     <View
                         style={[
-                            s.progress,
+                            s.bar,
                             {
                                 width:
-                                    `${currentXP}%`
+                                    `${consistency}%`
                             }
                         ]}
                     />
@@ -143,43 +100,33 @@ export default function OverallView() {
                 </View>
 
 
-                <Text style={s.xp}>
-                    {currentXP}/100 XP
-                </Text>
-
-
             </View>
 
 
 
-
-
-            {/* STATS */}
-
-
-            <Text style={s.title}>
-                Your journey
+            <Text style={s.section}>
+                Your Progress
             </Text>
 
 
 
-            <View style={s.stats}>
+            <View style={s.grid}>
 
 
                 <Stat
-                    number={totalCompletions}
-                    label="Completions"
-                />
-
-
-                <Stat
-                    number={totalHabits}
+                    value={totalHabits}
                     label="Habits"
                 />
 
 
                 <Stat
-                    number={`${bestStreak}🔥`}
+                    value={totalCompletions}
+                    label="Completed"
+                />
+
+
+                <Stat
+                    value={`${bestStreak}🔥`}
                     label="Best streak"
                 />
 
@@ -188,77 +135,27 @@ export default function OverallView() {
 
 
 
-
-
-            {/* ACHIEVEMENTS */}
-
-
-            <Text style={s.title}>
-                Achievements
+            <Text style={s.section}>
+                Motivation
             </Text>
 
 
 
-            {
-                achievements.map(
-                    (item, index) => (
-
-                        <View
-                            key={index}
-                            style={[
-                                s.achievement,
-                                !item.unlocked &&
-                                s.locked
-                            ]}
-                        >
+            <View style={s.card}>
 
 
-                            <Text style={s.icon}>
-                                {
-                                    item.unlocked
-                                        ? item.icon
-                                        : "🔒"
-                                }
-                            </Text>
+                <Text style={s.quote}>
+                    "Small actions create massive changes."
+                </Text>
 
 
-
-                            <View>
-
-                                <Text style={s.aTitle}>
-                                    {item.title}
-                                </Text>
-
-
-                                <Text style={s.aText}>
-                                    {item.text}
-                                </Text>
-
-                            </View>
-
-
-
-                        </View>
-
-                    ))
-            }
-
-
-
-
-
-            {/* LIFETIME MESSAGE */}
-
-
-            <View style={s.quote}>
-
-                <Text style={s.quoteText}>
-                    "Small actions become extraordinary
-                    results."
+                <Text style={s.muted}>
+                    Stay consistent and keep improving.
                 </Text>
 
 
             </View>
+
 
 
         </ScrollView>
@@ -269,9 +166,8 @@ export default function OverallView() {
 
 
 
-
 function Stat({
-    number,
+    value,
     label
 }) {
 
@@ -280,12 +176,12 @@ function Stat({
         <View style={s.stat}>
 
 
-            <Text style={s.number}>
-                {number}
+            <Text style={s.statNumber}>
+                {value}
             </Text>
 
 
-            <Text style={s.label}>
+            <Text style={s.statLabel}>
                 {label}
             </Text>
 
@@ -298,99 +194,85 @@ function Stat({
 
 
 
-
-
 const s = StyleSheet.create({
-
 
     container: {
         padding: 20,
         paddingBottom: 120,
+        paddingTop: 10
     },
 
 
-
-    profile: {
+    hero: {
         backgroundColor: colors.card,
         borderRadius: 30,
-        padding: 25,
+        padding: 30,
         alignItems: "center",
     },
 
 
-
-    avatar: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        backgroundColor: colors.card2,
-        justifyContent: "center",
-        alignItems: "center",
+    icon: {
+        fontSize: 42,
     },
 
 
-    avatarText: {
-        fontSize: 38,
-    },
-
-
-
-    level: {
+    title: {
         color: colors.text,
-        fontSize: 30,
+        fontSize: 32,
         fontWeight: "900",
-        marginTop: 15,
+        marginTop: 10,
     },
 
 
-
-    rank: {
+    subtitle: {
         color: colors.muted,
         marginTop: 5,
+        textAlign: "center",
     },
 
 
+    percent: {
+        color: colors.accent,
+        fontSize: 55,
+        fontWeight: "900",
+        marginTop: 20,
+    },
 
-    progressBg: {
-        height: 12,
+
+    small: {
+        color: colors.muted,
+    },
+
+
+    barBg: {
         width: "100%",
+        height: 12,
         backgroundColor: "#222",
-        borderRadius: 10,
+        borderRadius: 20,
         marginTop: 20,
         overflow: "hidden",
     },
 
 
-    progress: {
+    bar: {
         height: "100%",
         backgroundColor: colors.accent,
     },
 
 
-    xp: {
-        color: colors.muted,
-        marginTop: 8,
-    },
-
-
-
-
-
-    title: {
+    section: {
         color: colors.text,
         fontSize: 22,
         fontWeight: "900",
         marginTop: 25,
-        marginBottom: 12,
+        marginBottom: 15,
     },
 
 
-
-    stats: {
+    grid: {
         flexDirection: "row",
-        gap: 10,
+        gap: 12,
     },
-
 
 
     stat: {
@@ -401,74 +283,37 @@ const s = StyleSheet.create({
     },
 
 
-    number: {
-        color: colors.accent,
-        fontSize: 28,
+    statNumber: {
+        color: colors.text,
+        fontSize: 25,
         fontWeight: "900",
     },
 
 
-    label: {
+    statLabel: {
         color: colors.muted,
         marginTop: 5,
         fontSize: 12,
     },
 
 
-
-
-
-    achievement: {
+    card: {
         backgroundColor: colors.card,
-        borderRadius: 22,
-        padding: 18,
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 12,
-    },
-
-
-    locked: {
-        opacity: .45,
-    },
-
-
-
-    icon: {
-        fontSize: 35,
-        marginRight: 15,
-    },
-
-
-    aTitle: {
-        color: colors.text,
-        fontWeight: "800",
-        fontSize: 16,
-    },
-
-
-    aText: {
-        color: colors.muted,
-        marginTop: 4,
-    },
-
-
-
-
-    quote: {
-        marginTop: 20,
-        backgroundColor: colors.card2,
-        padding: 20,
+        padding: 22,
         borderRadius: 25,
     },
 
 
-    quoteText: {
+    quote: {
         color: colors.text,
-        fontStyle: "italic",
-        textAlign: "center",
+        fontSize: 18,
+        fontWeight: "800",
     },
 
 
+    muted: {
+        color: colors.muted,
+        marginTop: 10,
+    },
 
 });

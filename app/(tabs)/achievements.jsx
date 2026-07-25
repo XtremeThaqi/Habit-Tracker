@@ -1,5 +1,4 @@
 import { View, Text, FlatList, StyleSheet } from "react-native";
-
 import Screen from "../../src/components/Screen";
 import { colors } from "../../src/theme";
 import { useHabits } from "../../src/context/HabitContext";
@@ -36,14 +35,23 @@ export default function Achievements() {
             </View>
 
             <FlatList
-                data={awards}
+                data={
+                    [...awards].sort((a, b) => {
+                        const aValue = a[1].includes("Step") ? total : max;
+                        const bValue = b[1].includes("Step") ? total : max;
+                        const aUnlocked = aValue >= a[3];
+                        const bUnlocked = bValue >= b[3];
+                        return aUnlocked - bUnlocked;
+                    })
+                }
                 keyExtractor={(item) => item[1]}
                 contentContainerStyle={s.list}
+                showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => {
                     const value = item[1].includes("Step") ? total : max;
                     const unlocked = value >= item[3];
                     const progress = Math.min(1, value / item[3]);
-                    
+
                     return (
                         <View
                             style={[
@@ -121,6 +129,7 @@ const s = StyleSheet.create({
     list: {
         padding: 20,
         paddingTop: 5,
+        paddingBottom: 120,
     },
 
     card: {

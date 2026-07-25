@@ -127,6 +127,7 @@ const s = StyleSheet.create({
         borderRadius: 12,
         padding: 3,
         flexDirection: "row",
+        marginBottom: "10"
     },
 
     seg: {

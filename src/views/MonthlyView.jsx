@@ -118,11 +118,7 @@ export default function MonthlyView() {
                     consistency this month
                 </Text>
 
-
-
                 <View style={s.barBg}>
-
-
                     <View
                         style={[
                             s.bar,
@@ -140,19 +136,11 @@ export default function MonthlyView() {
             </View>
 
 
-
-
-
             <Text style={s.title}>
                 Last 30 days
             </Text>
 
-
-
-
             <View style={s.calendar}>
-
-
                 {
                     days.map(
                         day => {
@@ -182,48 +170,11 @@ export default function MonthlyView() {
                                         s.high,
                                     ]}
                                 />
-
                             );
-
-
                         }
                     )
                 }
-
-
-
             </View>
-
-
-
-
-
-            <View style={s.stats}>
-
-
-                <Box
-                    number={monthlyTotal}
-                    text="Completions"
-                />
-
-
-                <Box
-                    number={bestDay}
-                    text="Best day"
-                />
-
-
-                <Box
-                    number={habits.length}
-                    text="Tracked"
-                />
-
-
-            </View>
-
-
-
-
 
             <Text style={s.title}>
                 Habit breakdown
@@ -348,13 +299,11 @@ function Box({
 
 const s = StyleSheet.create({
 
-
     container: {
         padding: 20,
         paddingBottom: 120,
+        paddingTop: 10
     },
-
-
 
     hero: {
         backgroundColor: colors.card,
@@ -379,12 +328,9 @@ const s = StyleSheet.create({
         marginTop: 10,
     },
 
-
-
     subtitle: {
         color: colors.muted,
     },
-
 
 
     barBg: {
@@ -395,14 +341,10 @@ const s = StyleSheet.create({
         overflow: "hidden",
     },
 
-
-
     bar: {
         height: "100%",
         backgroundColor: colors.accent,
     },
-
-
 
 
     title: {
@@ -413,9 +355,6 @@ const s = StyleSheet.create({
         marginBottom: 15,
     },
 
-
-
-
     calendar: {
         backgroundColor: colors.card,
         padding: 18,
@@ -425,15 +364,11 @@ const s = StyleSheet.create({
         gap: 8,
     },
 
-
-
     day: {
         width: 18,
         height: 18,
         borderRadius: 5,
     },
-
-
 
     empty: {
         backgroundColor: "#222",
@@ -456,44 +391,6 @@ const s = StyleSheet.create({
     high: {
         backgroundColor: colors.accent,
     },
-
-
-
-
-
-    stats: {
-        flexDirection: "row",
-        gap: 10,
-        marginTop: 20,
-    },
-
-
-
-    box: {
-        flex: 1,
-        backgroundColor: colors.card,
-        padding: 16,
-        borderRadius: 22,
-    },
-
-
-
-    number: {
-        color: colors.text,
-        fontSize: 25,
-        fontWeight: "900",
-    },
-
-
-
-    text: {
-        color: colors.muted,
-        fontSize: 12,
-        marginTop: 5,
-    },
-
-
-
 
 
     card: {

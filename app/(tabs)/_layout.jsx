@@ -11,8 +11,8 @@ export default function TabsLayout() {
                 headerShown: false,
                 tabBarStyle: {
                     position: "absolute",
-                    bottom: 30,
-                    height: 65,
+                    bottom: 25,
+                    height: 60,
                     borderRadius: 100,
                     backgroundColor: "#151515",
                     borderTopWidth: 0,
@@ -23,25 +23,28 @@ export default function TabsLayout() {
                 tabBarActiveTintColor: "#ffffff",
                 tabBarInactiveTintColor: "#777777",
                 tabBarLabelStyle: {
-                    fontSize: 12,
+                    fontSize: 10,
                     fontWeight: "700",
                 },
                 tabBarItemStyle: {
                     justifyContent: "center",
                 },
-
             }}
-
         >
+
             <Tabs.Screen
                 name="index"
                 options={{
                     title: "Habits",
-                    tabBarIcon: ({ color, size }) => (
+                    tabBarIcon: ({ color, size, focused }) => (
                         <Ionicons
-                            name="checkmark-circle"
+                            name={
+                                focused
+                                    ? "checkmark-circle"
+                                    : "checkmark-circle-outline"
+                            }
                             color={color}
-                            size={size + 4}
+                            size={size + 2}
                         />
                     ),
                 }}
@@ -51,11 +54,15 @@ export default function TabsLayout() {
                 name="achievements"
                 options={{
                     title: "Awards",
-                    tabBarIcon: ({ color, size }) => (
+                    tabBarIcon: ({ color, size, focused }) => (
                         <Ionicons
-                            name="trophy"
+                            name={
+                                focused
+                                    ? "trophy"
+                                    : "trophy-outline"
+                            }
                             color={color}
-                            size={size + 4}
+                            size={size + 2}
                         />
                     ),
                 }}
@@ -65,15 +72,20 @@ export default function TabsLayout() {
                 name="statistics"
                 options={{
                     title: "Stats",
-                    tabBarIcon: ({ color, size }) => (
+                    tabBarIcon: ({ color, size, focused }) => (
                         <Ionicons
-                            name="stats-chart"
+                            name={
+                                focused
+                                    ? "stats-chart"
+                                    : "stats-chart-outline"
+                            }
                             color={color}
-                            size={size + 4}
+                            size={size + 2}
                         />
                     ),
                 }}
             />
+
         </Tabs>
     );
 }

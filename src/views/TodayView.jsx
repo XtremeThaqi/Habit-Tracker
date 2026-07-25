@@ -21,18 +21,12 @@ export default function TodayView() {
     return (
 
         <FlatList
-
             data={habits}
-
             showsVerticalScrollIndicator={false}
-
             keyExtractor={(x) =>
                 x.id.toString()
             }
-
             contentContainerStyle={s.list}
-
-
             renderItem={({ item, index }) => (
 
                 <HabitCard
@@ -84,7 +78,7 @@ export default function TodayView() {
 const s = StyleSheet.create({
 
     list: {
-        paddingTop: 20,
+        paddingTop: 10,
         paddingBottom: 120,
     },
 
