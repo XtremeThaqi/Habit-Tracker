@@ -1,13 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-    View,
-    Text,
-    StyleSheet,
-    Pressable,
-    Image,
-} from "react-native";
+import { View, Text, StyleSheet, Pressable, Image } from "react-native";
 
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -16,29 +8,13 @@ import { useAuth } from "../../context/AuthContext";
 
 export default function ProfileCard() {
 
-    const { user } = useAuth();
-    console.log(user);
-
-    const [image, setImage] = useState(null);
-
-    useEffect(() => {
-        loadImage();
-    }, []);
-
-    const loadImage = async () => {
-        try {
-            const saved = await AsyncStorage.getItem("profileImage");
-
-            if (saved) {
-                setImage(saved);
-            }
-        } catch (e) {
-            console.log(e);
-        }
-    };
+    const {
+        user,
+        profileImage,
+        updateProfileImage,
+    } = useAuth();
 
     const pickImage = async () => {
-
         const permission =
             await ImagePicker.requestMediaLibraryPermissionsAsync();
 
@@ -53,68 +29,60 @@ export default function ProfileCard() {
             });
 
         if (!result.canceled) {
-
             const uri = result.assets[0].uri;
 
-            setImage(uri);
-
-            await AsyncStorage.setItem(
-                "profileImage",
-                uri
-            );
+            await updateProfileImage(uri);
         }
     };
 
     return (
-
-        <View style={styles.card}>
+        <View style={s.card}>
             <Pressable
                 onPress={pickImage}
-                style={styles.avatarContainer}
+                style={s.avatarContainer}
             >
-
                 {
-                    image ?
+                    profileImage ?
 
                         <Image
-                            source={{ uri: image }}
-                            style={styles.avatar}
+                            source={{
+                                uri: profileImage,
+                            }}
+                            style={s.avatar}
                         />
 
                         :
 
-                        <View style={styles.avatarPlaceholder}>
+                        <View style={s.avatarPlaceholder}>
                             <Ionicons
                                 name="person"
                                 size={48}
                                 color="#999"
                             />
                         </View>
-
                 }
 
-                <View style={styles.editButton}>
+                <View style={s.editButton}>
                     <Ionicons
                         name="camera"
                         size={16}
                         color="#fff"
                     />
                 </View>
-
             </Pressable>
 
-            <Text style={styles.name}>
-                {user?.data?.name || user?.name || "User"}
+            <Text style={s.name}>
+                {
+                    user?.data?.name ||
+                    user?.name ||
+                    "User"
+                }
             </Text>
-
         </View>
-
     );
-
 }
 
-const styles = StyleSheet.create({
-
+const s = StyleSheet.create({
     card: {
         alignItems: "center",
         paddingVertical: 15,

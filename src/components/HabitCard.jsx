@@ -1,17 +1,29 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import {
+    View,
+    Text,
+    Pressable,
+    StyleSheet,
+} from "react-native";
 import { colors } from "../theme";
-import * as Haptics from "expo-haptics";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+} from "react-native-reanimated";
 import { router } from "expo-router";
 import { useHabits, today } from "../context/HabitContext";
-import { triggerHaptic } from "../utils/haptics";
 
 export default function HabitCard({ habit, onDelete }) {
+
     const { completeHabit } = useHabits();
-    triggerHaptic("success");
-    const completedToday = (habit.completions || []).some(
-            c => c.date.startsWith(today()) && c.completed === true
+
+    const completedToday =
+        (habit.completions || []).some(
+            c =>
+                c.date.startsWith(today()) &&
+                c.completed === true
         );
 
     const completions =
@@ -19,64 +31,75 @@ export default function HabitCard({ habit, onDelete }) {
             .filter(c => c.completed)
             .length;
 
+
     const x = useSharedValue(0);
+
 
     const style = useAnimatedStyle(() => ({
         transform: [
             {
-                translateX: x.value
-            }
-        ]
+                translateX: x.value,
+            },
+        ],
     }));
 
-    const pan = Gesture.Pan().activeOffsetX([-10, 10]).failOffsetY([-10, 10]).onUpdate((e) => {
-        x.value = Math.min(
-            0,
-            Math.max(
-                -88,
-                e.translationX
-            )
-        );
-    }).onEnd(() => {
-        x.value = withSpring(
-            x.value < -42 ? -88 : 0
-        );
-    });
+
+    const pan =
+        Gesture.Pan()
+            .activeOffsetX([-10, 10])
+            .failOffsetY([-10, 10])
+            .onUpdate((e) => {
+                x.value = Math.min(
+                    0,
+                    Math.max(
+                        -88,
+                        e.translationX
+                    )
+                );
+            })
+            .onEnd(() => {
+                x.value = withSpring(
+                    x.value < -42
+                        ? -88
+                        : 0
+                );
+            });
+
 
     const complete = () => {
-        Haptics.impactAsync(
-            Haptics.ImpactFeedbackStyle.Medium
-        );
         completeHabit(habit.id);
     };
 
+
     return (
+
         <View style={s.wrap}>
+
             <Pressable
-                onPress={() => {
-                    Haptics.notificationAsync(
-                        Haptics.NotificationFeedbackType.Warning
-                    );
-                    onDelete();
-                }}
+                onPress={onDelete}
                 style={s.delete}
             >
+
                 <Text style={s.deleteText}>
                     Delete
                 </Text>
+
             </Pressable>
+
 
             <GestureDetector
                 gesture={pan}
                 hitSlop={10}
             >
+
                 <Animated.View
                     style={[
                         s.card,
                         completedToday && s.done,
-                        style
+                        style,
                     ]}
                 >
+
                     <Pressable
                         style={s.main}
                         onPress={() =>
@@ -85,16 +108,21 @@ export default function HabitCard({ habit, onDelete }) {
                             )
                         }
                     >
+
                         <Text style={s.emoji}>
                             {habit.emoji || "⭐"}
                         </Text>
 
+
                         <View style={{ flex: 1 }}>
+
                             <Text style={s.name}>
                                 {habit.name}
                             </Text>
 
+
                             <Text style={s.sub}>
+
                                 {
                                     completedToday
                                         ? "✓ Completed today"
@@ -102,29 +130,42 @@ export default function HabitCard({ habit, onDelete }) {
                                             ? "No progress yet"
                                             : `${completions} completions`
                                 }
+
                             </Text>
+
                         </View>
+
                     </Pressable>
+
 
                     <Pressable
                         onPress={complete}
-                        disabled={false}
                         style={[
                             s.check,
                             completedToday && s.checked,
                         ]}
                     >
+
                         <Text style={s.tick}>
                             {completedToday ? "✓" : ""}
                         </Text>
+
                     </Pressable>
+
+
                 </Animated.View>
+
             </GestureDetector>
+
         </View>
+
     );
+
 }
 
+
 const s = StyleSheet.create({
+
     wrap: {
         marginHorizontal: 20,
         marginBottom: 12,
@@ -204,4 +245,5 @@ const s = StyleSheet.create({
         color: "#fff",
         fontWeight: "800",
     },
+
 });

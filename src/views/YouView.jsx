@@ -3,79 +3,127 @@ import {
     View,
     Text,
     StyleSheet,
+    Alert,
 } from "react-native";
-import { useState } from "react";
-import { colors } from "../theme";
+
 import Screen from "../components/Screen";
+import { colors } from "../theme";
+
+import { useHabits } from "../context/HabitContext";
+import { useAuth } from "../context/AuthContext";
 
 import ProfileCard from "../components/profile/ProfileCard";
 import PreferenceRow from "../components/preferences/PreferenceRow";
 import ReminderCard from "../components/reminders/ReminderCard";
-import { setHaptics as saveHaptics } from "../utils/haptics";
+
+import ClearHabitsRow from "../components/account/ClearHabitsRow";
+import LogoutRow from "../components/account/LogoutRow";
+import FooterRow from "../components/footer/FooterRow";
 
 export default function YouView() {
 
-    const [haptics, setHaptics] = useState(true);
+    const {
+        clearHabits,
+    } = useHabits();
+
+    const {
+        logout,
+    } = useAuth();
+
+    const handleClearHabits = () => {
+
+        Alert.alert(
+            "Clear All Habits",
+            "Are you sure you want to delete all your habits? This action cannot be undone.",
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+
+                {
+                    text: "Delete",
+                    style: "destructive",
+
+                    onPress: () => {
+                        clearHabits();
+                    },
+                },
+            ]
+        );
+
+    };
 
     return (
         <Screen>
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.container}
+                contentContainerStyle={s.container}
             >
 
-                <View style={styles.profileSection}>
+                <View style={s.profileSection}>
                     <ProfileCard />
                 </View>
 
-                <View style={styles.reminderSection}>
+                <View style={s.sectionGroup}>
 
-                    <Text style={styles.sectionTitle}>
+                    <Text style={s.sectionTitle}>
                         Reminders
                     </Text>
 
-                    <View style={styles.section}>
+                    <View style={s.section}>
                         <ReminderCard />
                     </View>
 
                 </View>
 
-                <View style={styles.sectionNoBg}>
+                <View style={s.sectionGroup}>
 
-                    <Text style={styles.sectionTitle}>
+                    <Text style={s.sectionTitle}>
                         Preferences
                     </Text>
 
-                    <PreferenceRow
-                        icon="moon-outline"
-                        title="Dark Mode"
-                        subtitle="Dark theme enabled"
-                        toggle
-                        value={true}
-                        onToggle={() => { }}
-                    />
+                    <View style={s.section}>
 
-                    <PreferenceRow
-                        icon="phone-portrait-outline"
-                        title="Haptic Feedback"
-                        subtitle="Feel interactions"
-                        toggle
-                        value={haptics}
-                        onToggle={(value) => {
-                            setHaptics(value);
-                            saveHaptics(value);
-                        }}
-                    />
+                        <PreferenceRow
+                            icon="moon-outline"
+                            title="Dark Mode"
+                            subtitle="Dark theme enabled"
+                            toggle
+                            value={true}
+                            onToggle={() => { }}
+                        />
 
-                    <PreferenceRow
-                        icon="information-circle-outline"
-                        title="About"
-                        subtitle="Version and app information"
-                        onPress={() => { }}
-                    />
+                    </View>
 
                 </View>
+
+                <View style={s.sectionGroup}>
+
+                    <Text style={s.sectionTitle}>
+                        Account
+                    </Text>
+
+                    <View style={s.section}>
+
+                        <ClearHabitsRow
+                            onPress={handleClearHabits}
+                        />
+
+                    </View>
+
+                    <View style={s.section}>
+
+                        <LogoutRow
+                            onPress={logout}
+                        />
+
+                    </View>
+
+                </View>
+
+                <FooterRow />
 
             </ScrollView>
 
@@ -83,8 +131,7 @@ export default function YouView() {
     );
 }
 
-const styles = StyleSheet.create({
-
+const s = StyleSheet.create({
     container: {
         padding: 20,
         paddingBottom: 120,
@@ -95,7 +142,7 @@ const styles = StyleSheet.create({
         marginBottom: 25,
     },
 
-    reminderSection: {
+    sectionGroup: {
         marginBottom: 20,
     },
 
@@ -112,9 +159,4 @@ const styles = StyleSheet.create({
         padding: 5,
         marginBottom: 15,
     },
-
-    sectionNoBg: {
-        marginBottom: 20,
-    },
-
 });
