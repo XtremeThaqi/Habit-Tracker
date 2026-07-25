@@ -70,4 +70,15 @@ class HabitController extends Controller
 
         return response()->noContent();
     }
+
+    public function destroyAll(Request $request)
+    {
+        $request->user()
+            ->habits()
+            ->delete();
+
+        return response()->json([
+            "message" => "All habits deleted",
+        ]);
+    }
 }

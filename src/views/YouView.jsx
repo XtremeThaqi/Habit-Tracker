@@ -54,6 +54,30 @@ export default function YouView() {
 
     };
 
+    const handleLogout = () => {
+
+        Alert.alert(
+            "Log Out",
+            "Are you sure you want to log out?",
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+
+                {
+                    text: "Log Out",
+                    style: "destructive",
+
+                    onPress: () => {
+                        logout();
+                    },
+                },
+            ]
+        );
+
+    };
+
     return (
         <Screen>
 
@@ -116,7 +140,7 @@ export default function YouView() {
                     <View style={s.section}>
 
                         <LogoutRow
-                            onPress={logout}
+                            onPress={handleLogout}
                         />
 
                     </View>

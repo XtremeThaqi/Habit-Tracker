@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
-
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::delete('/habits', [HabitController::class, 'destroyAll']);
     Route::apiResource('habits', HabitController::class);
     Route::post('/habits/{habit}/complete', [HabitCompletionController::class, 'store']);
     Route::get('/habits/{habit}/completions', [HabitCompletionController::class, 'index']);

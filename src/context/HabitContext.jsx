@@ -16,9 +16,8 @@ export const today = () =>
 export const isToday = (date) =>
     date?.slice(0, 10) === today();
 
-export const HabitProvider = ({
-    children,
-}) => {
+export const HabitProvider = ({ children }) => {
+
     const {
         user,
         loading: authLoading,
@@ -215,19 +214,15 @@ export const HabitProvider = ({
     };
 
     const clearHabits = async () => {
+
         const oldHabits =
             habits;
 
         setHabits([]);
 
         try {
-            await Promise.all(
-                oldHabits.map(
-                    habit =>
-                        api.delete(
-                            `/habits/${habit.id}`
-                        )
-                )
+            await api.delete(
+                "/habits"
             );
         }
         catch (error) {
@@ -239,6 +234,7 @@ export const HabitProvider = ({
 
             setHabits(oldHabits);
         }
+
     };
 
     return (
@@ -251,8 +247,10 @@ export const HabitProvider = ({
                 completeHabit,
                 deleteHabit,
                 clearHabits,
+
                 toggle: completeHabit,
                 remove: deleteHabit,
+
                 achievementPopup,
                 setAchievementPopup,
 

@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\HabitCompletion;
 
 class Habit extends Model
 {
@@ -19,7 +18,7 @@ class Habit extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function completions()
+    public function completions(): HasMany
     {
         return $this->hasMany(
             HabitCompletion::class
@@ -27,30 +26,28 @@ class Habit extends Model
     }
 
     public function currentStreak()
-{
-    $streak = 0;
+    {
+        $streak = 0;
 
-    $days = $this->completions()
-        ->where('completed', true)
-        ->orderByDesc('date')
-        ->pluck('date')
-        ->map(fn($date) => $date->format('Y-m-d'));
+        $days = $this->completions()
+            ->where('completed', true)
+            ->orderByDesc('date')
+            ->pluck('date')
+            ->map(fn($date) => $date->format('Y-m-d'));
 
-    $today = now()->format('Y-m-d');
+        foreach ($days as $index => $day) {
 
-    foreach ($days as $index => $day) {
-
-        if (
-            $day === now()
+            if (
+                $day === now()
                 ->subDays($index)
                 ->format('Y-m-d')
-        ) {
-            $streak++;
-        } else {
-            break;
+            ) {
+                $streak++;
+            } else {
+                break;
+            }
         }
-    }
 
-    return $streak;
-}
+        return $streak;
+    }
 }
