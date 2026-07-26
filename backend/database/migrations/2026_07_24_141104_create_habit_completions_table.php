@@ -19,7 +19,7 @@ return new class extends Migration
             $table->date("date");
 
             $table->boolean("completed")
-                ->default(false);
+                ->default(true);
 
             $table->timestamps();
 

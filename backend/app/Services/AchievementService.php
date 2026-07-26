@@ -18,7 +18,6 @@ class AchievementService
             'type' => 'total',
             'goal' => 1,
         ],
-
         [
             'id' => 'streak15',
             'emoji' => '🔥',
@@ -27,7 +26,6 @@ class AchievementService
             'type' => 'streak',
             'goal' => 15,
         ],
-
         [
             'id' => 'streak30',
             'emoji' => '🏆',
@@ -36,7 +34,6 @@ class AchievementService
             'type' => 'streak',
             'goal' => 30,
         ],
-
         [
             'id' => 'hundred',
             'emoji' => '💎',
@@ -45,67 +42,49 @@ class AchievementService
             'type' => 'total',
             'goal' => 100,
         ],
-
         [
             'id' => 'perfectWeek',
             'emoji' => '⚡',
             'title' => 'Perfect Week',
-            'subtitle' => 'Complete all habits for 7 days.',
+            'subtitle' => 'Complete every habit for 7 consecutive days.',
             'type' => 'perfectWeek',
             'goal' => 7,
         ],
-
         [
             'id' => 'perfectMonth',
             'emoji' => '📅',
             'title' => 'Perfect Month',
-            'subtitle' => 'Complete all habits for 30 days.',
+            'subtitle' => 'Complete every habit for 30 consecutive days.',
             'type' => 'perfectMonth',
             'goal' => 30,
         ],
     ];
 
-
     public function unlockFor(User $user): Collection
     {
-        $habitCount = $user
-            ->habits()
-            ->count();
-
+        $habitCount = $user->habits()->count();
 
         $completions = $user
             ->habits()
             ->with('completions')
             ->get()
             ->flatMap(
-                fn($habit) =>
-                $habit->completions
-                    ->where('completed', true)
+                fn($habit) => $habit->completions->where('completed', true)
             );
-
 
         $dates = $completions
             ->pluck('date')
-            ->map(
-                fn($date) =>
-                $date->toDateString()
-            )
+            ->map(fn($date) => $date->toDateString())
             ->unique()
             ->sort()
             ->values();
 
-
-        $perfectDates =
-            $habitCount === 0
+        $perfectDates = $habitCount === 0
             ? collect()
             : $completions
-            ->groupBy(
-                fn($completion) =>
-                $completion->date->toDateString()
-            )
+            ->groupBy(fn($completion) => $completion->date->toDateString())
             ->filter(
-                fn($items) =>
-                $items
+                fn($items) => $items
                     ->pluck('habit_id')
                     ->unique()
                     ->count() === $habitCount
@@ -114,117 +93,70 @@ class AchievementService
             ->sort()
             ->values();
 
+        $perfectStreak = $this->longestStreak($perfectDates);
 
         $progress = [
-
-            'total' =>
-            $completions->count(),
-
-            'streak' =>
-            $this->longestStreak($dates),
-
-            'perfectWeek' =>
-            $this->longestStreak($perfectDates),
-
-            'perfectMonth' =>
-            $this->longestStreak($perfectDates),
-
+            'total' => $completions->count(),
+            'streak' => $this->longestStreak($dates),
+            'perfectWeek' => $perfectStreak,
+            'perfectMonth' => $perfectStreak,
         ];
-
 
         $existing = $user
             ->achievements()
             ->pluck('achievement_id')
             ->all();
 
-
         return collect(self::DEFINITIONS)
-
             ->filter(
-                fn(array $achievement) =>
-                ! in_array(
+                fn(array $achievement) => !in_array(
                     $achievement['id'],
                     $existing,
                     true
                 )
             )
-
             ->filter(
                 fn(array $achievement) =>
-                $progress[$achievement['type']]
-                    >= $achievement['goal']
+                $progress[$achievement['type']] >= $achievement['goal']
             )
+            ->map(function (array $achievement) use ($user): array {
 
-            ->map(
-                function (array $achievement) use ($user): array {
+                $unlock = UserAchievement::query()->firstOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'achievement_id' => $achievement['id'],
+                    ],
+                    [
+                        'unlocked_at' => now(),
+                    ]
+                );
 
-                    $unlock =
-                        UserAchievement::query()
-                        ->firstOrCreate(
-                            [
-                                'user_id' =>
-                                $user->id,
-
-                                'achievement_id' =>
-                                $achievement['id'],
-                            ],
-
-                            [
-                                'unlocked_at' =>
-                                now(),
-                            ]
-                        );
-
-
-                    return [
-                        ...$achievement,
-
-                        'unlocked_at' =>
-                        $unlock
-                            ->unlocked_at
-                            ?->toISOString(),
-                    ];
-                }
-            )
-
+                return [
+                    ...$achievement,
+                    'unlocked_at' => $unlock->unlocked_at?->toISOString(),
+                ];
+            })
             ->values();
     }
 
-
-    private function longestStreak(
-        Collection $dates
-    ): int {
-
+    private function longestStreak(Collection $dates): int
+    {
         $longest = 0;
-
         $current = 0;
-
         $previous = null;
 
-
         foreach ($dates as $date) {
-
-            $current =
-                $previous &&
+            $current = $previous &&
                 Carbon::parse($previous)
                 ->addDay()
                 ->toDateString() === $date
-
                 ? $current + 1
-
                 : 1;
 
-
-            $longest =
-                max(
-                    $longest,
-                    $current
-                );
-
+            $longest = max($longest, $current);
 
             $previous = $date;
         }
-
 
         return $longest;
     }

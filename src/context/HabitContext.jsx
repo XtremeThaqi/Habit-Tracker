@@ -1,84 +1,87 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+} from "react";
+
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
 
 const HabitContext = createContext();
 
 export const today = () => {
-
     const date = new Date();
 
-    const year =
-        date.getFullYear();
+    const year = date.getFullYear();
 
+    const month = String(
+        date.getMonth() + 1
+    ).padStart(2, "0");
 
-    const month =
-        String(
-            date.getMonth() + 1
-        )
-            .padStart(2, "0");
-
-
-    const day =
-        String(
-            date.getDate()
-        )
-            .padStart(2, "0");
-
+    const day = String(
+        date.getDate()
+    ).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
-
 };
 
 export const isToday = (date) =>
     date?.slice(0, 10) === today();
 
 export const HabitProvider = ({ children }) => {
-
     const {
         user,
         loading: authLoading,
     } = useAuth();
 
     const [habits, setHabits] = useState([]);
+
     const [loading, setLoading] = useState(true);
-    const [achievementPopup, setAchievementPopup] = useState(null);
+
+    const [achievementPopup, setAchievementPopup] =
+        useState(null);
 
     const fetchHabits = async () => {
         try {
-            const response = await api.get("/habits");
+            const response =
+                await api.get("/habits");
 
             if (__DEV__) {
-                console.log("📋 HABITS FROM API:", response.data);
+                console.log(
+                    "📋 HABITS FROM API:",
+                    response.data
+                );
             }
 
-            setHabits(response.data.data || []);
-        }
-        catch (error) {
+            setHabits(
+                response.data.data || []
+            );
+        } catch (error) {
             console.log(
                 "Fetch habits error:",
-                error.response?.data || error.message
+                error.response?.data ||
+                error.message
             );
-        }
-        finally {
+        } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        if (authLoading) return;
+        if (authLoading) {
+            return;
+        }
 
         if (!user) {
+            setHabits([]);
             setLoading(false);
             return;
         }
 
+        setLoading(true);
         fetchHabits();
-
-    }, [
-        authLoading,
-        user,
-    ]);
+    }, [authLoading, user]);
 
     const addHabit = async (
         name,
@@ -87,167 +90,122 @@ export const HabitProvider = ({ children }) => {
         end_time = null
     ) => {
         try {
-            const response = await api.post(
-                "/habits",
-                {
+            const response =
+                await api.post("/habits", {
                     name,
                     emoji,
                     start_time,
                     end_time,
-                }
-            );
+                });
 
-            setHabits(prev => [
-                ...prev,
+            setHabits((prev) => [
                 response.data.data,
+                ...prev,
             ]);
 
             return response.data.data;
-        }
-        catch (error) {
+        } catch (error) {
             console.log(
                 "Add habit error:",
-                error.response?.data || error.message
+                error.response?.data ||
+                error.message
             );
         }
     };
 
     const completeHabit = async (id) => {
-
         const date = today();
 
         let newCompletedState = false;
 
-
-        setHabits(prev =>
-            prev.map(habit => {
-
-
+        setHabits((prev) =>
+            prev.map((habit) => {
                 if (habit.id !== id) {
-
                     return habit;
-
                 }
-
 
                 const exists =
                     habit.completions?.some(
-                        c =>
-                            c.date.startsWith(date) &&
-                            c.completed
+                        (completion) =>
+                            completion.date.startsWith(
+                                date
+                            ) &&
+                            completion.completed
                     );
 
-
-                newCompletedState =
-                    !exists;
-
+                newCompletedState = !exists;
 
                 return {
-
                     ...habit,
 
-
                     completions: exists
-
                         ? habit.completions.filter(
-                            c =>
+                            (completion) =>
                                 !(
-                                    c.date.startsWith(date) &&
-                                    c.completed
+                                    completion.date.startsWith(
+                                        date
+                                    ) &&
+                                    completion.completed
                                 )
                         )
-
-
                         : [
-
-                            ...(habit.completions || []),
-
+                            ...(habit.completions ||
+                                []),
                             {
                                 id: Date.now(),
-
                                 date,
-
                                 completed: true,
-
-                            }
-
+                            },
                         ],
 
-
-
                     total: exists
-
                         ? Math.max(
                             0,
                             habit.total - 1
                         )
-
                         : habit.total + 1,
-
                 };
-
             })
         );
 
-
-
         try {
-
-
             const response =
                 await api.post(
                     `/habits/${id}/complete`,
                     {
                         completed:
                             newCompletedState,
-
                         date,
                     }
                 );
-
-
 
             if (
                 response.data
                     ?.unlocked_achievements
                     ?.length
             ) {
-
                 setAchievementPopup(
                     response.data
                         .unlocked_achievements[0]
                 );
-
             }
 
-
-        }
-        catch (error) {
-
-
+            await fetchHabits();
+        } catch (error) {
             console.log(
                 "Complete error:",
                 error.response?.data ||
                 error.message
             );
 
-
-            fetchHabits();
-
+            await fetchHabits();
         }
-
     };
-    
+
     const deleteHabit = async (id) => {
-
-        const removedHabit =
-            habits.find(
-                h => h.id === id
-            );
-
-        setHabits(prev =>
+        setHabits((prev) =>
             prev.filter(
-                h => h.id !== id
+                (habit) => habit.id !== id
             )
         );
 
@@ -255,22 +213,18 @@ export const HabitProvider = ({ children }) => {
             await api.delete(
                 `/habits/${id}`
             );
-        }
-        catch (error) {
+        } catch (error) {
             console.log(
                 "Delete error:",
-                error.response?.data || error.message
+                error.response?.data ||
+                error.message
             );
 
-            setHabits(prev => [
-                ...prev,
-                removedHabit,
-            ]);
+            await fetchHabits();
         }
     };
 
     const clearHabits = async () => {
-
         const oldHabits = habits;
 
         setHabits([]);
@@ -281,11 +235,11 @@ export const HabitProvider = ({ children }) => {
             );
 
             return true;
-        }
-        catch (error) {
+        } catch (error) {
             console.log(
                 "Clear habits error:",
-                error.response?.data || error.message
+                error.response?.data ||
+                error.message
             );
 
             setHabits(oldHabits);
@@ -315,7 +269,8 @@ export const HabitProvider = ({ children }) => {
 
                 habit: (id) =>
                     habits.find(
-                        h => h.id === id
+                        (habit) =>
+                            habit.id === id
                     ),
             }}
         >

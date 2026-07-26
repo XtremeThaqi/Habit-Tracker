@@ -27,9 +27,36 @@ return new class extends Migration
             $table->time("end_time")
                 ->nullable();
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | Statistics cache
+            |--------------------------------------------------------------------------
+            */
+
+            $table->unsignedInteger("total_completions")
+                ->default(0);
+
+            $table->unsignedInteger("current_streak")
+                ->default(0);
+
+            $table->unsignedInteger("longest_streak")
+                ->default(0);
+
+            $table->date("last_completed_at")
+                ->nullable();
+
+
             $table->timestamps();
+
+
+            $table->index([
+                "user_id",
+                "last_completed_at",
+            ]);
         });
     }
+
 
     public function down(): void
     {

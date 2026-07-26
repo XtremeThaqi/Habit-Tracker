@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('user_achievements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('achievement_id');
+            $table->string('achievement_id')->index();
             $table->timestamp('unlocked_at');
 
             $table->unique(['user_id', 'achievement_id']);
