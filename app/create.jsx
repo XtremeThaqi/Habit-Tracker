@@ -1,50 +1,53 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import { router } from "expo-router";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { colors } from "../src/theme";
 import { useHabits } from "../src/context/HabitContext";
 import Screen from "../src/components/Screen";
 
 const emojis = [
-    // Health
     "💧", "🥗", "🍎", "🥑", "😴",
     "🏃", "🚴", "🏋️", "🧘", "🧴",
-
-    // Learning
-    "📚", "✍️", "📝", "🎓", "💡", "🧠", "🖊️", "🔬",
-
-    // Productivity
+    "📚", "✍️", "📝", "🎓", "💡",
+    "🧠", "🖊️", "🔬",
     "✅", "🎯", "📅", "⏰",
     "🚀", "💼", "📈", "🗂️",
-
-    // Lifestyle
     "☀️", "🌙", "🌱", "🌿",
     "🪴", "🏡", "☕", "🎵",
-
-    // Hobbies
     "🎸", "🎹", "🎨", "📷",
     "🎮", "⚽", "🏀", "🏊",
-
-    // Mind
     "🙏", "❤️", "⭐",
     "🔥", "✨", "🌈",
-
-    // Tech / General
     "💻", "📱", "🔧",
     "🛠️", "💰", "🧹",
 ];
 
+const formatTime = (date) =>
+    date.toTimeString().slice(0, 5);
+
 export default function Create() {
     const [name, setName] = useState("");
     const [emoji, setEmoji] = useState("🌱");
+
+    const [startTime, setStartTime] = useState(null);
+    const [endTime, setEndTime] = useState(null);
+
+    const [showStart, setShowStart] = useState(false);
+    const [showEnd, setShowEnd] = useState(false);
+
     const { addHabit } = useHabits();
 
     const create = async () => {
-        if (!name.trim()) return;
+        if (!name.trim()) {
+            return;
+        }
 
         await addHabit(
             name.trim(),
-            emoji
+            emoji,
+            startTime ? formatTime(startTime) : null,
+            endTime ? formatTime(endTime) : null
         );
 
         router.replace("/(tabs)");
@@ -59,9 +62,7 @@ export default function Create() {
                 keyboardDismissMode="on-drag"
             >
                 <View style={s.nav}>
-                    <Pressable
-                        onPress={() => router.back()}
-                    >
+                    <Pressable onPress={() => router.back()}>
                         <Text style={s.cancel}>
                             Cancel
                         </Text>
@@ -71,9 +72,7 @@ export default function Create() {
                         New Habit
                     </Text>
 
-                    <Pressable
-                        onPress={create}
-                    >
+                    <Pressable onPress={create}>
                         <Text
                             style={[
                                 s.create,
@@ -97,6 +96,58 @@ export default function Create() {
                     autoFocus
                     style={s.input}
                 />
+
+                <Text style={s.label}>
+                    TIME
+                </Text>
+
+                <View style={s.timeRow}>
+                    <Pressable
+                        style={s.timeButton}
+                        onPress={() => setShowStart(true)}
+                    >
+                        <Text style={s.timeText}>
+                            Start: {startTime ? formatTime(startTime) : "--:--"}
+                        </Text>
+                    </Pressable>
+
+                    <Pressable
+                        style={s.timeButton}
+                        onPress={() => setShowEnd(true)}
+                    >
+                        <Text style={s.timeText}>
+                            End: {endTime ? formatTime(endTime) : "--:--"}
+                        </Text>
+                    </Pressable>
+                </View>
+
+                {showStart && (
+                    <DateTimePicker
+                        value={startTime || new Date()}
+                        mode="time"
+                        onChange={(event, date) => {
+                            setShowStart(false);
+
+                            if (date) {
+                                setStartTime(date);
+                            }
+                        }}
+                    />
+                )}
+
+                {showEnd && (
+                    <DateTimePicker
+                        value={endTime || new Date()}
+                        mode="time"
+                        onChange={(event, date) => {
+                            setShowEnd(false);
+
+                            if (date) {
+                                setEndTime(date);
+                            }
+                        }}
+                    />
+                )}
 
                 <Text style={s.label}>
                     CHOOSE AN ICON
@@ -181,6 +232,24 @@ const s = StyleSheet.create({
         letterSpacing: 1,
         marginTop: 32,
         marginBottom: 14,
+    },
+
+    timeRow: {
+        flexDirection: "row",
+        gap: 12,
+    },
+
+    timeButton: {
+        flex: 1,
+        backgroundColor: colors.card,
+        padding: 16,
+        borderRadius: 16,
+    },
+
+    timeText: {
+        color: colors.text,
+        fontSize: 15,
+        fontWeight: "700",
     },
 
     grid: {

@@ -1,29 +1,18 @@
-import {
-    View,
-    Text,
-    Pressable,
-    StyleSheet,
-} from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { colors } from "../theme";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-
-import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { router } from "expo-router";
 import { useHabits, today } from "../context/HabitContext";
 
 export default function HabitCard({ habit, onDelete }) {
-
     const { completeHabit } = useHabits();
 
     const completedToday =
         (habit.completions || []).some(
             c =>
                 c.date.startsWith(today()) &&
-                c.completed === true
+                c.completed
         );
 
     const completions =
@@ -31,9 +20,7 @@ export default function HabitCard({ habit, onDelete }) {
             .filter(c => c.completed)
             .length;
 
-
     const x = useSharedValue(0);
-
 
     const style = useAnimatedStyle(() => ({
         transform: [
@@ -42,7 +29,6 @@ export default function HabitCard({ habit, onDelete }) {
             },
         ],
     }));
-
 
     const pan =
         Gesture.Pan()
@@ -65,33 +51,25 @@ export default function HabitCard({ habit, onDelete }) {
                 );
             });
 
-
     const complete = () => {
         completeHabit(habit.id);
     };
 
-
     return (
-
         <View style={s.wrap}>
-
             <Pressable
                 onPress={onDelete}
                 style={s.delete}
             >
-
                 <Text style={s.deleteText}>
                     Delete
                 </Text>
-
             </Pressable>
-
 
             <GestureDetector
                 gesture={pan}
                 hitSlop={10}
             >
-
                 <Animated.View
                     style={[
                         s.card,
@@ -99,7 +77,6 @@ export default function HabitCard({ habit, onDelete }) {
                         style,
                     ]}
                 >
-
                     <Pressable
                         style={s.main}
                         onPress={() =>
@@ -108,21 +85,22 @@ export default function HabitCard({ habit, onDelete }) {
                             )
                         }
                     >
-
                         <Text style={s.emoji}>
                             {habit.emoji || "⭐"}
                         </Text>
 
-
-                        <View style={{ flex: 1 }}>
+                        <View style={s.info}>
+                            {habit.start_time && habit.end_time && (
+                                <Text style={s.time}>
+                                    {habit.start_time} → {habit.end_time}
+                                </Text>
+                            )}
 
                             <Text style={s.name}>
                                 {habit.name}
                             </Text>
 
-
                             <Text style={s.sub}>
-
                                 {
                                     completedToday
                                         ? "✓ Completed today"
@@ -130,13 +108,9 @@ export default function HabitCard({ habit, onDelete }) {
                                             ? "No progress yet"
                                             : `${completions} completions`
                                 }
-
                             </Text>
-
                         </View>
-
                     </Pressable>
-
 
                     <Pressable
                         onPress={complete}
@@ -145,27 +119,17 @@ export default function HabitCard({ habit, onDelete }) {
                             completedToday && s.checked,
                         ]}
                     >
-
                         <Text style={s.tick}>
                             {completedToday ? "✓" : ""}
                         </Text>
-
                     </Pressable>
-
-
                 </Animated.View>
-
             </GestureDetector>
-
         </View>
-
     );
-
 }
 
-
 const s = StyleSheet.create({
-
     wrap: {
         marginHorizontal: 20,
         marginBottom: 12,
@@ -196,6 +160,16 @@ const s = StyleSheet.create({
 
     emoji: {
         fontSize: 32,
+    },
+
+    info: {
+        flex: 1,
+    },
+
+    time: {
+        color: colors.muted,
+        fontSize: 11,
+        marginBottom: 3,
     },
 
     name: {
@@ -245,5 +219,4 @@ const s = StyleSheet.create({
         color: "#fff",
         fontWeight: "800",
     },
-
 });

@@ -6,27 +6,33 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('habit_completions', function (Blueprint $table) {
+        Schema::create("habit_completions", function (Blueprint $table) {
+
             $table->id();
-            $table->foreignId('habit_id')->constrained()->cascadeOnDelete();
-            $table->date('date');
-            $table->boolean('completed')->default(false);
+
+            $table->foreignId("habit_id")
+                ->constrained()
+                ->cascadeOnDelete();
+
+            $table->date("date");
+
+            $table->boolean("completed")
+                ->default(false);
+
             $table->timestamps();
 
-            $table->unique(['habit_id', 'date']);
+            $table->unique([
+                "habit_id",
+                "date",
+            ]);
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
+
     public function down(): void
     {
-        Schema::dropIfExists('habit_completions');
+        Schema::dropIfExists("habit_completions");
     }
 };

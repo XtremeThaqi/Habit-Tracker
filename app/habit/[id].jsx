@@ -5,46 +5,62 @@ import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { useHabits, isToday } from "../../src/context/HabitContext";
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 export default function Detail() {
     const { id } = useLocalSearchParams();
     const { habits, completeHabit } = useHabits();
+
     const h = habits.find(
         habit => habit.id.toString() === id
     );
 
     if (!h) return null;
+
     const done = h.completions?.some(
         completion =>
             isToday(completion.date) &&
             completion.completed
     );
 
-    const completedDays = h.completions?.filter(
-        c => c.completed
-    ).length || 0;
+    const completedDays =
+        h.completions?.filter(
+            c => c.completed
+        ).length || 0;
 
-    const totalDays = h.completions?.length || 0;
+    const totalDays =
+        h.completions?.length || 0;
+
     const successRate = totalDays
-        ? Math.round((completedDays / totalDays) * 100)
+        ? Math.round(
+            (completedDays / totalDays) * 100
+        )
         : 0;
 
     const formattedDate = h.created_at
-        ? new Date(h.created_at).toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-        })
+        ? new Date(
+            h.created_at
+        ).toLocaleDateString(
+            "en-GB",
+            {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+            }
+        )
         : "-";
 
     return (
         <Screen>
             <ScrollView>
                 <View style={s.nav}>
-                    <Pressable onPress={() => router.back()}>
+                    <Pressable
+                        onPress={() => router.back()}
+                    >
                         <Text style={s.back}>
-                            <Text style={s.backText}>‹</Text> Habits
+                            <Text style={s.backText}>
+                                ‹
+                            </Text>
+                            {" "}
+                            Habits
                         </Text>
                     </Pressable>
                 </View>
@@ -58,6 +74,12 @@ export default function Detail() {
                         {h.name}
                     </Text>
 
+                    {h.start_time && h.end_time && (
+                        <Text style={s.time}>
+                            {h.start_time} → {h.end_time}
+                        </Text>
+                    )}
+
                     <Text style={s.sub}>
                         {completedDays} day current streak
                     </Text>
@@ -67,7 +89,9 @@ export default function Detail() {
                             s.button,
                             done && s.completed,
                         ]}
-                        onPress={() => completeHabit(h.id)}
+                        onPress={() =>
+                            completeHabit(h.id)
+                        }
                     >
                         <Text style={s.buttonText}>
                             {done
@@ -103,10 +127,11 @@ export default function Detail() {
                         <Heatmap
                             history={
                                 Object.fromEntries(
-                                    (h.completions || []).map(c => [
-                                        c.date,
-                                        c.completed
-                                    ])
+                                    (h.completions || [])
+                                        .map(c => [
+                                            c.date,
+                                            c.completed,
+                                        ])
                                 )
                             }
                         />
@@ -127,7 +152,6 @@ function Box({ n, t }) {
             <Text style={s.boxText}>
                 {t}
             </Text>
-
         </View>
     );
 }
@@ -163,6 +187,13 @@ const s = StyleSheet.create({
         fontSize: 30,
         fontWeight: "800",
         marginTop: 12,
+    },
+
+    time: {
+        color: colors.accent,
+        fontSize: 14,
+        fontWeight: "700",
+        marginTop: 6,
     },
 
     sub: {

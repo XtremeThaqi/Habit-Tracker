@@ -13,45 +13,79 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function register(RegisterRequest $request): JsonResponse
-    {
-        $user = User::query()->create($request->validated());
-        $token = $user->createToken('mobile-app')->plainTextToken;
+    public function register(
+        RegisterRequest $request
+    ): JsonResponse {
+
+        $user =
+            User::query()
+            ->create(
+                $request->validated()
+            );
+
+        $token =
+            $user->createToken(
+                "mobile-app"
+            )->plainTextToken;
 
         return response()->json([
-            'user' => new UserResource($user),
-            'token' => $token,
+            "user" => new UserResource($user),
+            "token" => $token,
         ], 201);
     }
 
-    public function login(LoginRequest $request): JsonResponse
-    {
-        $credentials = $request->validated();
-        $user = User::query()->where('email', $credentials['email'])->first();
+    public function login(
+        LoginRequest $request
+    ): JsonResponse {
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+        $credentials =
+            $request->validated();
+        $user =
+            User::query()
+            ->where(
+                "email",
+                $credentials["email"]
+            )
+            ->first();
+        if (
+            !$user ||
+            !Hash::check(
+                $credentials["password"],
+                $user->password
+            )
+        ) {
             return response()->json([
-                'message' => 'The provided credentials are incorrect.',
+                "message" => "The provided credentials are incorrect.",
             ], 422);
         }
 
-        $token = $user->createToken($credentials['device_name'] ?? 'mobile-app')->plainTextToken;
+        $token =
+            $user->createToken(
+                $credentials["device_name"] ?? "mobile-app"
+            )->plainTextToken;
 
         return response()->json([
-            'user' => new UserResource($user),
-            'token' => $token,
+            "user" => new UserResource($user),
+            "token" => $token,
         ]);
     }
 
-    public function logout(Request $request): JsonResponse
-    {
-        $request->user()->currentAccessToken()?->delete();
-
-        return response()->json(status: 204);
+    public function logout(
+        Request $request
+    ): JsonResponse {
+        $request->user()
+            ->currentAccessToken()
+            ?->delete();
+        return response()->json(
+            status: 204
+        );
     }
 
-    public function profile(Request $request): UserResource
-    {
-        return new UserResource($request->user());
+    public function profile(
+        Request $request
+    ): UserResource {
+        return new UserResource(
+            $request->user()
+        );
     }
 }

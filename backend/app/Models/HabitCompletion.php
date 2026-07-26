@@ -2,26 +2,27 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HabitCompletion extends Model
 {
     protected $fillable = [
-        'date',
-        'completed',
+        "date",
+        "completed",
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'date' => 'date',
-            'completed' => 'boolean',
-        ];
-    }
+
+    protected $casts = [
+        "date" => "date",
+        "completed" => "boolean",
+    ];
+
 
     public function habit(): BelongsTo
     {
-        return $this->belongsTo(Habit::class);
+        return $this->belongsTo(
+            Habit::class
+        );
     }
 }

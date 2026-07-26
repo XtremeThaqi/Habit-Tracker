@@ -9,13 +9,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Habit extends Model
 {
     protected $fillable = [
-        'name',
-        'emoji',
+        "name",
+        "emoji",
+        "start_time",
+        "end_time",
+    ];
+
+    protected $casts = [
+        "start_time" => "string",
+        "end_time" => "string",
     ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(
+            User::class
+        );
     }
 
     public function completions(): HasMany
@@ -30,17 +39,20 @@ class Habit extends Model
         $streak = 0;
 
         $days = $this->completions()
-            ->where('completed', true)
-            ->orderByDesc('date')
-            ->pluck('date')
-            ->map(fn($date) => $date->format('Y-m-d'));
+            ->where("completed", true)
+            ->orderByDesc("date")
+            ->pluck("date")
+            ->map(
+                fn($date) =>
+                $date->format("Y-m-d")
+            );
 
         foreach ($days as $index => $day) {
 
             if (
                 $day === now()
                 ->subDays($index)
-                ->format('Y-m-d')
+                ->format("Y-m-d")
             ) {
                 $streak++;
             } else {

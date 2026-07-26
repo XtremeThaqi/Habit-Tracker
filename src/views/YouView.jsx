@@ -3,7 +3,6 @@ import {
     View,
     Text,
     StyleSheet,
-    Alert,
 } from "react-native";
 
 import Screen from "../components/Screen";
@@ -20,6 +19,7 @@ import ClearHabitsRow from "../components/account/ClearHabitsRow";
 import LogoutRow from "../components/account/LogoutRow";
 import FooterRow from "../components/footer/FooterRow";
 
+
 export default function YouView() {
 
     const {
@@ -30,57 +30,9 @@ export default function YouView() {
         logout,
     } = useAuth();
 
-    const handleClearHabits = () => {
-
-        Alert.alert(
-            "Clear All Habits",
-            "Are you sure you want to delete all your habits? This action cannot be undone.",
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-
-                {
-                    text: "Delete",
-                    style: "destructive",
-
-                    onPress: () => {
-                        clearHabits();
-                    },
-                },
-            ]
-        );
-
-    };
-
-    const handleLogout = () => {
-
-        Alert.alert(
-            "Log Out",
-            "Are you sure you want to log out?",
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-
-                {
-                    text: "Log Out",
-                    style: "destructive",
-
-                    onPress: () => {
-                        logout();
-                    },
-                },
-            ]
-        );
-
-    };
 
     return (
         <Screen>
-
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={s.container}
@@ -89,6 +41,7 @@ export default function YouView() {
                 <View style={s.profileSection}>
                     <ProfileCard />
                 </View>
+
 
                 <View style={s.sectionGroup}>
 
@@ -101,6 +54,7 @@ export default function YouView() {
                     </View>
 
                 </View>
+
 
                 <View style={s.sectionGroup}>
 
@@ -123,6 +77,7 @@ export default function YouView() {
 
                 </View>
 
+
                 <View style={s.sectionGroup}>
 
                     <Text style={s.sectionTitle}>
@@ -132,7 +87,7 @@ export default function YouView() {
                     <View style={s.section}>
 
                         <ClearHabitsRow
-                            onPress={handleClearHabits}
+                            onPress={clearHabits}
                         />
 
                     </View>
@@ -140,22 +95,24 @@ export default function YouView() {
                     <View style={s.section}>
 
                         <LogoutRow
-                            onPress={handleLogout}
+                            onPress={logout}
                         />
 
                     </View>
 
                 </View>
 
+
                 <FooterRow />
 
             </ScrollView>
-
         </Screen>
     );
 }
 
+
 const s = StyleSheet.create({
+
     container: {
         padding: 20,
         paddingBottom: 120,
@@ -183,4 +140,5 @@ const s = StyleSheet.create({
         padding: 5,
         marginBottom: 15,
     },
+
 });

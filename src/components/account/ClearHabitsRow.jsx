@@ -3,17 +3,45 @@ import {
     Text,
     Pressable,
     StyleSheet,
+    Alert,
 } from "react-native";
-import { colors } from "../../theme";
-import { Ionicons } from "@expo/vector-icons";
+
+import {
+    Ionicons,
+} from "@expo/vector-icons";
+
+import {
+    colors,
+} from "../../theme";
 
 export default function ClearHabitsRow({
     onPress,
 }) {
 
+    const confirmClear = () => {
+
+        Alert.alert(
+            "Clear All Habits",
+            "Are you sure you want to delete all your habits? This action cannot be undone.",
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+
+                {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress,
+                },
+            ]
+        );
+
+    };
+
     return (
         <Pressable
-            onPress={onPress}
+            onPress={confirmClear}
             style={s.row}
         >
 
@@ -37,7 +65,6 @@ export default function ClearHabitsRow({
 
         </Pressable>
     );
-
 }
 
 const s = StyleSheet.create({

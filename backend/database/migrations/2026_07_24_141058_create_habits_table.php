@@ -6,25 +6,33 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('habits', function (Blueprint $table) {
+        Schema::create("habits", function (Blueprint $table) {
+
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('name');
-            $table->string('emoji', 32)->default('🎯');
+
+            $table->foreignId("user_id")
+                ->constrained()
+                ->cascadeOnDelete();
+
+            $table->string("name");
+
+            $table->string("emoji", 32)
+                ->default("🎯");
+
+            $table->time("start_time")
+                ->nullable();
+
+            $table->time("end_time")
+                ->nullable();
+
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('habits');
+        Schema::dropIfExists("habits");
     }
 };
