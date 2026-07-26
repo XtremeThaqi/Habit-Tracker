@@ -9,6 +9,7 @@ use App\Models\Habit;
 use App\Services\AchievementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class HabitCompletionController extends Controller
 {
@@ -43,19 +44,26 @@ class HabitCompletionController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Toggle completion off
+        | Toggle completion OFF
         |--------------------------------------------------------------------------
         */
 
         if ($completion) {
 
-            $completion->delete();
+            DB::transaction(function () use ($completion, $habit) {
+
+                $completion->delete();
+
+                $habit->recalculateStats();
+            });
 
 
             return response()->json([
+
                 "completion" => null,
 
                 "unlocked_achievements" => [],
+
             ]);
         }
 
@@ -67,13 +75,26 @@ class HabitCompletionController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $completion =
-            $habit->completions()
-            ->create([
-                "date" => $date,
+        $completion = DB::transaction(function () use ($habit, $date) {
 
-                "completed" => true,
-            ]);
+            $completion =
+                $habit->completions()
+                ->create([
+
+                    "date" =>
+                    $date,
+
+                    "completed" =>
+                    true,
+
+                ]);
+
+
+            $habit->recalculateStats();
+
+
+            return $completion;
+        });
 
 
 
@@ -103,7 +124,6 @@ class HabitCompletionController extends Controller
 
         ]);
     }
-
 
 
 

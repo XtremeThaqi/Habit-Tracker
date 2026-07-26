@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('achievement_id')->index();
             $table->timestamp('unlocked_at');
-
             $table->unique(['user_id', 'achievement_id']);
         });
     }

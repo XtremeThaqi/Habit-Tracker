@@ -9,54 +9,23 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create("habits", function (Blueprint $table) {
-
             $table->id();
-
-            $table->foreignId("user_id")
-                ->constrained()
-                ->cascadeOnDelete();
-
+            $table->foreignId("user_id")->constrained()->cascadeOnDelete();
             $table->string("name");
-
-            $table->string("emoji", 32)
-                ->default("🎯");
-
-            $table->time("start_time")
-                ->nullable();
-
-            $table->time("end_time")
-                ->nullable();
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Statistics cache
-            |--------------------------------------------------------------------------
-            */
-
-            $table->unsignedInteger("total_completions")
-                ->default(0);
-
-            $table->unsignedInteger("current_streak")
-                ->default(0);
-
-            $table->unsignedInteger("longest_streak")
-                ->default(0);
-
-            $table->date("last_completed_at")
-                ->nullable();
-
-
+            $table->string("emoji", 32)->default("🎯");
+            $table->time("start_time")->nullable();
+            $table->time("end_time")->nullable();
+            $table->unsignedInteger("total_completions")->default(0);
+            $table->unsignedInteger("current_streak")->default(0);
+            $table->unsignedInteger("longest_streak")->default(0);
+            $table->timestamp("last_completed_at")->nullable();
             $table->timestamps();
-
-
             $table->index([
                 "user_id",
                 "last_completed_at",
             ]);
         });
     }
-
 
     public function down(): void
     {

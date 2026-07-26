@@ -8,17 +8,38 @@ class StoreHabitRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null;
     }
+
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+
+            "name" =>
+            trim(
+                $this->name
+            ),
+
+
+            "emoji" =>
+            $this->emoji ?: null,
+
+        ]);
+    }
+
+
 
     public function rules(): array
     {
         return [
+
             "name" => [
                 "required",
                 "string",
                 "max:255",
             ],
+
 
             "emoji" => [
                 "nullable",
@@ -26,15 +47,43 @@ class StoreHabitRequest extends FormRequest
                 "max:32",
             ],
 
+
             "start_time" => [
                 "nullable",
                 "date_format:H:i",
             ],
 
+
             "end_time" => [
                 "nullable",
                 "date_format:H:i",
+                "after_or_equal:start_time",
             ],
+
+        ];
+    }
+
+
+
+    public function messages(): array
+    {
+        return [
+
+            "name.required" =>
+            "Habit name is required.",
+
+
+            "name.max" =>
+            "Habit name cannot exceed 255 characters.",
+
+
+            "start_time.date_format" =>
+            "Start time must use HH:MM format.",
+
+
+            "end_time.after_or_equal" =>
+            "End time must be after the start time.",
+
         ];
     }
 }

@@ -89,27 +89,47 @@ export const HabitProvider = ({ children }) => {
         start_time = null,
         end_time = null
     ) => {
+
         try {
-            const response =
-                await api.post("/habits", {
+
+            const response = await api.post(
+                "/habits",
+                {
                     name,
                     emoji,
                     start_time,
                     end_time,
-                });
+                }
+            );
 
-            setHabits((prev) => [
-                response.data.data,
+
+            const newHabit =
+                response.data.data;
+
+
+            console.log(
+                "✅ CREATED HABIT:",
+                newHabit
+            );
+
+
+            setHabits(prev => [
+                newHabit,
                 ...prev,
             ]);
 
-            return response.data.data;
+
+            return newHabit;
+
+
         } catch (error) {
+
             console.log(
                 "Add habit error:",
                 error.response?.data ||
                 error.message
             );
+
         }
     };
 
@@ -118,18 +138,17 @@ export const HabitProvider = ({ children }) => {
 
         let newCompletedState = false;
 
-        setHabits((prev) =>
-            prev.map((habit) => {
+        setHabits(prev =>
+            prev.map(habit => {
+
                 if (habit.id !== id) {
                     return habit;
                 }
 
                 const exists =
                     habit.completions?.some(
-                        (completion) =>
-                            completion.date.startsWith(
-                                date
-                            ) &&
+                        completion =>
+                            completion.date.startsWith(date) &&
                             completion.completed
                     );
 
@@ -137,61 +156,47 @@ export const HabitProvider = ({ children }) => {
 
                 return {
                     ...habit,
-
                     completions: exists
                         ? habit.completions.filter(
-                            (completion) =>
+                            completion =>
                                 !(
-                                    completion.date.startsWith(
-                                        date
-                                    ) &&
+                                    completion.date.startsWith(date) &&
                                     completion.completed
                                 )
                         )
                         : [
-                            ...(habit.completions ||
-                                []),
+                            ...(habit.completions || []),
                             {
                                 id: Date.now(),
                                 date,
                                 completed: true,
                             },
                         ],
-
-                    total: exists
-                        ? Math.max(
-                            0,
-                            habit.total - 1
-                        )
-                        : habit.total + 1,
                 };
             })
         );
 
         try {
+
             const response =
                 await api.post(
                     `/habits/${id}/complete`,
                     {
-                        completed:
-                            newCompletedState,
+                        completed: newCompletedState,
                         date,
                     }
                 );
 
             if (
-                response.data
-                    ?.unlocked_achievements
-                    ?.length
+                response.data?.unlocked_achievements?.length
             ) {
                 setAchievementPopup(
-                    response.data
-                        .unlocked_achievements[0]
+                    response.data.unlocked_achievements[0]
                 );
             }
 
-            await fetchHabits();
         } catch (error) {
+
             console.log(
                 "Complete error:",
                 error.response?.data ||
@@ -199,9 +204,10 @@ export const HabitProvider = ({ children }) => {
             );
 
             await fetchHabits();
+
         }
     };
-
+    
     const deleteHabit = async (id) => {
         setHabits((prev) =>
             prev.filter(
@@ -225,26 +231,27 @@ export const HabitProvider = ({ children }) => {
     };
 
     const clearHabits = async () => {
-        const oldHabits = habits;
-
-        setHabits([]);
-
         try {
-            await api.delete(
-                "/habits/delete-all"
+            const response =
+                await api.delete(
+                    "/habits/delete-all"
+                );
+
+            console.log(
+                "CLEAR HABITS RESPONSE:",
+                response.data
             );
 
-            return true;
+            setHabits([]);
+
         } catch (error) {
+
             console.log(
                 "Clear habits error:",
                 error.response?.data ||
                 error.message
             );
 
-            setHabits(oldHabits);
-
-            return false;
         }
     };
 

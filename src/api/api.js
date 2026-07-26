@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 
 export const API_BASE_URL = "http://192.168.0.19:8000/api";
+
 export const AUTH_TOKEN_KEY = "habit-tracker.auth-token";
 
 const api = axios.create({
@@ -14,20 +15,29 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
+  try {
+    const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  } catch (error) {
+    return Promise.reject(error);
   }
-
-  return config;
 });
 
-export const saveAuthToken = (token) =>
-  AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
+export const saveAuthToken = (token) => {
+  return AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
+};
 
-export const clearAuthToken = () => AsyncStorage.removeItem(AUTH_TOKEN_KEY);
+export const clearAuthToken = () => {
+  return AsyncStorage.removeItem(AUTH_TOKEN_KEY);
+};
 
-export const getAuthToken = () => AsyncStorage.getItem(AUTH_TOKEN_KEY);
+export const getAuthToken = () => {
+  return AsyncStorage.getItem(AUTH_TOKEN_KEY);
+};
 
 export default api;

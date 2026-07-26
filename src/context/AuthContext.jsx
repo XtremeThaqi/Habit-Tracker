@@ -4,208 +4,65 @@ import {
     useEffect,
     useState,
 } from "react";
-
 import api, {
     saveAuthToken,
     clearAuthToken,
     getAuthToken,
 } from "../api/api";
-
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
+import { Alert } from "react-native";
 
 const AuthContext = createContext();
 
-
-
-export const AuthProvider = ({
-    children,
-}) => {
-
+export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
-
     const [token, setToken] = useState(null);
-
-    const [profileImage, setProfileImage] = useState(null);
-
     const [loading, setLoading] = useState(true);
 
-
-
     const normalizeUser = (response) => {
-
         if (!response) {
             return null;
         }
-
-        return response.data ?? response;
-
+        return response.data?.data ??
+            response.data ??
+            response;
     };
 
-
-
-    const userId =
-        user?.id ||
-        user?.data?.id;
-
-
-
     useEffect(() => {
-
         checkAuth();
-
     }, []);
 
-
-
-    useEffect(() => {
-
-        loadProfileImage();
-
-    }, [user]);
-
-
-
-    const loadProfileImage = async () => {
-
-        try {
-
-            if (!userId) {
-
-                setProfileImage(null);
-
-                return;
-
-            }
-
-
-            const saved =
-                await AsyncStorage.getItem(
-                    `profileImage_${userId}`
-                );
-
-
-            setProfileImage(saved);
-
-
-        }
-        catch (error) {
-
-            console.log(
-                "Profile image load error:",
-                error.message
-            );
-
-        }
-
-    };
-
-
-
-    const updateProfileImage = async (
-        image
-    ) => {
-
-        try {
-
-            if (!userId) {
-
-                console.log(
-                    "No user ID for avatar"
-                );
-
-                return;
-
-            }
-
-
-            await AsyncStorage.setItem(
-                `profileImage_${userId}`,
-                image
-            );
-
-
-            setProfileImage(image);
-
-
-        }
-        catch (error) {
-
-            console.log(
-                "Profile image update error:",
-                error.message
-            );
-
-        }
-
-    };
-
-
-
     const checkAuth = async () => {
-
         try {
-
             const savedToken =
                 await getAuthToken();
-
-
-
             if (!savedToken) {
-
                 setLoading(false);
-
                 return;
-
             }
-
-
-
             setToken(savedToken);
-
-
-
             const response =
                 await api.get(
                     "/profile"
                 );
-
-
 
             setUser(
                 normalizeUser(
                     response
                 )
             );
-
-
-        }
-        catch (error) {
-
+        } catch (error) {
             console.log(
                 "Auth restore error:",
                 error.response?.data ||
                 error.message
             );
-
-
             await clearAuthToken();
-
-
             setToken(null);
-
             setUser(null);
-
-        }
-        finally {
-
+        } finally {
             setLoading(false);
-
         }
-
     };
-
-
 
     const register = async (
         name,
@@ -213,7 +70,6 @@ export const AuthProvider = ({
         password,
         password_confirmation
     ) => {
-
         const response =
             await api.post(
                 "/register",
@@ -224,45 +80,28 @@ export const AuthProvider = ({
                     password_confirmation,
                 }
             );
-
-
         const userData =
             normalizeUser(
                 response.data.user
             );
-
-
         const authToken =
             response.data.token;
-
-
-
         await saveAuthToken(
             authToken
         );
-
-
         setToken(
             authToken
         );
-
-
         setUser(
             userData
         );
-
-
         return response.data;
-
     };
-
-
 
     const login = async (
         email,
         password
     ) => {
-
         const response =
             await api.post(
                 "/login",
@@ -271,125 +110,124 @@ export const AuthProvider = ({
                     password,
                 }
             );
-
-
         const userData =
             normalizeUser(
                 response.data.user
             );
-
-
         const authToken =
             response.data.token;
-
-
-
         await saveAuthToken(
             authToken
         );
-
-
         setToken(
             authToken
         );
-
-
         setUser(
             userData
         );
-
-
         return response.data;
-
     };
 
-
-
-    const logout = async () => {
-
+    const updateAvatar = async (
+        image
+    ) => {
         try {
-
-            await api.post(
-                "/logout"
+            const formData =
+                new FormData();
+            formData.append(
+                "avatar",
+                {
+                    uri: image.uri,
+                    name:
+                        image.fileName ||
+                        "avatar.jpg",
+                    type:
+                        image.mimeType ||
+                        "image/jpeg",
+                }
             );
-
-
-        }
-        catch (error) {
-
+            const response =
+                await api.post(
+                    "/profile/avatar",
+                    formData,
+                    {
+                        headers: {
+                            "Content-Type":
+                                "multipart/form-data",
+                        },
+                    }
+                );
+            const updatedUser =
+                response.data.data;
+            setUser(
+                updatedUser
+            );
+            return updatedUser;
+        } catch (error) {
             console.log(
-                "Logout API error:",
+                "Avatar upload error:",
                 error.response?.data ||
                 error.message
             );
-
         }
-
-
-
-        try {
-
-            if (userId) {
-
-                await AsyncStorage.removeItem(
-                    `profileImage_${userId}`
-                );
-
-            }
-
-
-        }
-        catch (error) {
-
-            console.log(
-                "Avatar cleanup error:",
-                error.message
-            );
-
-        }
-
-
-
-        await clearAuthToken();
-
-
-
-        setToken(null);
-
-        setUser(null);
-
-        setProfileImage(null);
-
     };
 
+    const logout = () => {
+        Alert.alert(
+            "Log out",
+            "Are you sure you want to log out?",
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
 
+                {
+                    text: "Log out",
+                    style: "destructive",
+
+                    onPress: async () => {
+
+                        try {
+                            await api.post(
+                                "/logout"
+                            );
+
+                        } catch (error) {
+
+                            console.log(
+                                "Logout API error:",
+                                error.response?.data ||
+                                error.message
+                            );
+
+                        }
+
+
+                        await clearAuthToken();
+
+
+                        setToken(null);
+
+                        setUser(null);
+
+                    },
+                },
+            ]
+        );
+    };
 
     return (
-
         <AuthContext.Provider
-
             value={{
-
                 user,
-
                 token,
-
                 loading,
-
-
-                profileImage,
-
-                updateProfileImage,
-
-
                 register,
-
                 login,
-
                 logout,
-
+                updateAvatar,
             }}
-
         >
             {children}
         </AuthContext.Provider>

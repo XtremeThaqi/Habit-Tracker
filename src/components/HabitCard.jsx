@@ -1,222 +1,483 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
-import { colors } from "../theme";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import { router } from "expo-router";
-import { useHabits, today } from "../context/HabitContext";
+import React, {
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+} from "react";
 
-export default function HabitCard({ habit, onDelete }) {
-    const { completeHabit } = useHabits();
+import api from "../api/api";
+import { useAuth } from "../context/AuthContext";
 
-    const completedToday =
-        (habit.completions || []).some(
-            c =>
-                c.date.startsWith(today()) &&
-                c.completed
-        );
+const HabitContext = createContext();
 
-    const completions =
-        (habit.completions || [])
-            .filter(c => c.completed)
-            .length;
+export const today = () => {
+    const date = new Date();
 
-    const x = useSharedValue(0);
+    const year = date.getFullYear();
 
-    const style = useAnimatedStyle(() => ({
-        transform: [
-            {
-                translateX: x.value,
-            },
-        ],
-    }));
+    const month = String(
+        date.getMonth() + 1
+    ).padStart(2, "0");
 
-    const pan =
-        Gesture.Pan()
-            .activeOffsetX([-10, 10])
-            .failOffsetY([-10, 10])
-            .onUpdate((e) => {
-                x.value = Math.min(
-                    0,
-                    Math.max(
-                        -88,
-                        e.translationX
-                    )
-                );
-            })
-            .onEnd(() => {
-                x.value = withSpring(
-                    x.value < -42
-                        ? -88
-                        : 0
-                );
-            });
+    const day = String(
+        date.getDate()
+    ).padStart(2, "0");
 
-    const complete = () => {
-        completeHabit(habit.id);
+    return `${year}-${month}-${day}`;
+};
+
+export const isToday = (date) =>
+    date?.slice(0, 10) === today();
+
+
+export const HabitProvider = ({ children }) => {
+
+    const {
+        user,
+        loading: authLoading,
+    } = useAuth();
+
+
+    const [habits, setHabits] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+
+    const [achievementPopup, setAchievementPopup] =
+        useState(null);
+
+
+
+    const fetchHabits = async () => {
+
+        try {
+
+            const response =
+                await api.get("/habits");
+
+
+            setHabits(
+                response.data.data || []
+            );
+
+
+        } catch (error) {
+
+            console.log(
+                "Fetch habits error:",
+                error.response?.data ||
+                error.message
+            );
+
+
+        } finally {
+
+            setLoading(false);
+
+        }
+
     };
 
+
+
+    useEffect(() => {
+
+        if (authLoading) {
+            return;
+        }
+
+
+        if (!user) {
+
+            setHabits([]);
+
+            setLoading(false);
+
+            return;
+
+        }
+
+
+        setLoading(true);
+
+        fetchHabits();
+
+
+    }, [
+        authLoading,
+        user,
+    ]);
+
+
+
+
+    const addHabit = async (
+        name,
+        emoji = null,
+        start_time = null,
+        end_time = null
+    ) => {
+
+
+        try {
+
+
+            const response =
+                await api.post(
+                    "/habits",
+                    {
+                        name,
+                        emoji,
+                        start_time,
+                        end_time,
+                    }
+                );
+
+
+            const newHabit =
+                response.data.data;
+
+
+
+            setHabits(prev => [
+                newHabit,
+                ...prev,
+            ]);
+
+
+
+            return newHabit;
+
+
+
+        } catch (error) {
+
+
+            console.log(
+                "Add habit error:",
+                error.response?.data ||
+                error.message
+            );
+
+
+        }
+
+    };
+
+
+
+
+
+    const updateHabit = async (
+        id,
+        data
+    ) => {
+
+
+        setHabits(prev =>
+            prev.map(habit =>
+                habit.id === id
+                    ? {
+                        ...habit,
+                        ...data,
+                    }
+                    : habit
+            )
+        );
+
+
+
+        try {
+
+
+            await api.put(
+                `/habits/${id}`,
+                data
+            );
+
+
+
+        } catch (error) {
+
+
+            console.log(
+                "Update habit error:",
+                error.response?.data ||
+                error.message
+            );
+
+
+            await fetchHabits();
+
+
+        }
+
+    };
+
+
+
+
+
+
+    const completeHabit = async (id) => {
+
+        const date = today();
+
+        let newCompletedState = false;
+
+
+        setHabits(prev =>
+            prev.map(habit => {
+
+
+                if (habit.id !== id) {
+                    return habit;
+                }
+
+
+
+                const exists =
+                    (habit.completions || [])
+                        .some(
+                            completion =>
+                                completion.date.startsWith(date) &&
+                                completion.completed
+                        );
+
+
+
+                newCompletedState =
+                    !exists;
+
+
+
+                return {
+
+                    ...habit,
+
+
+                    completions: exists
+
+                        ? habit.completions.filter(
+                            completion =>
+                                !(
+                                    completion.date.startsWith(date) &&
+                                    completion.completed
+                                )
+                        )
+
+
+                        : [
+                            ...(habit.completions || []),
+
+                            {
+                                id: Date.now(),
+                                date,
+                                completed: true,
+                            },
+
+                        ],
+
+
+                };
+
+
+            })
+        );
+
+
+
+        try {
+
+
+            const response =
+                await api.post(
+                    `/habits/${id}/complete`,
+                    {
+                        completed:
+                            newCompletedState,
+
+                        date,
+                    }
+                );
+
+
+
+            if (
+                response.data?.unlocked_achievements?.length
+            ) {
+
+
+                setAchievementPopup(
+                    response.data
+                        .unlocked_achievements[0]
+                );
+
+
+            }
+
+
+
+            await fetchHabits();
+
+
+
+        } catch (error) {
+
+
+            console.log(
+                "Complete error:",
+                error.response?.data ||
+                error.message
+            );
+
+
+            await fetchHabits();
+
+
+        }
+
+    };
+
+
+
+
+
+
+    const deleteHabit = async (id) => {
+
+
+        setHabits(prev =>
+            prev.filter(
+                habit =>
+                    habit.id !== id
+            )
+        );
+
+
+
+        try {
+
+
+            await api.delete(
+                `/habits/${id}`
+            );
+
+
+
+        } catch (error) {
+
+
+            console.log(
+                "Delete error:",
+                error.response?.data ||
+                error.message
+            );
+
+
+            await fetchHabits();
+
+
+        }
+
+    };
+
+
+
+
+
+
+    const clearHabits = async () => {
+
+
+        try {
+
+
+            await api.delete(
+                "/habits/delete-all"
+            );
+
+
+            setHabits([]);
+
+
+
+        } catch (error) {
+
+
+            console.log(
+                "Clear habits error:",
+                error.response?.data ||
+                error.message
+            );
+
+
+        }
+
+    };
+
+
+
+
+
+
+
     return (
-        <View style={s.wrap}>
-            <Pressable
-                onPress={onDelete}
-                style={s.delete}
-            >
-                <Text style={s.deleteText}>
-                    Delete
-                </Text>
-            </Pressable>
 
-            <GestureDetector
-                gesture={pan}
-                hitSlop={10}
-            >
-                <Animated.View
-                    style={[
-                        s.card,
-                        completedToday && s.done,
-                        style,
-                    ]}
-                >
-                    <Pressable
-                        style={s.main}
-                        onPress={() =>
-                            router.push(
-                                `/habit/${habit.id}`
-                            )
-                        }
-                    >
-                        <Text style={s.emoji}>
-                            {habit.emoji || "⭐"}
-                        </Text>
+        <HabitContext.Provider
+            value={{
 
-                        <View style={s.info}>
-                            {habit.start_time && habit.end_time && (
-                                <Text style={s.time}>
-                                    {habit.start_time} → {habit.end_time}
-                                </Text>
-                            )}
+                habits,
 
-                            <Text style={s.name}>
-                                {habit.name}
-                            </Text>
+                loading,
 
-                            <Text style={s.sub}>
-                                {
-                                    completedToday
-                                        ? "✓ Completed today"
-                                        : completions === 0
-                                            ? "No progress yet"
-                                            : `${completions} completions`
-                                }
-                            </Text>
-                        </View>
-                    </Pressable>
 
-                    <Pressable
-                        onPress={complete}
-                        style={[
-                            s.check,
-                            completedToday && s.checked,
-                        ]}
-                    >
-                        <Text style={s.tick}>
-                            {completedToday ? "✓" : ""}
-                        </Text>
-                    </Pressable>
-                </Animated.View>
-            </GestureDetector>
-        </View>
+                fetchHabits,
+
+
+                addHabit,
+
+                updateHabit,
+
+                completeHabit,
+
+                deleteHabit,
+
+                clearHabits,
+
+
+
+                toggle: completeHabit,
+
+                remove: deleteHabit,
+
+
+
+                achievementPopup,
+
+                setAchievementPopup,
+
+
+
+                habit: (id) =>
+                    habits.find(
+                        habit =>
+                            habit.id === id
+                    ),
+
+            }}
+        >
+
+            {children}
+
+        </HabitContext.Provider>
+
     );
-}
 
-const s = StyleSheet.create({
-    wrap: {
-        marginHorizontal: 20,
-        marginBottom: 12,
-        borderRadius: 22,
-        backgroundColor: colors.danger,
-        overflow: "hidden",
-    },
+};
 
-    card: {
-        backgroundColor: colors.card,
-        borderRadius: 22,
-        minHeight: 90,
-        padding: 16,
-        flexDirection: "row",
-        alignItems: "center",
-    },
 
-    done: {
-        backgroundColor: "#123021",
-    },
 
-    main: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 13,
-    },
 
-    emoji: {
-        fontSize: 32,
-    },
 
-    info: {
-        flex: 1,
-    },
-
-    time: {
-        color: colors.muted,
-        fontSize: 11,
-        marginBottom: 3,
-    },
-
-    name: {
-        color: colors.text,
-        fontSize: 17,
-        fontWeight: "700",
-    },
-
-    sub: {
-        color: colors.muted,
-        fontSize: 13,
-        marginTop: 5,
-    },
-
-    check: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        borderWidth: 2,
-        borderColor: colors.muted,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-
-    checked: {
-        backgroundColor: colors.green,
-        borderColor: colors.green,
-    },
-
-    tick: {
-        color: "#061709",
-        fontSize: 18,
-        fontWeight: "900",
-    },
-
-    delete: {
-        position: "absolute",
-        right: 0,
-        width: 88,
-        top: 0,
-        bottom: 0,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-
-    deleteText: {
-        color: "#fff",
-        fontWeight: "800",
-    },
-});
+export const useHabits = () =>
+    useContext(HabitContext);

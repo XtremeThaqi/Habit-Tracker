@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -13,28 +12,26 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-
     protected $fillable = [
         "name",
         "email",
         "password",
+        "avatar",
     ];
-
 
     protected $hidden = [
         "password",
         "remember_token",
     ];
 
-
     protected function casts(): array
     {
         return [
-            "email_verified_at" => "datetime",
+            "email_verified_at" =>
+            "datetime",
             "password" => "hashed",
         ];
     }
-
 
     public function habits(): HasMany
     {
@@ -43,7 +40,6 @@ class User extends Authenticatable
         );
     }
 
-
     public function achievements(): HasMany
     {
         return $this->hasMany(
@@ -51,10 +47,11 @@ class User extends Authenticatable
         );
     }
 
-
     public function totalCompletions(): int
     {
         return $this->habits()
-            ->sum("total_completions");
+            ->sum(
+                "total_completions"
+            );
     }
 }

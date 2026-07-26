@@ -17,7 +17,6 @@ import ReminderCard from "../components/reminders/ReminderCard";
 
 import ClearHabitsRow from "../components/account/ClearHabitsRow";
 import LogoutRow from "../components/account/LogoutRow";
-import FooterRow from "../components/footer/FooterRow";
 
 
 export default function YouView() {
@@ -101,9 +100,6 @@ export default function YouView() {
                     </View>
 
                 </View>
-
-
-                <FooterRow />
 
             </ScrollView>
         </Screen>

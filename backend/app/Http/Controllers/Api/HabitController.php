@@ -7,7 +7,9 @@ use App\Http\Requests\StoreHabitRequest;
 use App\Http\Requests\UpdateHabitRequest;
 use App\Http\Resources\HabitResource;
 use App\Models\Habit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class HabitController extends Controller
 {
@@ -24,11 +26,9 @@ class HabitController extends Controller
         );
     }
 
-
     public function store(
         StoreHabitRequest $request
     ): HabitResource {
-
         $habit = $request->user()
             ->habits()
             ->create(
@@ -44,12 +44,10 @@ class HabitController extends Controller
         );
     }
 
-
     public function show(
         Request $request,
         Habit $habit
     ): HabitResource {
-
         $habit = $request->user()
             ->habits()
             ->with("completions")
@@ -62,12 +60,10 @@ class HabitController extends Controller
         );
     }
 
-
     public function update(
         UpdateHabitRequest $request,
         Habit $habit
     ): HabitResource {
-
         $habit = $request->user()
             ->habits()
             ->findOrFail(
@@ -87,12 +83,10 @@ class HabitController extends Controller
         );
     }
 
-
     public function destroy(
         Request $request,
         Habit $habit
-    ) {
-
+    ): Response {
         $habit = $request->user()
             ->habits()
             ->findOrFail(
@@ -104,11 +98,9 @@ class HabitController extends Controller
         return response()->noContent();
     }
 
-
     public function destroyAll(
         Request $request
-    ) {
-
+    ): JsonResponse {
         $request->user()
             ->habits()
             ->delete();

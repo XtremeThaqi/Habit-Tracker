@@ -1,22 +1,19 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Dimensions, Image } from "react-native";
-
 import { useAuth } from "../../src/context/AuthContext";
 
 const { width } = Dimensions.get("window");
 
 export default function TabsLayout() {
-
     const {
-        profileImage,
+        user,
     } = useAuth();
 
     return (
         <Tabs
             screenOptions={{
                 headerShown: false,
-
                 tabBarStyle: {
                     position: "absolute",
                     bottom: 25,
@@ -43,7 +40,6 @@ export default function TabsLayout() {
                 },
             }}
         >
-
             <Tabs.Screen
                 name="index"
                 options={{
@@ -66,7 +62,6 @@ export default function TabsLayout() {
                     ),
                 }}
             />
-
             <Tabs.Screen
                 name="achievements"
                 options={{
@@ -89,7 +84,6 @@ export default function TabsLayout() {
                     ),
                 }}
             />
-
             <Tabs.Screen
                 name="statistics"
                 options={{
@@ -112,7 +106,6 @@ export default function TabsLayout() {
                     ),
                 }}
             />
-
             <Tabs.Screen
                 name="you"
                 options={{
@@ -124,12 +117,13 @@ export default function TabsLayout() {
                         focused,
                     }) => {
 
-                        if (profileImage) {
+                        if (user?.avatar) {
 
                             return (
                                 <Image
+                                    key={user.avatar}
                                     source={{
-                                        uri: profileImage,
+                                        uri: user.avatar,
                                     }}
                                     style={{
                                         width: size + 4,
@@ -156,7 +150,6 @@ export default function TabsLayout() {
                     },
                 }}
             />
-
         </Tabs>
     );
 }

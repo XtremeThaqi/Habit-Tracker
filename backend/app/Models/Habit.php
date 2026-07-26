@@ -2,40 +2,37 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Habit extends Model
 {
-
     protected $fillable = [
         "name",
         "emoji",
         "start_time",
         "end_time",
+        "total_completions",
+        "current_streak",
+        "longest_streak",
+        "last_completed_at",
     ];
-
 
     protected $casts = [
-
         "start_time" => "string",
-
         "end_time" => "string",
-
-        "last_completed_at" => "date",
-
+        "last_completed_at" => "datetime",
+        "total_completions" => "integer",
+        "current_streak" => "integer",
+        "longest_streak" => "integer",
     ];
-
-
 
     protected $appends = [
-
         "completion_percentage",
-
     ];
-
-
 
     public function user(): BelongsTo
     {
@@ -44,8 +41,6 @@ class Habit extends Model
         );
     }
 
-
-
     public function completions(): HasMany
     {
         return $this->hasMany(
@@ -53,110 +48,133 @@ class Habit extends Model
         );
     }
 
-
-
     public function getCompletionPercentageAttribute(): int
     {
-        $possible =
-            30;
+        $days = 30;
 
-
-        if ($possible === 0) {
+        if ($days === 0) {
             return 0;
         }
-
 
         return min(
             100,
             round(
-                ($this->total_completions / $possible) * 100
+                (($this->total_completions ?? 0) / $days) * 100
             )
         );
     }
 
-
-
-    public function markCompleted(
-        string $date
-    ): void {
-
-        $this->increment(
-            "total_completions"
-        );
-
-
-        $this->update([
-
-            "last_completed_at" =>
-            $date,
-
-            "current_streak" =>
-            $this->calculateCurrentStreak(
-                $date
-            ),
-
-        ]);
-
-
-
-        if (
-            $this->current_streak >
-            $this->longest_streak
-        ) {
-
-            $this->update([
-
-                "longest_streak" =>
-                $this->current_streak,
-
-            ]);
-        }
-    }
-
-
-
-    public function removeCompletion(): void
+    public function recalculateStats(): void
     {
+        $dates = $this->completions()
+            ->where(
+                "completed",
+                true
+            )
+            ->orderBy(
+                "date"
+            )
+            ->pluck("date")
+            ->map(
+                fn($date) =>
+                Carbon::parse($date)
+                    ->format("Y-m-d")
+            )
+            ->unique()
+            ->values();
 
-        $this->decrement(
-            "total_completions"
-        );
+        $this->total_completions =
+            $dates->count();
 
-
-        $this->update([
-
-            "current_streak" =>
-            0,
-
-        ]);
-    }
-
-
-
-    private function calculateCurrentStreak(
-        string $date
-    ): int {
-
-        if (!$this->last_completed_at) {
-
-            return 1;
-        }
-
-
-        $difference =
-            now()
-            ->parse($this->last_completed_at)
-            ->diffInDays(
-                $date
+        $this->current_streak =
+            $this->calculateCurrentStreak(
+                $dates
             );
 
+        $this->longest_streak =
+            $this->calculateLongestStreak(
+                $dates
+            );
 
-        if ($difference === 1) {
+        $this->last_completed_at =
+            $dates->isNotEmpty()
+            ? Carbon::parse(
+                $dates->last()
+            )
+            : null;
 
-            return $this->current_streak + 1;
+        $this->save();
+    }
+
+    private function calculateCurrentStreak(
+        Collection $dates
+    ): int {
+        if ($dates->isEmpty()) {
+            return 0;
         }
 
+        $streak = 0;
 
-        return 1;
+        $date = Carbon::today();
+
+        while (
+            $dates->contains(
+                $date->format("Y-m-d")
+            )
+        ) {
+            $streak++;
+
+            $date->subDay();
+        }
+
+        return $streak;
+    }
+
+    private function calculateLongestStreak(
+        Collection $dates
+    ): int {
+        if ($dates->isEmpty()) {
+            return 0;
+        }
+
+        $longest = 1;
+
+        $current = 1;
+
+        for (
+            $i = 1;
+            $i < $dates->count();
+            $i++
+        ) {
+            $previous =
+                Carbon::parse(
+                    $dates[$i - 1]
+                );
+
+            $currentDate =
+                Carbon::parse(
+                    $dates[$i]
+                );
+
+            if (
+                $previous
+                ->addDay()
+                ->format("Y-m-d")
+                ===
+                $currentDate
+                ->format("Y-m-d")
+            ) {
+                $current++;
+            } else {
+                $current = 1;
+            }
+
+            $longest = max(
+                $longest,
+                $current
+            );
+        }
+
+        return $longest;
     }
 }

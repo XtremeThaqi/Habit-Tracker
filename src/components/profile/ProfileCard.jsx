@@ -1,24 +1,22 @@
 import { View, Text, StyleSheet, Pressable, Image } from "react-native";
-
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
-
 import { colors } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 
 export default function ProfileCard() {
-
     const {
         user,
-        profileImage,
-        updateProfileImage,
+        updateAvatar,
     } = useAuth();
 
     const pickImage = async () => {
         const permission =
             await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-        if (!permission.granted) return;
+        if (!permission.granted) {
+            return;
+        }
 
         const result =
             await ImagePicker.launchImageLibraryAsync({
@@ -29,9 +27,12 @@ export default function ProfileCard() {
             });
 
         if (!result.canceled) {
-            const uri = result.assets[0].uri;
+            const image =
+                result.assets[0];
 
-            await updateProfileImage(uri);
+            await updateAvatar(
+                image
+            );
         }
     };
 
@@ -42,11 +43,11 @@ export default function ProfileCard() {
                 style={s.avatarContainer}
             >
                 {
-                    profileImage ?
+                    user?.avatar ?
 
                         <Image
                             source={{
-                                uri: profileImage,
+                                uri: user.avatar,
                             }}
                             style={s.avatar}
                         />
@@ -73,7 +74,6 @@ export default function ProfileCard() {
 
             <Text style={s.name}>
                 {
-                    user?.data?.name ||
                     user?.name ||
                     "User"
                 }
@@ -87,17 +87,14 @@ const s = StyleSheet.create({
         alignItems: "center",
         paddingVertical: 15,
     },
-
     avatarContainer: {
         position: "relative",
     },
-
     avatar: {
         width: 120,
         height: 120,
         borderRadius: 60,
     },
-
     avatarPlaceholder: {
         width: 120,
         height: 120,
@@ -106,7 +103,6 @@ const s = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
-
     editButton: {
         position: "absolute",
         bottom: 2,
@@ -118,7 +114,6 @@ const s = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
-
     name: {
         color: colors.text,
         fontSize: 24,

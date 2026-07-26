@@ -8,16 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class HabitCompletion extends Model
 {
     protected $fillable = [
+        "habit_id",
         "date",
         "completed",
     ];
 
-
     protected $casts = [
-        "date" => "date",
-        "completed" => "boolean",
-    ];
+        "date" =>
+        "date",
 
+        "completed" =>
+        "boolean",
+    ];
 
     public function habit(): BelongsTo
     {
