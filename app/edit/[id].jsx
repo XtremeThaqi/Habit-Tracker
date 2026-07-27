@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+    useEffect,
+    useState,
+} from "react";
+
 import {
     View,
     Text,
@@ -7,48 +11,73 @@ import {
     ScrollView,
     StyleSheet,
 } from "react-native";
+
 import {
-    useLocalSearchParams,
     router,
+    useLocalSearchParams,
 } from "expo-router";
+
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { colors } from "../../src/theme";
+
+import {
+    colors,
+} from "../../src/theme";
+
 import {
     useHabits,
 } from "../../src/context/HabitContext";
+
 import Screen from "../../src/components/Screen";
 
+
 const emojis = [
-    "💧", "🥗", "🍎", "🥑", "😴",
-    "🏃", "🚴", "🏋️", "🧘", "🧴",
-    "📚", "✍️", "📝", "🎓", "💡",
-    "🧠", "🖊️", "🔬",
-    "✅", "🎯", "📅", "⏰",
-    "🚀", "💼", "📈", "🗂️",
-    "☀️", "🌙", "🌱", "🌿",
-    "🪴", "🏡", "☕", "🎵",
-    "🎸", "🎹", "🎨", "📷",
-    "🎮", "⚽", "🏀", "🏊",
-    "🙏", "❤️", "⭐",
-    "🔥", "✨", "🌈",
-    "💻", "📱", "🔧",
-    "🛠️", "💰", "🧹",
+    "💧",
+    "🥗",
+    "🍎",
+    "😴",
+    "🏃",
+    "🏋️",
+    "🧘",
+    "📚",
+    "🎯",
+    "📅",
+    "⏰",
+    "🚀",
+    "💼",
+    "☀️",
+    "🌙",
+    "🌱",
+    "☕",
+    "🎮",
+    "⚽",
+    "🙏",
+    "❤️",
+    "⭐",
+    "🔥",
+    "💻",
 ];
+
 
 const formatTime = (date) =>
     date.toTimeString().slice(0, 5);
 
+
 const parseTime = (time) => {
+
     if (!time) {
         return null;
     }
 
     const date = new Date();
-    const [hours, minutes] = time.split(":");
+
+    const [
+        h,
+        m,
+    ] = time.split(":");
 
     date.setHours(
-        Number(hours),
-        Number(minutes),
+        Number(h),
+        Number(m),
         0,
         0
     );
@@ -56,15 +85,20 @@ const parseTime = (time) => {
     return date;
 };
 
+
+
 export default function EditHabit() {
+
     const {
         id,
     } = useLocalSearchParams();
+
 
     const {
         habits,
         updateHabit,
     } = useHabits();
+
 
     const habit =
         habits.find(
@@ -72,33 +106,63 @@ export default function EditHabit() {
                 h.id.toString() === id
         );
 
-    const [name, setName] = useState("");
-    const [emoji, setEmoji] = useState("🌱");
 
-    const [startTime, setStartTime] =
-        useState(null);
 
-    const [endTime, setEndTime] =
-        useState(null);
+    const [
+        name,
+        setName,
+    ] = useState("");
 
-    const [showStart, setShowStart] =
-        useState(false);
 
-    const [showEnd, setShowEnd] =
-        useState(false);
+    const [
+        emoji,
+        setEmoji,
+    ] = useState("🌱");
+
+
+
+    const [
+        startTime,
+        setStartTime,
+    ] = useState(null);
+
+
+    const [
+        endTime,
+        setEndTime,
+    ] = useState(null);
+
+
+
+    const [
+        showStart,
+        setShowStart,
+    ] = useState(false);
+
+
+    const [
+        showEnd,
+        setShowEnd,
+    ] = useState(false);
+
+
 
     useEffect(() => {
+
         if (!habit) {
             return;
         }
+
 
         setName(
             habit.name
         );
 
+
         setEmoji(
             habit.emoji || "🌱"
         );
+
 
         setStartTime(
             parseTime(
@@ -106,28 +170,39 @@ export default function EditHabit() {
             )
         );
 
+
         setEndTime(
             parseTime(
                 habit.end_time
             )
         );
 
-    }, [habit]);
+
+    }, [
+        habit
+    ]);
+
+
 
     const save = async () => {
+
         if (!name.trim()) {
             return;
         }
+
 
         await updateHabit(
             habit.id,
             {
                 name: name.trim(),
+
                 emoji,
+
                 start_time:
                     startTime
                         ? formatTime(startTime)
                         : null,
+
                 end_time:
                     endTime
                         ? formatTime(endTime)
@@ -135,284 +210,411 @@ export default function EditHabit() {
             }
         );
 
+
         router.back();
+
     };
+
+
 
     if (!habit) {
         return null;
     }
 
+
+
     return (
-        <Screen style={s.page}>
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={s.scroll}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-            >
 
-                <View style={s.nav}>
+        <Screen>
 
-                    <Pressable
-                        onPress={() => router.back()}
-                    >
-                        <Text style={s.cancel}>
-                            Cancel
-                        </Text>
-                    </Pressable>
+            <View style={s.header}>
 
-                    <Text style={s.navTitle}>
-                        Edit Habit
+                <Pressable
+                    onPress={() =>
+                        router.back()
+                    }
+                >
+
+                    <Text style={s.cancel}>
+                        Cancel
                     </Text>
 
-                    <Pressable
-                        onPress={save}
-                    >
-                        <Text
-                            style={[
-                                s.create,
-                                !name.trim() &&
-                                s.disabled,
-                            ]}
-                        >
-                            Save
-                        </Text>
-                    </Pressable>
+                </Pressable>
+
+
+                <Text style={s.title}>
+                    Edit Habit
+                </Text>
+
+
+                <Pressable
+                    onPress={save}
+                >
+
+                    <Text style={s.save}>
+                        Save
+                    </Text>
+
+                </Pressable>
+
+
+            </View>
+
+
+
+            <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={s.content}
+            >
+
+
+                <View style={s.hero}>
+
+                    <Text style={s.bigEmoji}>
+                        {emoji}
+                    </Text>
+
 
                 </View>
 
 
-                <Text style={s.preview}>
-                    {emoji}
-                </Text>
+
+                <View style={s.section}>
 
 
-                <TextInput
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Habit name"
-                    placeholderTextColor={
-                        colors.muted
-                    }
-                    style={s.input}
-                />
+                    <Text style={s.label}>
+                        NAME
+                    </Text>
 
 
-                <Text style={s.label}>
-                    TIME
-                </Text>
+                    <TextInput
+
+                        value={name}
+
+                        onChangeText={setName}
+
+                        style={s.input}
+
+                        placeholder="Habit name"
+
+                        placeholderTextColor={
+                            colors.muted
+                        }
+
+                    />
 
 
-                <View style={s.timeRow}>
+                </View>
+
+
+
+
+                <View style={s.section}>
+
+
+                    <Text style={s.label}>
+                        SCHEDULE
+                    </Text>
+
+
 
                     <Pressable
-                        style={s.timeButton}
+                        style={s.row}
                         onPress={() =>
                             setShowStart(true)
                         }
                     >
-                        <Text style={s.timeText}>
-                            Start: {
+
+                        <Text style={s.rowTitle}>
+                            Start time
+                        </Text>
+
+
+                        <Text style={s.value}>
+                            {
                                 startTime
                                     ? formatTime(startTime)
                                     : "--:--"
                             }
                         </Text>
+
                     </Pressable>
 
 
+
                     <Pressable
-                        style={s.timeButton}
+                        style={s.row}
                         onPress={() =>
                             setShowEnd(true)
                         }
                     >
-                        <Text style={s.timeText}>
-                            End: {
+
+                        <Text style={s.rowTitle}>
+                            End time
+                        </Text>
+
+
+                        <Text style={s.value}>
+                            {
                                 endTime
                                     ? formatTime(endTime)
                                     : "--:--"
                             }
                         </Text>
+
                     </Pressable>
 
+
                 </View>
+
 
 
                 {
                     showStart &&
                     <DateTimePicker
+
                         value={
                             startTime ||
                             new Date()
                         }
-                        mode="time"
-                        onChange={(event, date) => {
-                            setShowStart(false);
 
-                            if (date) {
-                                setStartTime(date);
+                        mode="time"
+
+                        onChange={
+                            (e, date) => {
+
+                                setShowStart(false);
+
+                                if (date) {
+                                    setStartTime(date);
+                                }
+
                             }
-                        }}
+                        }
+
                     />
                 }
+
 
 
                 {
                     showEnd &&
                     <DateTimePicker
+
                         value={
                             endTime ||
                             new Date()
                         }
-                        mode="time"
-                        onChange={(event, date) => {
-                            setShowEnd(false);
 
-                            if (date) {
-                                setEndTime(date);
+                        mode="time"
+
+                        onChange={
+                            (e, date) => {
+
+                                setShowEnd(false);
+
+                                if (date) {
+                                    setEndTime(date);
+                                }
+
                             }
-                        }}
+                        }
+
                     />
                 }
 
 
-                <Text style={s.label}>
-                    CHOOSE AN ICON
-                </Text>
 
 
-                <View style={s.grid}>
 
-                    {
-                        emojis.map((x) => (
-                            <Pressable
-                                key={x}
-                                onPress={() =>
-                                    setEmoji(x)
-                                }
-                                style={[
-                                    s.cell,
-                                    x === emoji &&
-                                    s.selected,
-                                ]}
-                            >
-                                <Text style={s.e}>
-                                    {x}
-                                </Text>
-                            </Pressable>
-                        ))
-                    }
+                <View style={s.section}>
+
+
+                    <Text style={s.label}>
+                        ICON
+                    </Text>
+
+
+
+                    <View style={s.icons}>
+
+                        {
+                            emojis.map(
+                                item => (
+
+                                    <Pressable
+
+                                        key={item}
+
+                                        onPress={() =>
+                                            setEmoji(item)
+                                        }
+
+                                        style={[
+                                            s.icon,
+                                            emoji === item &&
+                                            s.activeIcon
+                                        ]}
+
+                                    >
+
+                                        <Text style={s.iconText}>
+                                            {item}
+                                        </Text>
+
+                                    </Pressable>
+
+                                )
+                            )
+                        }
+
+                    </View>
+
 
                 </View>
 
+
+
             </ScrollView>
+
+
         </Screen>
+
     );
+
 }
 
 
+
+
 const s = StyleSheet.create({
-    page: {
-        padding: 20,
-    },
 
-    scroll: {
-        paddingBottom: 40,
-    },
-
-    nav: {
+    header: {
+        height: 60,
+        paddingHorizontal: 20,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
     },
+
 
     cancel: {
         color: colors.muted,
         fontSize: 16,
     },
 
-    navTitle: {
+
+    title: {
         color: colors.text,
         fontSize: 17,
         fontWeight: "700",
     },
 
-    create: {
+
+    save: {
         color: colors.accent,
         fontSize: 16,
         fontWeight: "700",
     },
 
-    disabled: {
-        opacity: 0.35,
+
+    content: {
+        padding: 20,
+        paddingBottom: 40,
     },
 
-    preview: {
-        fontSize: 78,
-        textAlign: "center",
-        marginTop: 52,
-        marginBottom: 32,
+
+    hero: {
+        alignItems: "center",
+        marginVertical: 30,
     },
 
-    input: {
-        backgroundColor: colors.card,
-        color: colors.text,
-        borderRadius: 16,
-        fontSize: 18,
-        padding: 18,
+
+    bigEmoji: {
+        fontSize: 90,
     },
+
+
+    section: {
+        marginBottom: 28,
+    },
+
 
     label: {
         color: colors.muted,
         fontSize: 11,
         fontWeight: "800",
+        marginBottom: 10,
         letterSpacing: 1,
-        marginTop: 32,
-        marginBottom: 14,
     },
 
-    timeRow: {
-        flexDirection: "row",
-        gap: 12,
-    },
 
-    timeButton: {
-        flex: 1,
+    input: {
         backgroundColor: colors.card,
-        padding: 16,
-        borderRadius: 16,
-    },
-
-    timeText: {
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: colors.border,
         color: colors.text,
-        fontSize: 15,
-        fontWeight: "700",
+        padding: 18,
+        fontSize: 18,
     },
 
-    grid: {
+
+    row: {
+        height: 60,
+        backgroundColor: colors.card,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 18,
+        paddingHorizontal: 18,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: 10,
+    },
+
+
+    rowTitle: {
+        color: colors.text,
+        fontSize: 16,
+        fontWeight: "600",
+    },
+
+
+    value: {
+        color: colors.muted,
+        fontSize: 16,
+    },
+
+
+    icons: {
         flexDirection: "row",
         flexWrap: "wrap",
-        justifyContent: "center",
         gap: 12,
     },
 
-    cell: {
-        width: 58,
-        height: 58,
-        borderRadius: 17,
+
+    icon: {
+        width: 52,
+        height: 52,
+        borderRadius: 16,
         backgroundColor: colors.card,
         alignItems: "center",
         justifyContent: "center",
+        borderWidth: 1,
+        borderColor: colors.border,
     },
 
-    selected: {
-        borderWidth: 2,
+
+    activeIcon: {
         borderColor: colors.accent,
-        backgroundColor: "#102b47",
+        backgroundColor: "#071A30",
     },
 
-    e: {
-        fontSize: 28,
+
+    iconText: {
+        fontSize: 26,
     },
+
+
 });

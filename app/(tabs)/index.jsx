@@ -111,7 +111,7 @@ const s = StyleSheet.create({
         height: 38,
         width: 38,
         borderRadius: 19,
-        backgroundColor: colors.card2,
+        backgroundColor: colors.card,
         alignItems: "center",
         justifyContent: "center",
     },

@@ -98,6 +98,31 @@ class HabitController extends Controller
         return response()->noContent();
     }
 
+    public function reset(
+        Request $request,
+        Habit $habit
+    ): JsonResponse {
+        $habit = $request->user()
+            ->habits()
+            ->findOrFail(
+                $habit->id
+            );
+
+        $habit->completions()
+            ->delete();
+
+        $habit->load(
+            "completions"
+        );
+
+        return response()->json([
+            "message" =>
+            "Habit reset successfully",
+            "habit" =>
+            new HabitResource($habit),
+        ]);
+    }
+
     public function destroyAll(
         Request $request
     ): JsonResponse {

@@ -1,16 +1,9 @@
-import {
-    FlatList,
-    View,
-    StyleSheet,
-} from "react-native";
+import { FlatList, View, StyleSheet } from "react-native";
 import HabitCard from "../components/HabitCard";
-import { useHabits, today } from "../context/HabitContext";
+import { useHabits } from "../context/HabitContext";
 
 export default function TodayView() {
-    const {
-        habits,
-        deleteHabit,
-    } = useHabits();
+    const { habits, deleteHabit } = useHabits();
 
     return (
         <FlatList

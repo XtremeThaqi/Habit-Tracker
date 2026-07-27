@@ -5,11 +5,14 @@ import { useHabits } from "../../src/context/HabitContext";
 
 const awards = [
     ["🌱", "First Step", "Complete a habit once", 1],
-    ["🔥", "Consistency Master", "Reach a 15-day streak", 15],
+    ["🔥", "Getting Started", "Reach a 7-day streak", 7],
+    ["⚡", "Consistency Master", "Reach a 15-day streak", 15],
     ["🏆", "Habit Champion", "Reach a 30-day streak", 30],
-    ["💎", "Unstoppable", "Reach a 100-day streak", 100],
-    ["⚡", "Perfect Week", "Complete all habits for 7 days", 7],
-    ["📅", "Perfect Month", "Complete all habits for 30 days", 30],
+    ["💎", "Diamond Discipline", "Reach a 60-day streak", 60],
+    ["👑", "Unstoppable", "Reach a 100-day streak", 100],
+    ["🏛️", "Legendary", "Reach a 365-day streak", 365],
+    ["🌟", "Perfect Week", "Complete every active habit for 7 days", 7],
+    ["📅", "Perfect Month", "Complete every active habit for 30 days", 30],
 ];
 
 export default function Achievements() {

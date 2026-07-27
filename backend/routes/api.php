@@ -15,6 +15,7 @@ Route::middleware("auth:sanctum")->group(function (): void {
     Route::delete("/habits/delete-all", [HabitController::class, "destroyAll"]);
     Route::apiResource("habits", HabitController::class);
     Route::post("/habits/{habit}/complete", [HabitCompletionController::class, "store"]);
+    Route::delete("/habits/{habit}/reset", [HabitController::class, "reset"]);
     Route::get("/habits/{habit}/completions", [HabitCompletionController::class, "index"]);
     Route::get("/achievements", [AchievementController::class, "index"]);
     Route::post("/profile/avatar", [AuthController::class, "updateAvatar"]);

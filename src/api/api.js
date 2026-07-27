@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 
 export const API_BASE_URL = "http://192.168.0.19:8000/api";
-
 export const AUTH_TOKEN_KEY = "habit-tracker.auth-token";
 
 const api = axios.create({
