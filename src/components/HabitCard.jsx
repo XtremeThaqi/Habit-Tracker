@@ -14,25 +14,15 @@ import {
 
 import { colors } from "../theme";
 
-export default function HabitCard({
-    habit,
-}) {
-    const {
-        completeHabit,
-    } = useHabits();
+export default function HabitCard({ habit, onDelete, checkDateStr = today() }) {
+    const { completeHabit } = useHabits();
 
-    const completedToday =
-        (habit.completions || []).some(
-            c =>
-                c.date.startsWith(today()) &&
-                c.completed
-        );
+    const completedToday = (habit.completions || []).some(
+        c => c.date.startsWith(checkDateStr) && c.completed === true
+    );
 
     const formatTime = (time) => {
-        if (!time) {
-            return "";
-        }
-
+        if (!time) return "";
         return time.slice(0, 5);
     };
 
@@ -40,11 +30,7 @@ export default function HabitCard({
         <View style={s.card}>
             <Pressable
                 style={s.main}
-                onPress={() =>
-                    router.push(
-                        `/habits/${habit.id}`
-                    )
-                }
+                onPress={() => router.push(`/habits/${habit.id}`)}
             >
                 <Text style={s.emoji}>
                     {habit.emoji || "⭐"}
@@ -56,13 +42,9 @@ export default function HabitCard({
                         habit.end_time &&
                         (
                             <Text style={s.time}>
-                                {formatTime(
-                                    habit.start_time
-                                )}
+                                {formatTime(habit.start_time)}
                                 {" → "}
-                                {formatTime(
-                                    habit.end_time
-                                )}
+                                {formatTime(habit.end_time)}
                             </Text>
                         )
                     }
@@ -74,15 +56,10 @@ export default function HabitCard({
             </Pressable>
 
             <Pressable
-                onPress={() =>
-                    completeHabit(
-                        habit.id
-                    )
-                }
+                onPress={() => completeHabit(habit.id)}
                 style={[
                     s.check,
-                    completedToday &&
-                    s.checked,
+                    completedToday && s.checked,
                 ]}
             />
         </View>

@@ -30,14 +30,12 @@ export default function HabitDetails() {
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const completedCount = completedDays.has(todayStr) ? Math.max(1, rawCount) : rawCount;
-    // --- BULLETPROOF ACCURACY (No stale data fallback) ---
     let accuracy = 0;
 
     if (completedCount > 0 && completedDays.size > 0) {
         const sortedDates = Array.from(completedDays).sort();
-        const latestDate = sortedDates[sortedDates.length - 1]; // Last day they actually checked in
+        const latestDate = sortedDates[sortedDates.length - 1];
 
-        // 1. Find the start of the streak based on the latest date
         let streakStartStr = latestDate;
         let checkDate = new Date(latestDate);
         checkDate.setDate(checkDate.getDate() - 1);
@@ -47,11 +45,10 @@ export default function HabitDetails() {
             checkDate.setDate(checkDate.getDate() - 1);
         }
 
-        // 2. Count total days and missed days within this streak range
         let totalDaysInStreak = 0;
         let missedDays = 0;
         let dayIterator = new Date(streakStartStr);
-        const endDate = new Date(latestDate); // Check up to their last completion
+        const endDate = new Date(latestDate);
 
         while (dayIterator.toISOString().slice(0, 10) <= endDate.toISOString().slice(0, 10)) {
             const dateStr = dayIterator.toISOString().slice(0, 10);
@@ -59,11 +56,8 @@ export default function HabitDetails() {
             if (!completedDays.has(dateStr)) missedDays++;
             dayIterator.setDate(dayIterator.getDate() + 1);
         }
-
-        // 3. Calculate accuracy based strictly on this active streak history
         accuracy = totalDaysInStreak > 0 ? Math.round(((totalDaysInStreak - missedDays) / totalDaysInStreak) * 100) : 0;
     }
-    // --- END ACCURACY ---
 
     const calendar = useMemo(() => {
         const year = calendarDate.getFullYear();
@@ -510,5 +504,5 @@ const s = StyleSheet.create({
         fontSize: 16,
         fontWeight: "700",
     },
-    // hi.
 });
+// hi.

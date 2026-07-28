@@ -1,260 +1,1382 @@
-import React, {
-    createContext,
-    useContext,
-    useEffect,
+import {
     useState,
 } from "react";
 
-import api from "../api/api";
-import { useAuth } from "./AuthContext";
+import {
+    View,
+    Text,
+    Pressable,
+    StyleSheet,
+    Modal,
+    TouchableWithoutFeedback,
+    ScrollView,
+} from "react-native";
 
-const HabitContext = createContext();
+import {
+    router,
+} from "expo-router";
 
-export const today = () => {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-};
+import {
+    Ionicons,
+} from "@expo/vector-icons";
 
-export const isToday = (date) => date?.slice(0, 10) === today();
+import Screen
+    from "../../src/components/Screen";
 
-export const HabitProvider = ({ children }) => {
-    const { user, loading: authLoading } = useAuth();
-    const [habits, setHabits] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [achievementPopup, setAchievementPopup] = useState(null);
+import {
+    colors,
+} from "../../src/theme";
 
-    // --- LOCAL CALCULATION HELPERS (MOVED TO TOP) ---
-    const calculateLocalStats = (completions) => {
-        const uniqueDates = new Set(
-            [...(completions || [])]
-                .filter(c => c.completed !== false)
-                .map(c => c.date.slice(0, 10))
-        );
+import TodayView
+    from "../../src/views/TodayView";
 
-        const total = uniqueDates.size;
-        let streak = 0;
-        let completion_percentage = 0;
+const MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
-        if (total === 0) return { total, streak, completion_percentage };
+const WEEKDAYS = [
+    "MON",
+    "TUE",
+    "WED",
+    "THU",
+    "FRI",
+    "SAT",
+    "SUN",
+];
 
-        // 1. Find the most recent completion date
-        const sortedDates = Array.from(uniqueDates).sort();
-        const latestDate = sortedDates[sortedDates.length - 1];
+export default function Home() {
+    const [
+        dateRange,
+        setDateRange,
+    ] = useState(
+        "today"
+    );
 
-        // 2. Calculate streak going backwards from the LATEST date, not just today
-        let count = 1;
-        let d = new Date(latestDate);
-        while (true) {
-            d.setDate(d.getDate() - 1);
-            const dStr = d.toISOString().slice(0, 10);
-            if (uniqueDates.has(dStr)) {
-                count++;
-            } else {
-                break;
-            }
-        }
-        streak = count;
+    const [
+        showType,
+        setShowType,
+    ] = useState(
+        "all"
+    );
 
-        // 3. Calculate accuracy within this active streak (matches your Details screen)
-        let streakStartStr = latestDate;
-        let checkDate = new Date(latestDate);
-        checkDate.setDate(checkDate.getDate() - 1);
+    const [
+        filterStatus,
+        setFilterStatus,
+    ] = useState(
+        "all"
+    );
 
-        while (uniqueDates.has(checkDate.toISOString().slice(0, 10))) {
-            streakStartStr = checkDate.toISOString().slice(0, 10);
-            checkDate.setDate(checkDate.getDate() - 1);
-        }
+    const [
+        sortBy,
+        setSortBy,
+    ] = useState(
+        "time"
+    );
 
-        let totalDaysInStreak = 0;
-        let missedDays = 0;
-        let dayIterator = new Date(streakStartStr);
-        const endDate = new Date(latestDate); // Stop at their last completion
+    const [
+        sortDirection,
+        setSortDirection,
+    ] = useState(
+        "asc"
+    );
 
-        while (dayIterator.toISOString().slice(0, 10) <= endDate.toISOString().slice(0, 10)) {
-            const dateStr = dayIterator.toISOString().slice(0, 10);
-            totalDaysInStreak++;
-            if (!uniqueDates.has(dateStr)) missedDays++;
-            dayIterator.setDate(dayIterator.getDate() + 1);
-        }
+    const [
+        menuVisible,
+        setMenuVisible,
+    ] = useState(
+        false
+    );
 
-        completion_percentage = totalDaysInStreak > 0
-            ? Math.round(((totalDaysInStreak - missedDays) / totalDaysInStreak) * 100)
-            : 0;
+    const [
+        customDate,
+        setCustomDate,
+    ] = useState(
+        new Date()
+    );
 
-        return { total, streak, completion_percentage };
-    };
+    const [
+        calendarVisible,
+        setCalendarVisible,
+    ] = useState(
+        false
+    );
 
-    const fetchHabits = async () => {
-        try {
-            const response = await api.get("/habits");
-            const rawHabits = response.data.data || [];
+    const [
+        calMonth,
+        setCalMonth,
+    ] = useState(
+        new Date().getMonth()
+    );
 
-            const correctedHabits = rawHabits.map(habit => {
-                const { total, streak, completion_percentage } = calculateLocalStats(habit.completions);
-                return {
-                    ...habit,
-                    total,
-                    streak,
-                    completion_percentage,
-                };
-            });
+    const [
+        calYear,
+        setCalYear,
+    ] = useState(
+        new Date()
+            .getFullYear()
+    );
 
-            if (__DEV__) {
-                console.log("📋 HABITS FROM API:", correctedHabits);
-            }
-
-            setHabits(correctedHabits);
-        } catch (error) {
-            console.log("Fetch habits error:", error.response?.data || error.message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (authLoading) return;
-        if (!user) {
-            setHabits([]);
-            setLoading(false);
-            return;
-        }
-        setLoading(true);
-        fetchHabits();
-    }, [authLoading, user]);
-
-    const addHabit = async (name, emoji = null, start_time = null, end_time = null) => {
-        try {
-            const response = await api.post("/habits", { name, emoji, start_time, end_time });
-            const newHabit = response.data.data;
-            console.log("✅ CREATED HABIT:", newHabit);
-            setHabits(prev => [newHabit, ...prev]);
-            return newHabit;
-        } catch (error) {
-            console.log("Add habit error:", error.response?.data || error.message);
-        }
-    };
-
-    const completeHabit = async (id) => {
-        const date = today();
-        let newCompletedState = false;
-
-        setHabits(prev =>
-            prev.map(habit => {
-                if (habit.id !== id) return habit;
-
-                const exists = habit.completions?.some(
-                    completion => completion.date.startsWith(date) && completion.completed
+    const generateCalendarDays =
+        (
+            year,
+            month
+        ) => {
+            const first =
+                new Date(
+                    year,
+                    month,
+                    1
                 );
-                newCompletedState = !exists;
 
-                let newCompletions;
-                if (exists) {
-                    newCompletions = habit.completions.filter(
-                        completion => !(completion.date.startsWith(date) && completion.completed)
-                    );
-                } else {
-                    newCompletions = [
-                        ...(habit.completions || []),
-                        { id: Date.now(), date, completed: true },
-                    ];
-                }
+            const last =
+                new Date(
+                    year,
+                    month + 1,
+                    0
+                );
 
-                const { total, streak, completion_percentage } = calculateLocalStats(newCompletions);
+            let offset =
+                first.getDay();
 
-                return {
-                    ...habit,
-                    completions: newCompletions,
-                    total,
-                    streak,
-                    completion_percentage,
-                };
-            })
-        );
+            offset =
+                offset === 0
+                    ? 6
+                    : offset - 1;
 
-        try {
-            const response = await api.post(`/habits/${id}/complete`, {
-                completed: newCompletedState,
-                date,
-            });
+            const days = [];
 
-            if (response.data?.unlocked_achievements?.length) {
-                setAchievementPopup(response.data.unlocked_achievements[0]);
+            for (
+                let i = 0;
+                i < offset;
+                i++
+            ) {
+                days.push(
+                    null
+                );
             }
 
-        } catch (error) {
-            console.log("Complete error:", error.response?.data || error.message);
-            await fetchHabits();
-        }
-    };
+            for (
+                let i = 1;
+                i <=
+                last.getDate();
+                i++
+            ) {
+                days.push(i);
+            }
 
-    const deleteHabit = async (id) => {
-        setHabits((prev) => prev.filter((habit) => habit.id !== id));
-        try {
-            await api.delete(`/habits/${id}`);
-        } catch (error) {
-            console.log("Delete error:", error.response?.data || error.message);
-            await fetchHabits();
-        }
-    };
+            return days;
+        };
 
-    const resetHabit = async (id) => {
-        setHabits(prev =>
-            prev.map(habit =>
-                habit.id === id
-                    ? {
-                        ...habit,
-                        completions: [],
-                        streak: 0,
-                        total: 0,
-                        completion_percentage: 0,
-                        last_completed_at: null,
-                    }
-                    : habit
-            )
-        );
+    const handleDateSelect =
+        day => {
+            if (!day) {
+                return;
+            }
 
-        try {
-            await api.delete(`/habits/${id}/reset`);
-        } catch (error) {
-            console.log("Reset habit error:", error.response?.data || error.message);
-            await fetchHabits();
-        }
-    };
+            const newDate =
+                new Date(
+                    calYear,
+                    calMonth,
+                    day
+                );
 
-    const clearHabits = async () => {
-        try {
-            const response = await api.delete("/habits/delete-all");
-            console.log("CLEAR HABITS RESPONSE:", response.data);
-            setHabits([]);
-        } catch (error) {
-            console.log("Clear habits error:", error.response?.data || error.message);
-        }
-    };
+            setCustomDate(
+                newDate
+            );
+
+            setDateRange(
+                "custom"
+            );
+
+            setCalendarVisible(
+                false
+            );
+        };
+
+    const changeCalendarMonth =
+        delta => {
+            let newMonth =
+                calMonth +
+                delta;
+
+            let newYear =
+                calYear;
+
+            if (
+                newMonth > 11
+            ) {
+                newMonth = 0;
+
+                newYear++;
+            }
+
+            if (
+                newMonth < 0
+            ) {
+                newMonth = 11;
+
+                newYear--;
+            }
+
+            setCalMonth(
+                newMonth
+            );
+
+            setCalYear(
+                newYear
+            );
+        };
+
+    const openDatePicker =
+        () => {
+            setMenuVisible(
+                false
+            );
+
+            setTimeout(
+                () => {
+                    setCalendarVisible(
+                        true
+                    );
+                },
+                150
+            );
+        };
+
+    const toggleNameSort =
+        () => {
+            if (
+                sortBy ===
+                "name"
+            ) {
+                setSortDirection(
+                    previous =>
+                        previous ===
+                            "asc"
+                            ? "desc"
+                            : "asc"
+                );
+            } else {
+                setSortBy(
+                    "name"
+                );
+
+                setSortDirection(
+                    "asc"
+                );
+            }
+
+            setMenuVisible(
+                false
+            );
+        };
 
     return (
-        <HabitContext.Provider
-            value={{
-                habits,
-                loading,
-                fetchHabits,
-                addHabit,
-                completeHabit,
-                deleteHabit,
-                resetHabit,
-                clearHabits,
-                toggle: completeHabit,
-                remove: deleteHabit,
-                achievementPopup,
-                setAchievementPopup,
-                habit: (id) => habits.find((habit) => habit.id === id),
-            }}
-        >
-            {children}
-        </HabitContext.Provider>
-    );
-};
+        <Screen>
+            <View
+                style={
+                    s.headerRow
+                }
+            >
+                <View
+                    style={
+                        s.leftGroup
+                    }
+                >
+                    <Text
+                        style={
+                            s.kicker
+                        }
+                    >
+                        YOUR ROUTINES
+                    </Text>
 
-export const useHabits = () => useContext(HabitContext);
+                    <Text
+                        style={
+                            s.title
+                        }
+                    >
+                        Habits
+                    </Text>
+                </View>
+
+                <View
+                    style={
+                        s.rightGroup
+                    }
+                >
+                    <Pressable
+                        style={
+                            s.rightButtons
+                        }
+                        onPress={() =>
+                            setMenuVisible(
+                                previous =>
+                                    !previous
+                            )
+                        }
+                    >
+                        <Ionicons
+                            name={
+                                "ellipsis-horizontal"
+                            }
+                            size={
+                                28
+                            }
+                            color={
+                                colors.text
+                            }
+                        />
+                    </Pressable>
+
+                    <Pressable
+                        style={
+                            s.rightButtons
+                        }
+                        onPress={() =>
+                            router.push(
+                                "/create"
+                            )
+                        }
+                    >
+                        <Ionicons
+                            name={
+                                "add"
+                            }
+                            size={
+                                28
+                            }
+                            color={
+                                colors.text
+                            }
+                        />
+                    </Pressable>
+                </View>
+            </View>
+
+            <Modal
+                transparent
+                visible={
+                    menuVisible
+                }
+                animationType={
+                    "fade"
+                }
+                onRequestClose={() =>
+                    setMenuVisible(
+                        false
+                    )
+                }
+            >
+                <TouchableWithoutFeedback
+                    onPress={() =>
+                        setMenuVisible(
+                            false
+                        )
+                    }
+                >
+                    <View
+                        style={
+                            s.menuOverlay
+                        }
+                    >
+                        <TouchableWithoutFeedback>
+                            <View
+                                style={
+                                    s.menuContainer
+                                }
+                            >
+                                <ScrollView
+                                    showsVerticalScrollIndicator={
+                                        false
+                                    }
+                                    contentContainerStyle={
+                                        s.menuScrollContent
+                                    }
+                                >
+                                    <Text
+                                        style={
+                                            s.menuSectionTitle
+                                        }
+                                    >
+                                        Date
+                                    </Text>
+
+                                    <Pressable
+                                        style={
+                                            s.menuItem
+                                        }
+                                        onPress={() => {
+                                            setDateRange(
+                                                "today"
+                                            );
+
+                                            setMenuVisible(
+                                                false
+                                            );
+                                        }}
+                                    >
+                                        {
+                                            dateRange ===
+                                                "today"
+                                                ? (
+                                                    <Ionicons
+                                                        name={
+                                                            "checkmark"
+                                                        }
+                                                        size={
+                                                            20
+                                                        }
+                                                        color={
+                                                            colors.text
+                                                        }
+                                                        style={
+                                                            s.checkMark
+                                                        }
+                                                    />
+                                                )
+                                                : (
+                                                    <View
+                                                        style={
+                                                            s.checkMarkEmpty
+                                                        }
+                                                    />
+                                                )
+                                        }
+
+                                        <Text
+                                            style={
+                                                s.menuItemText
+                                            }
+                                        >
+                                            Today
+                                        </Text>
+                                    </Pressable>
+
+                                    <Pressable
+                                        style={
+                                            s.menuItem
+                                        }
+                                        onPress={
+                                            openDatePicker
+                                        }
+                                    >
+                                        {
+                                            dateRange ===
+                                                "custom"
+                                                ? (
+                                                    <Ionicons
+                                                        name={
+                                                            "checkmark"
+                                                        }
+                                                        size={
+                                                            20
+                                                        }
+                                                        color={
+                                                            colors.text
+                                                        }
+                                                        style={
+                                                            s.checkMark
+                                                        }
+                                                    />
+                                                )
+                                                : (
+                                                    <View
+                                                        style={
+                                                            s.checkMarkEmpty
+                                                        }
+                                                    />
+                                                )
+                                        }
+
+                                        <Text
+                                            style={
+                                                s.menuItemText
+                                            }
+                                        >
+                                            Select Date
+                                        </Text>
+                                    </Pressable>
+
+                                    <View
+                                        style={
+                                            s.divider
+                                        }
+                                    />
+
+                                    <Text
+                                        style={
+                                            s.menuSectionTitle
+                                        }
+                                    >
+                                        Filter
+                                    </Text>
+
+                                    {
+                                        [
+                                            [
+                                                "uncompleted",
+                                                "Uncompleted",
+                                            ],
+                                            [
+                                                "completed",
+                                                "Completed",
+                                            ],
+                                            [
+                                                "all",
+                                                "All",
+                                            ],
+                                        ].map(
+                                            (
+                                                [
+                                                    value,
+                                                    label,
+                                                ]
+                                            ) => (
+                                                <Pressable
+                                                    key={
+                                                        value
+                                                    }
+                                                    style={
+                                                        s.menuItem
+                                                    }
+                                                    onPress={() => {
+                                                        setFilterStatus(
+                                                            value
+                                                        );
+
+                                                        setMenuVisible(
+                                                            false
+                                                        );
+                                                    }}
+                                                >
+                                                    {
+                                                        filterStatus ===
+                                                            value
+                                                            ? (
+                                                                <Ionicons
+                                                                    name={
+                                                                        "checkmark"
+                                                                    }
+                                                                    size={
+                                                                        20
+                                                                    }
+                                                                    color={
+                                                                        colors.text
+                                                                    }
+                                                                    style={
+                                                                        s.checkMark
+                                                                    }
+                                                                />
+                                                            )
+                                                            : (
+                                                                <View
+                                                                    style={
+                                                                        s.checkMarkEmpty
+                                                                    }
+                                                                />
+                                                            )
+                                                    }
+
+                                                    <Text
+                                                        style={
+                                                            s.menuItemText
+                                                        }
+                                                    >
+                                                        {
+                                                            label
+                                                        }
+                                                    </Text>
+                                                </Pressable>
+                                            )
+                                        )
+                                    }
+
+                                    <View
+                                        style={
+                                            s.divider
+                                        }
+                                    />
+
+                                    <Text
+                                        style={
+                                            s.menuSectionTitle
+                                        }
+                                    >
+                                        Sort
+                                    </Text>
+
+                                    <Pressable
+                                        style={
+                                            s.menuItem
+                                        }
+                                        onPress={() => {
+                                            setSortBy(
+                                                "time"
+                                            );
+
+                                            setMenuVisible(
+                                                false
+                                            );
+                                        }}
+                                    >
+                                        {
+                                            sortBy ===
+                                                "time"
+                                                ? (
+                                                    <Ionicons
+                                                        name={
+                                                            "checkmark"
+                                                        }
+                                                        size={
+                                                            20
+                                                        }
+                                                        color={
+                                                            colors.text
+                                                        }
+                                                        style={
+                                                            s.checkMark
+                                                        }
+                                                    />
+                                                )
+                                                : (
+                                                    <View
+                                                        style={
+                                                            s.checkMarkEmpty
+                                                        }
+                                                    />
+                                                )
+                                        }
+
+                                        <View>
+                                            <Text
+                                                style={
+                                                    s.menuItemText
+                                                }
+                                            >
+                                                Time of completion
+                                            </Text>
+
+                                            <Text
+                                                style={
+                                                    s.menuSubText
+                                                }
+                                            >
+                                                Most recent first
+                                            </Text>
+                                        </View>
+                                    </Pressable>
+
+                                    <Pressable
+                                        style={
+                                            s.menuItem
+                                        }
+                                        onPress={
+                                            toggleNameSort
+                                        }
+                                    >
+                                        {
+                                            sortBy ===
+                                                "name"
+                                                ? (
+                                                    <Ionicons
+                                                        name={
+                                                            "checkmark"
+                                                        }
+                                                        size={
+                                                            20
+                                                        }
+                                                        color={
+                                                            colors.text
+                                                        }
+                                                        style={
+                                                            s.checkMark
+                                                        }
+                                                    />
+                                                )
+                                                : (
+                                                    <View
+                                                        style={
+                                                            s.checkMarkEmpty
+                                                        }
+                                                    />
+                                                )
+                                        }
+
+                                        <View>
+                                            <Text
+                                                style={
+                                                    s.menuItemText
+                                                }
+                                            >
+                                                Name
+                                            </Text>
+
+                                            <Text
+                                                style={
+                                                    s.menuSubText
+                                                }
+                                            >
+                                                {
+                                                    sortBy ===
+                                                        "name"
+                                                        ? (
+                                                            sortDirection ===
+                                                                "asc"
+                                                                ? "A–Z · Tap again for Z–A"
+                                                                : "Z–A · Tap again for A–Z"
+                                                        )
+                                                        : "A–Z"
+                                                }
+                                            </Text>
+                                        </View>
+                                    </Pressable>
+                                </ScrollView>
+                            </View>
+                        </TouchableWithoutFeedback>
+                    </View>
+                </TouchableWithoutFeedback>
+            </Modal>
+
+            <Modal
+                transparent
+                visible={
+                    calendarVisible
+                }
+                animationType={
+                    "slide"
+                }
+                onRequestClose={() =>
+                    setCalendarVisible(
+                        false
+                    )
+                }
+            >
+                <TouchableWithoutFeedback
+                    onPress={() =>
+                        setCalendarVisible(
+                            false
+                        )
+                    }
+                >
+                    <View
+                        style={
+                            s.calOverlay
+                        }
+                    >
+                        <TouchableWithoutFeedback>
+                            <View
+                                style={
+                                    s.calContainer
+                                }
+                            >
+                                <View
+                                    style={
+                                        s.calHeader
+                                    }
+                                >
+                                    <Pressable
+                                        onPress={() =>
+                                            setCalendarVisible(
+                                                false
+                                            )
+                                        }
+                                    >
+                                        <Ionicons
+                                            name={
+                                                "close"
+                                            }
+                                            size={
+                                                28
+                                            }
+                                            color={
+                                                colors.text
+                                            }
+                                        />
+                                    </Pressable>
+
+                                    <Text
+                                        style={
+                                            s.calTitle
+                                        }
+                                    >
+                                        Select Date
+                                    </Text>
+
+                                    <View
+                                        style={{
+                                            width: 28,
+                                        }}
+                                    />
+                                </View>
+
+                                <View
+                                    style={
+                                        s.calMonthNav
+                                    }
+                                >
+                                    <Text
+                                        style={
+                                            s.calMonthText
+                                        }
+                                    >
+                                        {
+                                            MONTHS[
+                                            calMonth
+                                            ]
+                                        }{" "}
+                                        {
+                                            calYear
+                                        }
+                                    </Text>
+
+                                    <View
+                                        style={
+                                            s.calendarArrows
+                                        }
+                                    >
+                                        <Pressable
+                                            onPress={() =>
+                                                changeCalendarMonth(
+                                                    -1
+                                                )
+                                            }
+                                        >
+                                            <Ionicons
+                                                name={
+                                                    "chevron-back"
+                                                }
+                                                size={
+                                                    24
+                                                }
+                                                color={
+                                                    colors.text
+                                                }
+                                            />
+                                        </Pressable>
+
+                                        <Pressable
+                                            onPress={() =>
+                                                changeCalendarMonth(
+                                                    1
+                                                )
+                                            }
+                                        >
+                                            <Ionicons
+                                                name={
+                                                    "chevron-forward"
+                                                }
+                                                size={
+                                                    24
+                                                }
+                                                color={
+                                                    colors.text
+                                                }
+                                            />
+                                        </Pressable>
+                                    </View>
+                                </View>
+
+                                <View
+                                    style={
+                                        s.calGrid
+                                    }
+                                >
+                                    {
+                                        WEEKDAYS.map(
+                                            day => (
+                                                <Text
+                                                    key={
+                                                        day
+                                                    }
+                                                    style={
+                                                        s.calWeekday
+                                                    }
+                                                >
+                                                    {
+                                                        day
+                                                    }
+                                                </Text>
+                                            )
+                                        )
+                                    }
+
+                                    {
+                                        generateCalendarDays(
+                                            calYear,
+                                            calMonth
+                                        ).map(
+                                            (
+                                                day,
+                                                index
+                                            ) => {
+                                                const selected =
+                                                    day &&
+                                                    day ===
+                                                    customDate.getDate() &&
+                                                    calMonth ===
+                                                    customDate.getMonth() &&
+                                                    calYear ===
+                                                    customDate.getFullYear();
+
+                                                return (
+                                                    <Pressable
+                                                        key={
+                                                            index
+                                                        }
+                                                        disabled={
+                                                            !day
+                                                        }
+                                                        style={[
+                                                            s.calDay,
+
+                                                            selected &&
+                                                            s.calDaySelected,
+                                                        ]}
+                                                        onPress={() =>
+                                                            handleDateSelect(
+                                                                day
+                                                            )
+                                                        }
+                                                    >
+                                                        <Text
+                                                            style={[
+                                                                s.calDayText,
+
+                                                                selected &&
+                                                                s.calDayTextSelected,
+                                                            ]}
+                                                        >
+                                                            {
+                                                                day ||
+                                                                ""
+                                                            }
+                                                        </Text>
+                                                    </Pressable>
+                                                );
+                                            }
+                                        )
+                                    }
+                                </View>
+                            </View>
+                        </TouchableWithoutFeedback>
+                    </View>
+                </TouchableWithoutFeedback>
+            </Modal>
+
+            <View
+                style={
+                    s.listContainer
+                }
+            >
+                <TodayView
+                    dateRange={
+                        dateRange
+                    }
+                    showType={
+                        showType
+                    }
+                    filterStatus={
+                        filterStatus
+                    }
+                    sortBy={
+                        sortBy
+                    }
+                    sortDirection={
+                        sortDirection
+                    }
+                    customDate={
+                        customDate
+                    }
+                />
+            </View>
+        </Screen>
+    );
+
+}
+
+const s =
+    StyleSheet.create({
+        headerRow: {
+            flexDirection:
+                "row",
+
+            alignItems:
+                "center",
+
+            justifyContent:
+                "space-between",
+
+            paddingHorizontal:
+                20,
+
+            paddingVertical:
+                16,
+
+            zIndex:
+                10,
+        },
+
+        leftGroup: {
+            flex: 1,
+        },
+
+        kicker: {
+            color:
+                colors.accent,
+
+            fontWeight:
+                "800",
+
+            fontSize:
+                11,
+
+            letterSpacing:
+                1,
+        },
+
+        title: {
+            color:
+                colors.text,
+
+            fontSize:
+                34,
+
+            fontWeight:
+                "800",
+
+            letterSpacing:
+                -1,
+        },
+
+        rightGroup: {
+            flexDirection:
+                "row",
+
+            alignItems:
+                "center",
+
+            gap:
+                12,
+        },
+
+        rightButtons: {
+            width:
+                44,
+
+            height:
+                44,
+
+            borderRadius:
+                22,
+
+            backgroundColor:
+                colors.card,
+
+            borderWidth:
+                1,
+
+            borderColor:
+                colors.border,
+
+            alignItems:
+                "center",
+
+            justifyContent:
+                "center",
+        },
+
+        listContainer: {
+            flex: 1,
+        },
+
+        menuOverlay: {
+            flex: 1,
+
+            backgroundColor:
+                "rgba(0,0,0,0.6)",
+
+            alignItems:
+                "center",
+
+            paddingTop:
+                120,
+        },
+
+        menuContainer: {
+            width:
+                "65%",
+
+            maxHeight:
+                "65%",
+
+            backgroundColor:
+                colors.card,
+
+            borderRadius:
+                26,
+
+            paddingHorizontal:
+                20,
+
+            paddingVertical:
+                10,
+
+            shadowColor:
+                "#000",
+
+            shadowOpacity:
+                0.5,
+
+            shadowRadius:
+                30,
+
+            elevation:
+                20,
+        },
+
+        menuScrollContent: {
+            paddingBottom:
+                10,
+        },
+
+        menuSectionTitle: {
+            color:
+                colors.muted,
+
+            fontSize:
+                13,
+
+            fontWeight:
+                "600",
+
+            marginTop:
+                10,
+
+            marginBottom:
+                6,
+        },
+
+        menuItem: {
+            flexDirection:
+                "row",
+
+            alignItems:
+                "center",
+
+            paddingVertical:
+                10,
+        },
+
+        checkMark: {
+            marginRight:
+                16,
+        },
+
+        checkMarkEmpty: {
+            width:
+                20,
+
+            marginRight:
+                16,
+        },
+
+        menuItemText: {
+            color:
+                colors.text,
+
+            fontSize:
+                17,
+
+            fontWeight:
+                "400",
+        },
+
+        menuSubText: {
+            color:
+                colors.muted,
+
+            fontSize:
+                12,
+
+            marginTop:
+                2,
+        },
+
+        divider: {
+            height:
+                1,
+
+            backgroundColor:
+                colors.borderSoft,
+
+            marginVertical:
+                6,
+        },
+
+        calOverlay: {
+            flex: 1,
+
+            backgroundColor:
+                "rgba(0,0,0,0.6)",
+
+            justifyContent:
+                "flex-end",
+        },
+
+        calContainer: {
+            backgroundColor:
+                colors.cardSecondary,
+
+            borderTopLeftRadius:
+                24,
+
+            borderTopRightRadius:
+                24,
+
+            padding:
+                20,
+
+            paddingBottom:
+                35,
+        },
+
+        calHeader: {
+            flexDirection:
+                "row",
+
+            justifyContent:
+                "space-between",
+
+            alignItems:
+                "center",
+
+            marginBottom:
+                20,
+        },
+
+        calTitle: {
+            color:
+                colors.text,
+
+            fontSize:
+                17,
+
+            fontWeight:
+                "700",
+        },
+
+        calMonthNav: {
+            flexDirection:
+                "row",
+
+            justifyContent:
+                "space-between",
+
+            alignItems:
+                "center",
+
+            marginBottom:
+                20,
+        },
+
+        calMonthText: {
+            color:
+                colors.text,
+
+            fontSize:
+                20,
+
+            fontWeight:
+                "600",
+        },
+
+        calendarArrows: {
+            flexDirection:
+                "row",
+
+            gap:
+                16,
+        },
+
+        calGrid: {
+            flexDirection:
+                "row",
+
+            flexWrap:
+                "wrap",
+        },
+
+        calWeekday: {
+            width:
+                "14.28%",
+
+            textAlign:
+                "center",
+
+            color:
+                colors.muted,
+
+            fontSize:
+                13,
+
+            fontWeight:
+                "600",
+
+            marginBottom:
+                16,
+        },
+
+        calDay: {
+            width:
+                "14.28%",
+
+            height:
+                46,
+
+            alignItems:
+                "center",
+
+            justifyContent:
+                "center",
+
+            marginBottom:
+                4,
+        },
+
+        calDaySelected: {
+            backgroundColor:
+                colors.text,
+
+            borderRadius:
+                23,
+        },
+
+        calDayText: {
+            color:
+                colors.text,
+
+            fontSize:
+                17,
+        },
+
+        calDayTextSelected: {
+            color:
+                colors.bg,
+
+            fontWeight:
+                "bold",
+        },
+    });
+
