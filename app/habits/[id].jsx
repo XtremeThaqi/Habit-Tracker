@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, ScrollView, StyleSheet, Alert } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useHabits } from "../../src/context/HabitContext";
@@ -9,11 +9,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-const milestones = [1, 7, 14, 30, 45];
 
 export default function HabitDetails() {
     const { id } = useLocalSearchParams();
-    const { habits, resetHabit, deleteHabit } = useHabits();
+    const { habits, resetHabit, setAchievementPopup } = useHabits();
     const [calendarDate, setCalendarDate] = useState(new Date());
 
     const habit = habits.find(h => h.id.toString() === id);
@@ -58,6 +57,37 @@ export default function HabitDetails() {
         }
         accuracy = totalDaysInStreak > 0 ? Math.round(((totalDaysInStreak - missedDays) / totalDaysInStreak) * 100) : 0;
     }
+
+    // --- THE SLIDING 5-MILESTONE TIMELINE ---
+    const milestones = useMemo(() => {
+        if (completedCount === 0) return [1, 7, 14, 30, 45];
+
+        // Calculate which 45-day block we are in
+        const blockIndex = Math.floor((completedCount - 1) / 45);
+        const blockBase = blockIndex * 45;
+
+        // 5 evenly spaced milestones inside the block
+        return [
+            blockBase + 1,      // Start of block
+            blockBase + 10,     // ~22% into block
+            blockBase + 20,     // ~44% into block
+            blockBase + 30,     // ~66% into block
+            blockBase + 45,     // End of block (goal)
+        ];
+    }, [completedCount]);
+
+    // --- ACHIEVEMENT POPUP ON EVERY 45th DAY ---
+    useEffect(() => {
+        if (completedCount > 0 && completedCount % 45 === 0) {
+            const milestone = completedCount;
+            setAchievementPopup([
+                "🏅",
+                `${milestone}-Day Streak!`,
+                `You've reached ${milestone} days in a row! Incredible dedication.`,
+                milestone,
+            ]);
+        }
+    }, [completedCount]);
 
     const calendar = useMemo(() => {
         const year = calendarDate.getFullYear();

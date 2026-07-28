@@ -13,6 +13,8 @@ const awards = [
     ["🏛️", "Legendary", "Reach a 365-day streak", 365],
     ["🌟", "Perfect Week", "Complete every active habit for 7 days", 7],
     ["📅", "Perfect Month", "Complete every active habit for 30 days", 30],
+    // 👇 ADDED YOUR NEW ACHIEVEMENT HERE
+    ["🏅", "70-Day Legend", "Reach a 70-day streak! You are a true legend.", 70],
 ];
 
 export default function Achievements() {
