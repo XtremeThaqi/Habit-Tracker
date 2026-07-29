@@ -42,6 +42,12 @@ class HabitResource extends JsonResource
 
 
 
+            "type" => $this->type,
+
+            "target" => $this->target,
+
+            "unit" => $this->unit,
+
             "completions" =>
             $this->whenLoaded(
                 "completions",
@@ -66,6 +72,12 @@ class HabitResource extends JsonResource
                                     (bool)
                                     $completion->completed,
 
+                                    "progress" =>
+                                    $completion->progress ?? null,
+
+                                    "elapsed_seconds" =>
+                                    $completion->elapsed_seconds ?? null,
+
                                 ];
                             }
                         );
@@ -73,8 +85,7 @@ class HabitResource extends JsonResource
                 []
             ),
 
-
-
+            // current stats
             "total" =>
             (int)
             (
@@ -93,16 +104,12 @@ class HabitResource extends JsonResource
                 )
             ),
 
-
-
             "streak" =>
             (int)
             (
                 $this->current_streak
                 ?? 0
             ),
-
-
 
             "longest_streak" =>
             (int)
@@ -111,8 +118,6 @@ class HabitResource extends JsonResource
                 ?? 0
             ),
 
-
-
             "completion_percentage" =>
             (int)
             (
@@ -120,6 +125,66 @@ class HabitResource extends JsonResource
                 ?? 0
             ),
 
+            // current progress & remaining amount
+            "current_progress" => $this->whenLoaded('completions', function () {
+                $today = now()->toDateString();
+                $todayCompletion = $this->completions->firstWhere('date', $today);
+
+                if (! $todayCompletion) {
+                    return $this->type === 'check' ? 0 : 0;
+                }
+
+                if ($this->type === 'metric') {
+                    return $todayCompletion->progress ?? 0;
+                }
+
+                if ($this->type === 'timer') {
+                    // return elapsed minutes to be consistent with target unit
+                    return intval(($todayCompletion->elapsed_seconds ?? 0) / 60);
+                }
+
+                // check
+                return $todayCompletion->completed ? 1 : 0;
+            }, null),
+
+            "remaining_amount" => $this->whenLoaded('completions', function () {
+                if (! $this->target) {
+                    return null;
+                }
+
+                $today = now()->toDateString();
+                $todayCompletion = $this->completions->firstWhere('date', $today);
+
+                $current = 0;
+
+                if ($todayCompletion) {
+                    if ($this->type === 'metric') {
+                        $current = $todayCompletion->progress ?? 0;
+                        return max(0, $this->target - $current);
+                    }
+
+                    if ($this->type === 'timer') {
+                        $currentSeconds = $todayCompletion->elapsed_seconds ?? 0;
+                        $targetSeconds = $this->target * 60;
+                        return max(0, $targetSeconds - $currentSeconds);
+                    }
+
+                    if ($this->type === 'check') {
+                        return $todayCompletion->completed ? 0 : 1;
+                    }
+                }
+
+                // no completion today
+                if ($this->type === 'metric') {
+                    return $this->target;
+                }
+
+                if ($this->type === 'timer') {
+                    return $this->target * 60;
+                }
+
+                return 1;
+            }, null),
 
         ];
     }

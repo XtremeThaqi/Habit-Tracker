@@ -15,6 +15,11 @@ class Habit extends Model
         "emoji",
         "start_time",
         "end_time",
+        // polymorphic habit fields
+        "type",
+        "target",
+        "unit",
+        // stats
         "total_completions",
         "current_streak",
         "longest_streak",
@@ -28,6 +33,9 @@ class Habit extends Model
         "total_completions" => "integer",
         "current_streak" => "integer",
         "longest_streak" => "integer",
+        "target" => "integer",
+        "type" => "string",
+        "unit" => "string",
     ];
 
     protected $appends = [

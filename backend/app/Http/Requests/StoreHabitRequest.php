@@ -25,6 +25,9 @@ class StoreHabitRequest extends FormRequest
             "emoji" =>
             $this->emoji ?: null,
 
+            // default type to check for backwards compatibility
+            "type" => $this->type ?: 'check',
+
         ]);
     }
 
@@ -32,7 +35,9 @@ class StoreHabitRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $type = $this->input('type');
+
+        $rules = [
 
             "name" => [
                 "required",
@@ -60,7 +65,25 @@ class StoreHabitRequest extends FormRequest
                 "after_or_equal:start_time",
             ],
 
+            // habit type
+            'type' => ['required','in:check,metric,timer'],
         ];
+
+        // conditional rules based on type
+        if ($type === 'metric') {
+            $rules['target'] = ['required','integer','min:1'];
+            $rules['unit'] = ['required','string','max:64'];
+        } elseif ($type === 'timer') {
+            // target is minutes for timer
+            $rules['target'] = ['required','integer','min:1'];
+            $rules['unit'] = ['nullable'];
+        } else {
+            // check
+            $rules['target'] = ['nullable'];
+            $rules['unit'] = ['nullable'];
+        }
+
+        return $rules;
     }
 
 

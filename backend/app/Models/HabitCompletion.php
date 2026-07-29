@@ -11,6 +11,10 @@ class HabitCompletion extends Model
         "habit_id",
         "date",
         "completed",
+        // for metric habits
+        "progress",
+        // for timer habits (stored in seconds)
+        "elapsed_seconds",
     ];
 
     protected $casts = [
@@ -19,6 +23,10 @@ class HabitCompletion extends Model
 
         "completed" =>
         "boolean",
+
+        "progress" => "integer",
+
+        "elapsed_seconds" => "integer",
     ];
 
     public function habit(): BelongsTo
