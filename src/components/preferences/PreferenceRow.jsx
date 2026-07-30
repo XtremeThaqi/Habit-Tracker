@@ -4,6 +4,7 @@ import {
     Pressable,
     Switch,
     StyleSheet,
+    Alert,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -60,7 +61,13 @@ export default function PreferenceRow({
 
                     <Switch
                         value={value}
-                        onValueChange={onToggle}
+                        onValueChange={(v) => {
+                            if (typeof onToggle === 'function') {
+                                onToggle(v);
+                            } else {
+                                Alert.alert('Not implemented', 'This preference is not yet implemented.');
+                            }
+                        }}
                         trackColor={{
                             false: "#333",
                             true: colors.accent,

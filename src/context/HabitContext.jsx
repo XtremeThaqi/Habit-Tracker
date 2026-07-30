@@ -93,27 +93,46 @@ export const HabitProvider = ({ children }) => {
         fetchHabits();
     }, [authLoading, user]);
 
-    const addHabit = async (name, emoji = null, start_time = null, end_time = null) => {
+    const addHabit = async (name, emoji = null) => {
         try {
-            const response = await api.post("/habits", { name, emoji, start_time, end_time });
+            const response = await api.post("/habits", {
+                name,
+                emoji,
+            });
             const newHabit = response.data.data;
             setHabits(prev => [newHabit, ...prev]);
             return newHabit;
         } catch (error) {
             console.log("Add habit error:", error.response?.data || error.message);
+            return null;
+        }
+    };
+
+    const updateHabit = async (id, updates) => {
+        try {
+            const response = await api.patch(`/habits/${id}`, updates);
+            const updatedHabit = response.data.data;
+            setHabits(prev => prev.map(habit => (habit.id === id ? { ...habit, ...updatedHabit } : habit)));
+            return updatedHabit;
+        } catch (error) {
+            console.log("Update habit error:", error.response?.data || error.message);
+            return null;
         }
     };
 
     const completeHabit = async (id) => {
+        const habit = habits.find((habit) => habit.id === id);
+        if (!habit) {
+            return;
+        }
+
         const date = today();
-        let newCompletedState = false;
         setHabits(prev =>
             prev.map(habit => {
                 if (habit.id !== id) return habit;
                 const exists = habit.completions?.some(
                     completion => completion.date.startsWith(date) && completion.completed
                 );
-                newCompletedState = !exists;
                 let newCompletions;
                 if (exists) {
                     newCompletions = habit.completions.filter(
@@ -127,7 +146,7 @@ export const HabitProvider = ({ children }) => {
             })
         );
         try {
-            const response = await api.post(`/habits/${id}/complete`, { completed: newCompletedState, date });
+            const response = await api.post(`/habits/${id}/complete`, { date });
             if (response.data?.unlocked_achievements?.length) {
                 setAchievementPopup(response.data.unlocked_achievements[0]);
             }
@@ -174,8 +193,19 @@ export const HabitProvider = ({ children }) => {
 
     return (
         <HabitContext.Provider value={{
-            habits, loading, fetchHabits, addHabit, completeHabit, deleteHabit, resetHabit, clearHabits,
-            toggle: completeHabit, remove: deleteHabit, achievementPopup, setAchievementPopup,
+            habits,
+            loading,
+            fetchHabits,
+            addHabit,
+            updateHabit,
+            completeHabit,
+            deleteHabit,
+            resetHabit,
+            clearHabits,
+            toggle: completeHabit,
+            remove: deleteHabit,
+            achievementPopup,
+            setAchievementPopup,
             habit: (id) => habits.find((habit) => habit.id === id),
         }}>
             {children}

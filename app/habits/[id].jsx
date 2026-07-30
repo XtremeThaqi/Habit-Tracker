@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert } from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useHabits } from "../../src/context/HabitContext";
 import { colors } from "../../src/theme";
@@ -30,6 +30,10 @@ export default function HabitDetails() {
 
     const completedCount = completedDays.has(todayStr) ? Math.max(1, rawCount) : rawCount;
     let accuracy = 0;
+
+    // type-specific quick stats from backend-shaped habit resource
+    const currentProgress = habit?.current_progress ?? null;
+    const remainingAmount = habit?.remaining_amount ?? null;
 
     if (completedCount > 0 && completedDays.size > 0) {
         const sortedDates = Array.from(completedDays).sort();
@@ -123,7 +127,13 @@ export default function HabitDetails() {
     };
 
     const accuracyColor = accuracy >= 90 ? colors.green : accuracy >= 50 ? colors.orange : colors.danger;
-    if (!habit) return null;
+    if (!habit) return (
+        <Screen>
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator />
+            </View>
+        </Screen>
+    );
 
     return (
         <Screen>
@@ -149,6 +159,7 @@ export default function HabitDetails() {
                         <Ionicons name="flame" size={18} color={colors.orange} />
                         <Text style={s.streakText}> {completedCount} days</Text>
                     </LinearGradient>
+
                 </View>
 
                 <View style={s.timelineRow}>
@@ -317,6 +328,34 @@ const s = StyleSheet.create({
         color: colors.text,
         fontSize: 13,
         fontWeight: "700",
+    },
+
+    metaRow: {
+        marginTop: 12,
+        backgroundColor: colors.card,
+        padding: 12,
+        borderRadius: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+
+    metaLabel: {
+        color: colors.muted,
+        fontSize: 12,
+        fontWeight: '700',
+    },
+
+    metaValue: {
+        color: colors.text,
+        fontWeight: '800',
+        marginLeft: 8,
+    },
+
+    metaValueSmall: {
+        color: colors.muted,
+        marginLeft: 'auto',
+        fontWeight: '700',
     },
 
     timelineRow: {

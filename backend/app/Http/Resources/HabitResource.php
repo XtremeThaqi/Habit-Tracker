@@ -118,6 +118,13 @@ class HabitResource extends JsonResource
                 ?? 0
             ),
 
+            "longest" =>
+            (int)
+            (
+                $this->longest_streak
+                ?? 0
+            ),
+
             "completion_percentage" =>
             (int)
             (
@@ -140,7 +147,7 @@ class HabitResource extends JsonResource
 
                 if ($this->type === 'timer') {
                     // return elapsed minutes to be consistent with target unit
-                    return intval(($todayCompletion->elapsed_seconds ?? 0) / 60);
+                    return round((($todayCompletion->elapsed_seconds ?? 0) / 60), 2);
                 }
 
                 // check
@@ -165,8 +172,8 @@ class HabitResource extends JsonResource
 
                     if ($this->type === 'timer') {
                         $currentSeconds = $todayCompletion->elapsed_seconds ?? 0;
-                        $targetSeconds = $this->target * 60;
-                        return max(0, $targetSeconds - $currentSeconds);
+                        $targetSeconds = ($this->target ?? 0) * 60;
+                        return round(max(0, ($targetSeconds - $currentSeconds) / 60), 2);
                     }
 
                     if ($this->type === 'check') {

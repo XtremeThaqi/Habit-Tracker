@@ -2,7 +2,8 @@ import { View, Text, ScrollView, StyleSheet } from "react-native";
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
-import { useHabits, today } from "../../src/context/HabitContext";
+import { useHabits } from "../../src/context/HabitContext";
+import { today } from "../../src/utils/date";
 
 export default function Statistics() {
     const { habits } = useHabits();

@@ -55,6 +55,10 @@ function AppContent() {
         loading,
     ]);
 
+    if (loading) {
+        return null;
+    }
+
     return (
         <>
             <Stack

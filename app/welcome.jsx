@@ -5,13 +5,10 @@ import {
     StyleSheet,
 } from "react-native";
 import { router } from "expo-router";
-import { useHabits } from "../src/context/HabitContext";
 import { colors } from "../src/theme";
 
 export default function Welcome() {
-    const { setOnboarded } = useHabits();
     const go = async () => {
-        await setOnboarded();
         router.replace("/create");
     };
 

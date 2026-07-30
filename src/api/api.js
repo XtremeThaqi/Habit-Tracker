@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+﻿import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 
 export const API_BASE_URL = "http://192.168.0.19:8000/api";
@@ -18,7 +18,8 @@ api.interceptors.request.use(async (config) => {
     const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
 
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      // send Bearer token for authenticated requests
+      config.headers.Authorization = 'Bearer ' + token;
     }
 
     return config;

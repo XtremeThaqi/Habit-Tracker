@@ -3,27 +3,18 @@ import Screen from "../../src/components/Screen";
 import { colors } from "../../src/theme";
 import { useHabits } from "../../src/context/HabitContext";
 
-const awards = [
-    ["🌱", "First Step", "Complete a habit once", 1],
-    ["🔥", "Getting Started", "Reach a 7-day streak", 7],
-    ["⚡", "Consistency Master", "Reach a 15-day streak", 15],
-    ["🏆", "Habit Champion", "Reach a 30-day streak", 30],
-    ["💎", "Diamond Discipline", "Reach a 60-day streak", 60],
-    ["👑", "Unstoppable", "Reach a 100-day streak", 100],
-    ["🏛️", "Legendary", "Reach a 365-day streak", 365],
-    ["🌟", "Perfect Week", "Complete every active habit for 7 days", 7],
-    ["📅", "Perfect Month", "Complete every active habit for 30 days", 30],
-    // 👇 ADDED YOUR NEW ACHIEVEMENT HERE
-    ["🏅", "70-Day Legend", "Reach a 70-day streak! You are a true legend.", 70],
-];
+import { awards } from "../../src/data/awards";
 
 export default function Achievements() {
     const { habits } = useHabits();
     const max = Math.max(0, ...habits.map((h) => h.streak));
-    const total = habits.reduce((a, h) => a + h.total, 0);
-    const unlockedCount = awards.filter(
-        (a) => (a[1].includes("Step") ? total : max) >= a[3]
-    ).length;
+    const total = habits.reduce((a, h) => a + (h.total || 0), 0);
+    const unlockedCount = awards.filter((a) => {
+        const type = a.type || (a[1] && a[1].includes("Step") ? 'total' : 'streak');
+        const goal = a.goal ?? a[3];
+        const value = type === 'total' ? total : max;
+        return value >= (goal || 0);
+    }).length;
 
     return (
         <Screen>
@@ -42,20 +33,30 @@ export default function Achievements() {
             <FlatList
                 data={
                     [...awards].sort((a, b) => {
-                        const aValue = a[1].includes("Step") ? total : max;
-                        const bValue = b[1].includes("Step") ? total : max;
-                        const aUnlocked = aValue >= a[3];
-                        const bUnlocked = bValue >= b[3];
+                        const aType = a.type || (a[1] && a[1].includes("Step") ? 'total' : 'streak');
+                        const bType = b.type || (b[1] && b[1].includes("Step") ? 'total' : 'streak');
+                        const aGoal = a.goal ?? a[3] ?? 0;
+                        const bGoal = b.goal ?? b[3] ?? 0;
+                        const aValue = aType === 'total' ? total : max;
+                        const bValue = bType === 'total' ? total : max;
+                        const aUnlocked = aValue >= aGoal;
+                        const bUnlocked = bValue >= bGoal;
                         return aUnlocked - bUnlocked;
                     })
                 }
-                keyExtractor={(item) => item[1]}
+                keyExtractor={(item) => item.id ?? item[1]}
                 contentContainerStyle={s.list}
                 showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => {
-                    const value = item[1].includes("Step") ? total : max;
-                    const unlocked = value >= item[3];
-                    const progress = Math.min(1, value / item[3]);
+                    const type = item.type || (item[1] && item[1].includes("Step") ? 'total' : 'streak');
+                    const goal = item.goal ?? item[3] ?? 0;
+                    const value = type === 'total' ? total : max;
+                    const unlocked = value >= goal;
+                    const progress = goal > 0 ? Math.min(1, value / goal) : 0;
+
+                    const emoji = item.emoji ?? item[0];
+                    const title = item.title ?? item[1];
+                    const desc = item.subtitle ?? item[2];
 
                     return (
                         <View
@@ -70,16 +71,16 @@ export default function Achievements() {
                                     !unlocked && s.locked,
                                 ]}
                             >
-                                {item[0]}
+                                {emoji}
                             </Text>
 
                             <View style={{ flex: 1 }}>
                                 <Text style={s.name}>
-                                    {item[1]}
+                                    {title}
                                 </Text>
 
                                 <Text style={s.desc}>
-                                    {item[2]}
+                                    {desc}
                                 </Text>
 
                                 <View style={s.track}>
@@ -96,7 +97,7 @@ export default function Achievements() {
                                 <Text style={s.progress}>
                                     {unlocked
                                         ? "Unlocked"
-                                        : `${Math.min(value, item[3])} / ${item[3]}`}
+                                        : `${Math.min(value, goal)} / ${goal}`}
                                 </Text>
                             </View>
                         </View>

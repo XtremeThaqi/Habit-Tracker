@@ -10,6 +10,7 @@ import {
     Pressable,
     ScrollView,
     StyleSheet,
+    ActivityIndicator,
 } from "react-native";
 
 import {
@@ -17,7 +18,6 @@ import {
     useLocalSearchParams,
 } from "expo-router";
 
-import DateTimePicker from "@react-native-community/datetimepicker";
 
 import {
     colors,
@@ -58,35 +58,6 @@ const emojis = [
 ];
 
 
-const formatTime = (date) =>
-    date.toTimeString().slice(0, 5);
-
-
-const parseTime = (time) => {
-
-    if (!time) {
-        return null;
-    }
-
-    const date = new Date();
-
-    const [
-        h,
-        m,
-    ] = time.split(":");
-
-    date.setHours(
-        Number(h),
-        Number(m),
-        0,
-        0
-    );
-
-    return date;
-};
-
-
-
 export default function EditHabit() {
 
     const {
@@ -121,104 +92,52 @@ export default function EditHabit() {
 
 
 
-    const [
-        startTime,
-        setStartTime,
-    ] = useState(null);
-
-
-    const [
-        endTime,
-        setEndTime,
-    ] = useState(null);
-
-
-
-    const [
-        showStart,
-        setShowStart,
-    ] = useState(false);
-
-
-    const [
-        showEnd,
-        setShowEnd,
-    ] = useState(false);
-
-
+    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-
         if (!habit) {
             return;
         }
 
-
-        setName(
-            habit.name
-        );
-
-
-        setEmoji(
-            habit.emoji || "🌱"
-        );
-
-
-        setStartTime(
-            parseTime(
-                habit.start_time
-            )
-        );
-
-
-        setEndTime(
-            parseTime(
-                habit.end_time
-            )
-        );
-
-
-    }, [
-        habit
-    ]);
-
-
+        setName(habit.name);
+        setEmoji(habit.emoji || "🌱");
+    }, [habit]);
 
     const save = async () => {
-
         if (!name.trim()) {
+            setError("Please enter a habit name.");
             return;
         }
 
+        setSaving(true);
+        setError("");
 
-        await updateHabit(
-            habit.id,
-            {
-                name: name.trim(),
+        const updated = await updateHabit(habit.id, {
+            name: name.trim(),
+            emoji,
+        });
 
-                emoji,
+        setSaving(false);
 
-                start_time:
-                    startTime
-                        ? formatTime(startTime)
-                        : null,
-
-                end_time:
-                    endTime
-                        ? formatTime(endTime)
-                        : null,
-            }
-        );
-
+        if (!updated) {
+            setError("Unable to save changes. Please try again.");
+            return;
+        }
 
         router.back();
-
     };
 
 
 
     if (!habit) {
-        return null;
+        return (
+            <Screen>
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                    <ActivityIndicator />
+                </View>
+            </Screen>
+        );
     }
 
 
@@ -249,14 +168,12 @@ export default function EditHabit() {
 
                 <Pressable
                     onPress={save}
+                    disabled={saving}
                 >
-
-                    <Text style={s.save}>
-                        Save
+                    <Text style={[s.save, saving && s.disabled]}>
+                        {saving ? "Saving..." : "Save"}
                     </Text>
-
                 </Pressable>
-
 
             </View>
 
@@ -280,152 +197,21 @@ export default function EditHabit() {
 
 
                 <View style={s.section}>
-
-
                     <Text style={s.label}>
                         NAME
                     </Text>
-
-
                     <TextInput
-
                         value={name}
-
-                        onChangeText={setName}
-
+                        onChangeText={(value) => {
+                            setName(value);
+                            if (error) setError("");
+                        }}
                         style={s.input}
-
                         placeholder="Habit name"
-
-                        placeholderTextColor={
-                            colors.muted
-                        }
-
+                        placeholderTextColor={colors.muted}
                     />
-
-
+                    {error ? <Text style={s.error}>{error}</Text> : null}
                 </View>
-
-
-
-
-                <View style={s.section}>
-
-
-                    <Text style={s.label}>
-                        SCHEDULE
-                    </Text>
-
-
-
-                    <Pressable
-                        style={s.row}
-                        onPress={() =>
-                            setShowStart(true)
-                        }
-                    >
-
-                        <Text style={s.rowTitle}>
-                            Start time
-                        </Text>
-
-
-                        <Text style={s.value}>
-                            {
-                                startTime
-                                    ? formatTime(startTime)
-                                    : "--:--"
-                            }
-                        </Text>
-
-                    </Pressable>
-
-
-
-                    <Pressable
-                        style={s.row}
-                        onPress={() =>
-                            setShowEnd(true)
-                        }
-                    >
-
-                        <Text style={s.rowTitle}>
-                            End time
-                        </Text>
-
-
-                        <Text style={s.value}>
-                            {
-                                endTime
-                                    ? formatTime(endTime)
-                                    : "--:--"
-                            }
-                        </Text>
-
-                    </Pressable>
-
-
-                </View>
-
-
-
-                {
-                    showStart &&
-                    <DateTimePicker
-
-                        value={
-                            startTime ||
-                            new Date()
-                        }
-
-                        mode="time"
-
-                        onChange={
-                            (e, date) => {
-
-                                setShowStart(false);
-
-                                if (date) {
-                                    setStartTime(date);
-                                }
-
-                            }
-                        }
-
-                    />
-                }
-
-
-
-                {
-                    showEnd &&
-                    <DateTimePicker
-
-                        value={
-                            endTime ||
-                            new Date()
-                        }
-
-                        mode="time"
-
-                        onChange={
-                            (e, date) => {
-
-                                setShowEnd(false);
-
-                                if (date) {
-                                    setEndTime(date);
-                                }
-
-                            }
-                        }
-
-                    />
-                }
-
-
-
-
 
                 <View style={s.section}>
 
@@ -559,36 +345,15 @@ const s = StyleSheet.create({
         fontSize: 18,
     },
 
-
-    row: {
-        height: 60,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: 18,
-        paddingHorizontal: 18,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 10,
+    error: {
+        color: colors.danger,
+        marginTop: 10,
+        fontSize: 13,
+        fontWeight: "700",
     },
 
 
-    rowTitle: {
-        color: colors.text,
-        fontSize: 16,
-        fontWeight: "600",
-    },
-
-
-    value: {
-        color: colors.muted,
-        fontSize: 16,
-    },
-
-
-    icons: {
-        flexDirection: "row",
+    icons: {        flexDirection: "row",
         flexWrap: "wrap",
         gap: 12,
     },

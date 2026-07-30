@@ -6,12 +6,12 @@ import { useMemo } from "react";
 import { colors } from "../theme";
 
 export default function TodayView({
-    dateRange,
-    showType,
-    filterStatus,
-    sortBy,
-    sortDirection,
-    customDate,
+    dateRange = "today",
+    showType = "all",
+    filterStatus = "all",
+    sortBy = "time",
+    sortDirection = "desc",
+    customDate = new Date(),
 }) {
     const { habits, deleteHabit } = useHabits();
 

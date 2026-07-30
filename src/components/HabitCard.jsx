@@ -1,95 +1,166 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { useRef } from "react";
+import { View, Text, Pressable, StyleSheet, Animated } from "react-native";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useHabits } from "../context/HabitContext";
-import { today } from "../utils/date"; // <--- FIXED IMPORT
+import { getLast7Days, formatDate } from "../utils/dates";
+import { today } from "../utils/date";
 import { colors } from "../theme";
 
-export default function HabitCard({ habit, onDelete, checkDateStr = today() }) {
+export default function HabitCard({ habit }) {
     const { completeHabit } = useHabits();
+    const scaleAnim = useRef(new Animated.Value(1)).current;
 
-    const completedToday = (habit.completions || []).some(
-        c => c.date.startsWith(checkDateStr) && c.completed === true
-    );
+    const last7 = getLast7Days(); // [{label, date}, ...]
 
-    const formatTime = (time) => {
-        if (!time) return "";
-        return time.slice(0, 5);
+    const statuses = last7.map(d => {
+        const done = (habit.completions || []).some(c => c.completed && formatDate(c.date) === d.date);
+        return { ...d, done };
+    });
+
+    const completedToday = statuses.find(s => s.date === today())?.done ?? false;
+
+    const animateScale = (value) => {
+        Animated.spring(scaleAnim, {
+            toValue: value,
+            friction: 8,
+            tension: 170,
+            useNativeDriver: true,
+        }).start();
+    };
+
+    const handleComplete = async (event) => {
+        event.stopPropagation?.();
+        animateScale(0.92);
+        try {
+            await Haptics.selectionAsync();
+        } catch {}
+        completeHabit(habit.id);
+        animateScale(1);
     };
 
     return (
-        <View style={s.card}>
-            <Pressable
-                style={s.main}
-                onPress={() => router.push(`/habits/${habit.id}`)}
-            >
+        <Pressable style={s.card} onPress={() => router.push(`/habits/${habit.id}`)}>
+            <View style={s.rowTop}>
                 <Text style={s.emoji}>{habit.emoji || "⭐"}</Text>
-                <View style={s.info}>
-                    {habit.start_time && habit.end_time && (
-                        <Text style={s.time}>
-                            {formatTime(habit.start_time)} {" → "} {formatTime(habit.end_time)}
-                        </Text>
-                    )}
-                    <Text style={s.name}>{habit.name}</Text>
-                </View>
-            </Pressable>
+                <Text style={s.name}>{habit.name}</Text>
+                <Pressable
+                    onPress={handleComplete}
+                    onPressIn={() => animateScale(0.92)}
+                    onPressOut={() => animateScale(1)}
+                    style={s.checkTouch}
+                >
+                    <Animated.View style={[s.check, completedToday && s.checked, { transform: [{ scale: scaleAnim }] }]} />
+                </Pressable>
+            </View>
 
-            <Pressable
-                onPress={() => completeHabit(habit.id)}
-                style={[s.check, completedToday && s.checked]}
-            />
-        </View>
+            <View style={s.weekRow}>
+                <View style={s.labels}>
+                    {statuses.map(d => (
+                        <Text key={d.date} style={s.dayLabel}>{d.label}</Text>
+                    ))}
+                </View>
+
+                <View style={s.dots}>
+                    {statuses.map(d => (
+                        <View key={d.date} style={[s.dotWrapper, d.date === today() && s.todayDotWrapper]}>
+                            <View style={[s.dot, d.done ? s.dotDone : s.dotEmpty]} />
+                        </View>
+                    ))}
+                </View>
+            </View>
+        </Pressable>
     );
 }
 
 const s = StyleSheet.create({
     card: {
-        flex: 1,
         backgroundColor: colors.card,
-        borderRadius: 26,
+        borderRadius: 18,
         borderWidth: 1,
         borderColor: colors.border,
-        height: 74,
-        paddingHorizontal: 16,
-        flexDirection: "row",
-        alignItems: "center",
+        padding: 16,
+        marginVertical: 10,
     },
-    main: {
-        flex: 1,
-        justifyContent: "center",
+    rowTop: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
     emoji: {
         fontSize: 28,
-        position: "absolute",
-        left: 0,
-    },
-    info: {
-        marginLeft: 50,
-    },
-    time: {
-        color: colors.muted,
-        fontSize: 12,
-        marginBottom: 2,
+        marginRight: 12,
     },
     name: {
         color: colors.text,
-        fontSize: 20,
-        fontWeight: "800",
+        fontSize: 18,
+        fontWeight: '700',
+        flex: 1,
     },
     check: {
-        width: 28,
-        height: 28,
-        borderRadius: 15,
+        width: 36,
+        height: 36,
+        borderRadius: 18,
         borderWidth: 1.5,
         borderColor: colors.borderSoft,
         backgroundColor: colors.card,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     checked: {
         backgroundColor: colors.green,
         borderColor: colors.greenGlow,
         shadowColor: colors.green,
         shadowOpacity: 0.9,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 0 },
-        elevation: 15,
+        shadowRadius: 10,
+        elevation: 8,
+    },
+    weekRow: {
+        marginTop: 14,
+    },
+    labels: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 8,
+    },
+    dayLabel: {
+        color: colors.muted,
+        fontSize: 12,
+        width: 28,
+        textAlign: 'center',
+        fontWeight: '800',
+    },
+    dots: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingHorizontal: 6,
+        marginTop: 6,
+    },
+    checkTouch: {
+        borderRadius: 22,
+        overflow: 'hidden',
+    },
+    dotWrapper: {
+        width: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    todayDotWrapper: {
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.accent,
+        paddingVertical: 2,
+    },
+    dot: {
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+    },
+    dotDone: {
+        backgroundColor: colors.orange,
+    },
+    dotEmpty: {
+        borderWidth: 1,
+        borderColor: colors.borderSoft,
+        backgroundColor: 'transparent',
     },
 });
