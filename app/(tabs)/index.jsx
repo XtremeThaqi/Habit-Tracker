@@ -77,3 +77,4 @@ const s = StyleSheet.create({
     listContainer: {
         flex: 1,
     },
+});

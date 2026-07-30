@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { View, Text, Pressable, StyleSheet, Animated } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useHabits } from "../context/HabitContext";
@@ -7,11 +8,11 @@ import { getLast7Days, formatDate } from "../utils/dates";
 import { today } from "../utils/date";
 import { colors } from "../theme";
 
-export default function HabitCard({ habit }) {
+export default function HabitCard({ habit, onDelete }) {
     const { completeHabit } = useHabits();
     const scaleAnim = useRef(new Animated.Value(1)).current;
 
-    const last7 = getLast7Days(); // [{label, date}, ...]
+    const last7 = getLast7Days();
 
     const statuses = last7.map(d => {
         const done = (habit.completions || []).some(c => c.completed && formatDate(c.date) === d.date);
@@ -44,6 +45,16 @@ export default function HabitCard({ habit }) {
             <View style={s.rowTop}>
                 <Text style={s.emoji}>{habit.emoji || "⭐"}</Text>
                 <Text style={s.name}>{habit.name}</Text>
+
+                {onDelete ? (
+                    <Pressable
+                        onPress={(e) => { e.stopPropagation?.(); onDelete(); }}
+                        style={s.deleteTouch}
+                    >
+                        <Ionicons name="trash" size={18} color={colors.danger} />
+                    </Pressable>
+                ) : null}
+
                 <Pressable
                     onPress={handleComplete}
                     onPressIn={() => animateScale(0.92)}
@@ -138,6 +149,13 @@ const s = StyleSheet.create({
     checkTouch: {
         borderRadius: 22,
         overflow: 'hidden',
+    },
+    deleteTouch: {
+        marginRight: 8,
+        padding: 6,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     dotWrapper: {
         width: 28,

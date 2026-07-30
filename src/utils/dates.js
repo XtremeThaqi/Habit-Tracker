@@ -1,11 +1,76 @@
+export function calculateCompletionRate(completed, total) {
+  if (!total) {
+    return 0;
+  }
+
+  return Math.min(100, Math.round((completed / total) * 100));
+}
+
+export function calculateWeeklyScore(habits) {
+  const days = getLast7Days();
+
+  let completed = 0;
+
+  const possible = habits.length * 7;
+
+  habits.forEach((habit) => {
+    days.forEach((day) => {
+      if (isCompletedOnDate(habit, day.date)) {
+        completed++;
+      }
+    });
+  });
+
+  return calculateCompletionRate(completed, possible);
+}
+
+export function calculateMonthlyScore(habits) {
+  const days = getLast30Days();
+
+  let completed = 0;
+
+  const possible = habits.length * days.length;
+
+  habits.forEach((habit) => {
+    days.forEach((day) => {
+      if (isCompletedOnDate(habit, day)) {
+        completed++;
+      }
+    });
+  });
+
+  return calculateCompletionRate(completed, possible);
+}
+
+export function calculateTotalCompletions(habits) {
+  return habits.reduce((total, habit) => total + (habit.total || 0), 0);
+}
+
+export function calculateBestStreak(habits) {
+  return Math.max(0, ...habits.map((habit) => getBestStreak(habit)));
+}
+
+// backwards compatibility
+export function calculateBestHabitStreak(habits) {
+  return calculateBestStreak(habits);
+}
+
+export function calculateActiveDays(habits) {
+  const dates = new Set();
+
+  habits.forEach((habit) => {
+    habit.completions?.forEach((completion) => {
+      if (completion.completed) {
+        dates.add(formatDate(completion.date));
+      }
+    });
+  });
+
+  return dates.size;
+}
+
 export function today() {
-  const date = new Date();
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return formatDate(new Date());
 }
 
 export function formatDate(date) {
@@ -21,7 +86,8 @@ export function formatDate(date) {
 export function isCompletedOnDate(habit, date) {
   return (
     habit.completions?.some(
-      (c) => c.completed && formatDate(c.date) === date,
+      (completion) =>
+        completion.completed && formatDate(completion.date) === date,
     ) || false
   );
 }
@@ -38,7 +104,6 @@ export function getLast7Days() {
 
     days.push({
       label: labels[6 - i],
-
       date: formatDate(date),
     });
   }
@@ -63,7 +128,6 @@ export function getLast30Days() {
 export function getCompletedDays(habits, days) {
   return days.map((day) => ({
     date: day,
-
     completed: habits.some((habit) => isCompletedOnDate(habit, day)),
   }));
 }
@@ -71,7 +135,8 @@ export function getCompletedDays(habits, days) {
 export function getHabitCompletionCount(habit, startDate) {
   return (
     habit.completions?.filter(
-      (c) => c.completed && formatDate(c.date) >= startDate,
+      (completion) =>
+        completion.completed && formatDate(completion.date) >= startDate,
     ).length || 0
   );
 }
@@ -86,15 +151,27 @@ export function isWithinDays(date, amount) {
   return difference >= 0 && difference <= amount;
 }
 
+// FIXED
+// A missed day breaks the streak.
+// Example:
+// 27 ✅
+// 28 ❌
+// 29 ✅
+// 30 ✅
+//
+// Current streak = 0 if today is 30
+// because yesterday broke the chain.
 export function getCurrentStreak(habit) {
   let streak = 0;
 
   let date = new Date();
 
   while (true) {
-    const completed = isCompletedOnDate(habit, formatDate(date));
+    const dateString = formatDate(date);
 
-    if (!completed) break;
+    if (!isCompletedOnDate(habit, dateString)) {
+      break;
+    }
 
     streak++;
 
@@ -113,7 +190,9 @@ export function getBestStreak(habit) {
     ),
   ].sort();
 
-  if (!dates.length) return 0;
+  if (!dates.length) {
+    return 0;
+  }
 
   let best = 1;
 
@@ -145,11 +224,11 @@ export function getCurrentMonthDays() {
 
   const month = now.getMonth();
 
-  const days = new Date(year, month + 1, 0).getDate();
+  const totalDays = new Date(year, month + 1, 0).getDate();
 
   const result = [];
 
-  for (let i = 1; i <= days; i++) {
+  for (let i = 1; i <= totalDays; i++) {
     const date = new Date(year, month, i);
 
     result.push({

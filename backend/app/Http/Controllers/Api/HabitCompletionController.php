@@ -29,108 +29,34 @@ class HabitCompletionController extends Controller
 
         $date = $validated["date"] ?? now()->toDateString();
 
-        // find existing completion record for date
-        $completion =
-            $habit->completions()
-            ->whereDate(
-                "date",
-                $date
-            )
-            ->first();
+        // Toggle completion as a simple check habit regardless of stored habit type.
+        // This keeps compatibility with legacy accounts that may have 'metric' or 'timer' types.
+        $completion = DB::transaction(function () use ($habit, $date) {
+            $existing = $habit->completions()->whereDate('date', $date)->first();
 
-        // Handle by habit type
-        if ($habit->type === 'check') {
-            // backward-compatible toggle behavior
-            if ($completion) {
-                DB::transaction(function () use ($completion, $habit) {
-                    $completion->delete();
-                    $habit->recalculateStats();
-                });
-
-                return response()->json([
-                    "completion" => null,
-                    "unlocked_achievements" => [],
-                ]);
+            if ($existing) {
+                // delete existing completion (toggle off)
+                $existing->delete();
+                $habit->recalculateStats();
+                return null;
             }
 
-            $completion = DB::transaction(function () use ($habit, $date) {
-                $completion = $habit->completions()->create([
-                    'date' => $date,
-                    'completed' => true,
-                ]);
+            // otherwise create a simple completed record
+            $created = $habit->completions()->create([
+                'date' => $date,
+                'completed' => true,
+            ]);
 
-                $habit->recalculateStats();
+            $habit->recalculateStats();
 
-                return $completion;
-            });
-        } elseif ($habit->type === 'metric') {
-            $progress = $validated['progress'] ?? null;
-
-            if (! is_int($progress)) {
-                return response()->json([
-                    'message' => 'progress is required for metric habits'
-                ], 422);
-            }
-
-            $completedFlag = $progress >= ($habit->target ?? PHP_INT_MAX);
-
-            $completion = DB::transaction(function () use ($habit, $date, $progress, $completedFlag, $completion) {
-                if ($completion) {
-                    $completion->update([
-                        'progress' => $progress,
-                        'completed' => $completedFlag,
-                    ]);
-                } else {
-                    $completion = $habit->completions()->create([
-                        'date' => $date,
-                        'progress' => $progress,
-                        'completed' => $completedFlag,
-                    ]);
-                }
-
-                $habit->recalculateStats();
-
-                return $completion;
-            });
-        } elseif ($habit->type === 'timer') {
-            $elapsed = $validated['elapsed_seconds'] ?? null;
-
-            if (! is_int($elapsed)) {
-                return response()->json([
-                    'message' => 'elapsed_seconds is required for timer habits'
-                ], 422);
-            }
-
-            $targetSeconds = ($habit->target ?? 0) * 60;
-            $completedFlag = $elapsed >= $targetSeconds;
-
-            $completion = DB::transaction(function () use ($habit, $date, $elapsed, $completedFlag, $completion) {
-                if ($completion) {
-                    $completion->update([
-                        'elapsed_seconds' => $elapsed,
-                        'completed' => $completedFlag,
-                    ]);
-                } else {
-                    $completion = $habit->completions()->create([
-                        'date' => $date,
-                        'elapsed_seconds' => $elapsed,
-                        'completed' => $completedFlag,
-                    ]);
-                }
-
-                $habit->recalculateStats();
-
-                return $completion;
-            });
-        } else {
-            return response()->json(['message' => 'Unsupported habit type'], 400);
-        }
+            return $created;
+        });
 
         // Unlock achievements after change
         $unlocked = $achievementService->unlockFor($request->user());
 
         return response()->json([
-            'completion' => new HabitCompletionResource($completion),
+            'completion' => $completion ? new HabitCompletionResource($completion) : null,
             'unlocked_achievements' => $unlocked,
         ]);
     }
