@@ -2,13 +2,12 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Dimensions, Image } from "react-native";
 import { useAuth } from "../../src/context/AuthContext";
+import { colors } from "../../src/theme";
 
 const { width } = Dimensions.get("window");
 
 export default function TabsLayout() {
-    const {
-        user,
-    } = useAuth();
+    const { user } = useAuth();
 
     return (
         <Tabs
@@ -19,22 +18,20 @@ export default function TabsLayout() {
                     bottom: 25,
                     height: 60,
                     borderRadius: 100,
-                    backgroundColor: "#151515",
-                    borderTopWidth: 0,
-                    paddingTop: 5,
-                    marginHorizontal: width * 0.075,
+                    backgroundColor: colors.card,
+                    borderTopWidth: 1,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    paddingTop: 4,
+                    marginHorizontal: width * 0.07,
                     elevation: 10,
                 },
-
-                tabBarActiveTintColor: "#ffffff",
-
-                tabBarInactiveTintColor: "#777777",
-
+                tabBarActiveTintColor: colors.text,
+                tabBarInactiveTintColor: colors.muted,
                 tabBarLabelStyle: {
                     fontSize: 10,
                     fontWeight: "700",
                 },
-
                 tabBarItemStyle: {
                     justifyContent: "center",
                 },
@@ -44,34 +41,21 @@ export default function TabsLayout() {
                 name="index"
                 options={{
                     title: "Habits",
-
-                    tabBarIcon: ({
-                        color,
-                        size,
-                        focused,
-                    }) => (
+                    tabBarIcon: ({ color, size, focused }) => (
                         <Ionicons
-                            name={
-                                focused
-                                    ? "checkmark-circle"
-                                    : "checkmark-circle-outline"
-                            }
+                            name={focused ? "calendar" : "calendar-outline"}
                             color={color}
                             size={size + 2}
                         />
                     ),
                 }}
             />
+
             <Tabs.Screen
                 name="achievements"
                 options={{
                     title: "Awards",
-
-                    tabBarIcon: ({
-                        color,
-                        size,
-                        focused,
-                    }) => (
+                    tabBarIcon: ({ color, size, focused }) => (
                         <Ionicons
                             name={
                                 focused
@@ -88,12 +72,7 @@ export default function TabsLayout() {
                 name="statistics"
                 options={{
                     title: "Stats",
-
-                    tabBarIcon: ({
-                        color,
-                        size,
-                        focused,
-                    }) => (
+                    tabBarIcon: ({ color, size, focused }) => (
                         <Ionicons
                             name={
                                 focused
@@ -110,21 +89,12 @@ export default function TabsLayout() {
                 name="you"
                 options={{
                     title: "You",
-
-                    tabBarIcon: ({
-                        color,
-                        size,
-                        focused,
-                    }) => {
-
+                    tabBarIcon: ({ color, size, focused }) => {
                         if (user?.avatar) {
-
                             return (
                                 <Image
                                     key={user.avatar}
-                                    source={{
-                                        uri: user.avatar,
-                                    }}
+                                    source={{ uri: user.avatar }}
                                     style={{
                                         width: size + 4,
                                         height: size + 4,
@@ -132,9 +102,7 @@ export default function TabsLayout() {
                                     }}
                                 />
                             );
-
                         }
-
                         return (
                             <Ionicons
                                 name={
@@ -146,7 +114,6 @@ export default function TabsLayout() {
                                 size={size + 2}
                             />
                         );
-
                     },
                 }}
             />

@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Screen from "../../src/components/Screen";
 import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
@@ -7,6 +9,7 @@ import { today } from "../../src/utils/date";
 
 export default function Statistics() {
     const { habits } = useHabits();
+
     const total = habits.reduce(
         (sum, h) => sum + (h.total || 0),
         0
@@ -34,6 +37,28 @@ export default function Statistics() {
         )
     );
 
+    // Calculate data for the Weekly Progress Chart
+    const weeklyData = useMemo(() => {
+        const data = [];
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const dateStr = d.toISOString().slice(0, 10);
+            const label = d.toLocaleDateString('en-US', { weekday: 'short' });
+            
+            let count = 0;
+            habits.forEach(h => {
+                if ((h.completions || []).some(c => c.date.startsWith(dateStr) && c.completed)) {
+                    count++;
+                }
+            });
+            data.push({ label, count, dateStr });
+        }
+        return data;
+    }, [habits]);
+
+    const maxCount = Math.max(...weeklyData.map(d => d.count), 1);
+
     const getHistory = (habit) => {
         return Object.fromEntries(
             (habit.completions || []).map(c => [
@@ -41,47 +66,63 @@ export default function Statistics() {
                 c.completed
             ])
         );
-
     };
 
     return (
-        <Screen>
+        <Screen style={s.listContainer}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={s.scroll}
             >
                 <View style={s.head}>
-                    <Text style={s.kicker}>
-                        YOUR PROGRESS
-                    </Text>
-
                     <Text style={s.title}>
                         Statistics
                     </Text>
                 </View>
 
+                {/* Stat Cards Grid */}
                 <View style={s.grid}>
-                    <Stat
-                        n={`${doneToday}/${habits.length}`}
-                        t="Today"
-                    />
-
-                    <Stat
-                        n={streak}
-                        t="Current streak"
-                    />
-
-                    <Stat
-                        n={longest}
-                        t="Best streak"
-                    />
-
-                    <Stat
-                        n={total}
-                        t="Completions"
-                    />
+                    <Stat n={`${doneToday}/${habits.length}`} t="Today" />
+                    <Stat n={streak} t="Current streak" />
+                    <Stat n={longest} t="Best streak" />
+                    <Stat n={total} t="Completions" />
                 </View>
 
+                {/* --- PREMIUM WEEKLY BAR CHART --- */}
+                <View style={s.chartSection}>
+                    <Text style={s.sectionTitle}>Weekly Progress</Text>
+                    <View style={s.chartCard}>
+                        <View style={s.barContainer}>
+                            {weeklyData.map((item, index) => {
+                                const heightPercentage = (item.count / maxCount) * 100;
+                                const isToday = item.dateStr === today();
+                                return (
+                                    <View key={index} style={s.barWrapper}>
+                                        <View style={s.barTrack}>
+                                            {item.count > 0 ? (
+                                                <LinearGradient
+                                                    colors={isToday ? ['#FF9F0A', '#FFB340'] : ['#0A84FF', '#5AC8FA']}
+                                                    start={{ x: 0, y: 1 }}
+                                                    end={{ x: 0, y: 0 }}
+                                                    style={[s.barFill, { height: `${heightPercentage}%` }]}
+                                                />
+                                            ) : null}
+                                        </View>
+                                        <Text style={[s.barLabel, isToday && s.barLabelToday]}>
+                                            {item.label}
+                                        </Text>
+                                        <Text style={[s.barValue, isToday && s.barValueToday]}>
+                                            {item.count}
+                                        </Text>
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    </View>
+                </View>
+                {/* ---------------------------- */}
+
+                {/* Last 30 Days Heatmap */}
                 <View style={s.section}>
                     <Text style={s.sectionTitle}>
                         Last 30 days
@@ -134,13 +175,7 @@ function Stat({ n, t }) {
 const s = StyleSheet.create({
     head: {
         padding: 20,
-    },
-
-    kicker: {
-        color: colors.accent,
-        fontSize: 11,
-        fontWeight: "800",
-        letterSpacing: 1,
+        paddingVertical: 10,
     },
 
     title: {
@@ -172,6 +207,70 @@ const s = StyleSheet.create({
     statText: {
         color: colors.muted,
         fontSize: 12,
+    },
+
+    /* --- NEW BAR CHART STYLES --- */
+    chartSection: {
+        paddingHorizontal: 20,
+        marginTop: 20,
+    },
+
+    chartCard: {
+        backgroundColor: colors.card,
+        borderRadius: 20,
+        padding: 16,
+    },
+
+    barContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-end',
+        height: 120,
+        paddingVertical: 10,
+    },
+
+    barWrapper: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        height: '100%',
+    },
+
+    barTrack: {
+        width: 18,
+        height: '100%',
+        borderRadius: 12,
+        backgroundColor: colors.borderSoft,
+        justifyContent: 'flex-end',
+        overflow: 'hidden',
+    },
+
+    barFill: {
+        width: '100%',
+        borderRadius: 12,
+        minHeight: 2,
+    },
+
+    barLabel: {
+        color: colors.muted,
+        fontSize: 10,
+        fontWeight: "700",
+        marginTop: 8,
+    },
+
+    barLabelToday: {
+        color: colors.orange,
+    },
+
+    barValue: {
+        color: colors.muted,
+        fontSize: 10,
+        fontWeight: "700",
+        marginTop: 2,
+    },
+
+    barValueToday: {
+        color: colors.text,
     },
 
     section: {
@@ -209,5 +308,9 @@ const s = StyleSheet.create({
 
     scroll: {
         paddingBottom: 120,
+    },
+
+    listContainer: {
+        paddingBottom: 52,
     },
 });

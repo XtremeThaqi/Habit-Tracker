@@ -1,26 +1,38 @@
+import { useMemo } from "react";
 import { View, Text, FlatList, StyleSheet } from "react-native";
 import Screen from "../../src/components/Screen";
 import { colors } from "../../src/theme";
 import { useHabits } from "../../src/context/HabitContext";
+import { Ionicons } from "@expo/vector-icons";
 
 import { awards } from "../../src/data/awards";
 
 export default function Achievements() {
     const { habits } = useHabits();
+
     const max = Math.max(0, ...habits.map((h) => h.streak));
     const total = habits.reduce((a, h) => a + (h.total || 0), 0);
-    const unlockedCount = awards.filter((a) => {
-        const type = a.type || (a[1] && a[1].includes("Step") ? 'total' : 'streak');
-        const goal = a.goal ?? a[3];
-        const value = type === 'total' ? total : max;
-        return value >= (goal || 0);
-    }).length;
+
+    const unlockedCount = useMemo(() => {
+        return awards.filter((item) => {
+            const value = item.type === "total" ? total : max;
+            return value >= item.goal;
+        }).length;
+    }, [habits, total, max]);
+
+    const sortedAwards = useMemo(() => {
+        return [...awards].sort((a, b) => {
+            const aValue = a.type === "total" ? total : max;
+            const bValue = b.type === "total" ? total : max;
+            const aUnlocked = aValue >= a.goal;
+            const bUnlocked = bValue >= b.goal;
+            return aUnlocked - bUnlocked;
+        });
+    }, [awards, total, max]);
 
     return (
-        <Screen>
+        <Screen style={s.listContainer}>
             <View style={s.head}>
-                <Text style={s.kicker}>MILESTONES</Text>
-
                 <Text style={s.title}>
                     Achievements
                 </Text>
@@ -31,32 +43,14 @@ export default function Achievements() {
             </View>
 
             <FlatList
-                data={
-                    [...awards].sort((a, b) => {
-                        const aType = a.type || (a[1] && a[1].includes("Step") ? 'total' : 'streak');
-                        const bType = b.type || (b[1] && b[1].includes("Step") ? 'total' : 'streak');
-                        const aGoal = a.goal ?? a[3] ?? 0;
-                        const bGoal = b.goal ?? b[3] ?? 0;
-                        const aValue = aType === 'total' ? total : max;
-                        const bValue = bType === 'total' ? total : max;
-                        const aUnlocked = aValue >= aGoal;
-                        const bUnlocked = bValue >= bGoal;
-                        return aUnlocked - bUnlocked;
-                    })
-                }
-                keyExtractor={(item) => item.id ?? item[1]}
+                data={sortedAwards}
+                keyExtractor={(item) => item.id}
                 contentContainerStyle={s.list}
                 showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => {
-                    const type = item.type || (item[1] && item[1].includes("Step") ? 'total' : 'streak');
-                    const goal = item.goal ?? item[3] ?? 0;
-                    const value = type === 'total' ? total : max;
-                    const unlocked = value >= goal;
-                    const progress = goal > 0 ? Math.min(1, value / goal) : 0;
-
-                    const emoji = item.emoji ?? item[0];
-                    const title = item.title ?? item[1];
-                    const desc = item.subtitle ?? item[2];
+                    const value = item.type === "total" ? total : max;
+                    const unlocked = value >= item.goal;
+                    const progress = item.goal > 0 ? Math.min(1, value / item.goal) : 0;
 
                     return (
                         <View
@@ -71,22 +65,26 @@ export default function Achievements() {
                                     !unlocked && s.locked,
                                 ]}
                             >
-                                {emoji}
+                                {item.emoji}
                             </Text>
 
                             <View style={{ flex: 1 }}>
-                                <Text style={s.name}>
-                                    {title}
+                                <Text style={[
+                                    s.name,
+                                    unlocked && s.unlockedText
+                                ]}>
+                                    {item.title}
                                 </Text>
 
                                 <Text style={s.desc}>
-                                    {desc}
+                                    {item.subtitle}
                                 </Text>
 
                                 <View style={s.track}>
                                     <View
                                         style={[
                                             s.fill,
+                                            unlocked && s.fillUnlocked,
                                             {
                                                 width: `${progress * 100}%`,
                                             },
@@ -97,12 +95,19 @@ export default function Achievements() {
                                 <Text style={s.progress}>
                                     {unlocked
                                         ? "Unlocked"
-                                        : `${Math.min(value, goal)} / ${goal}`}
+                                        : `${Math.min(value, item.goal)} / ${item.goal}`}
                                 </Text>
                             </View>
                         </View>
                     );
                 }}
+                ListEmptyComponent={
+                    <View style={s.emptyState}>
+                        <Ionicons name="trophy-outline" size={80} color={colors.muted} />
+                        <Text style={s.emptyTitle}>No achievements yet</Text>
+                        <Text style={s.emptySub}>Keep completing habits to earn your first award!</Text>
+                    </View>
+                }
             />
         </Screen>
     );
@@ -111,13 +116,7 @@ export default function Achievements() {
 const s = StyleSheet.create({
     head: {
         padding: 20,
-    },
-
-    kicker: {
-        color: colors.gold,
-        fontSize: 11,
-        fontWeight: "800",
-        letterSpacing: 1,
+        paddingVertical: 10,
     },
 
     title: {
@@ -149,6 +148,15 @@ const s = StyleSheet.create({
 
     unlocked: {
         backgroundColor: "#282317",
+        shadowColor: colors.gold,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.15,
+        shadowRadius: 10,
+        elevation: 6,
+    },
+
+    unlockedText: {
+        color: colors.gold,
     },
 
     emoji: {
@@ -185,9 +193,42 @@ const s = StyleSheet.create({
         borderRadius: 4,
     },
 
+    fillUnlocked: {
+        shadowColor: colors.gold,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.8,
+        shadowRadius: 6,
+        elevation: 6,
+    },
+
     progress: {
         color: colors.muted,
         fontSize: 11,
         marginTop: 6,
+    },
+
+    listContainer: {
+        paddingBottom: 52,
+    },
+
+    emptyState: {
+        alignItems: "center",
+        marginTop: 60,
+        paddingHorizontal: 20,
+    },
+
+    emptyTitle: {
+        color: colors.text,
+        fontSize: 22,
+        fontWeight: "800",
+        marginTop: 16,
+    },
+
+    emptySub: {
+        color: colors.muted,
+        fontSize: 16,
+        textAlign: "center",
+        marginTop: 8,
+        lineHeight: 22,
     },
 });

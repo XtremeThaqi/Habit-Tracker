@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
-import { today } from "../utils/date"; // <--- Fixed import
+import { today } from "../utils/date";
 
 const HabitContext = createContext();
 

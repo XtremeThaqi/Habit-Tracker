@@ -1,26 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-    View,
-    Text,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Alert,
-    ActivityIndicator,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { useHabits } from "../../src/context/HabitContext";
 import { colors } from "../../src/theme";
 import Screen from "../../src/components/Screen";
-
-import {
-    formatDate,
-    today,
-} from "../../src/utils/dates";
-
+import { formatDate, today } from "../../src/utils/dates";
 
 const months = [
     "January",
@@ -47,23 +34,11 @@ const weekdays = [
     "SUN",
 ];
 
-
 export default function HabitDetails() {
     const { id } = useLocalSearchParams();
-
-    const {
-        habits,
-        resetHabit,
-        setAchievementPopup,
-    } = useHabits();
-
-
+    const { habits, resetHabit, setAchievementPopup } = useHabits();
     const [calendarDate, setCalendarDate] = useState(new Date());
-
-
-    const habit = habits.find(
-        (h) => h.id.toString() === id
-    );
+    const habit = habits.find((h) => h.id.toString() === id);
 
     const completedDays = useMemo(() => {
         return new Set(
@@ -75,65 +50,36 @@ export default function HabitDetails() {
         );
     }, [habit]);
 
-    const completedCount = completedDays.size;
+    const totalCompleted = completedDays.size;
+    const currentStreak = habit?.streak || 0;
 
     const accuracy = useMemo(() => {
         if (!completedDays.size) {
             return 0;
         }
 
-
-        const dates = Array.from(
-            completedDays
-        ).sort();
-
-
-        const start = new Date(
-            dates[0]
-        );
-
-        const end = new Date(
-            dates[dates.length - 1]
-        );
-
+        const dates = Array.from(completedDays).sort();
+        const start = new Date(dates[0]);
+        const end = new Date(dates[dates.length - 1]);
 
         let totalDays = 0;
 
-
         while (start <= end) {
-
             totalDays++;
-
             start.setDate(
                 start.getDate() + 1
             );
         }
 
-
         return Math.round(
             (completedDays.size / totalDays) * 100
         );
-
     }, [completedDays]);
 
     const milestones = useMemo(() => {
-
-        const count =
-            Math.max(
-                completedCount,
-                1
-            );
-
-
-        const block =
-            Math.floor(
-                (count - 1) / 45
-            );
-
-
-        const base =
-            block * 45;
-
+        const count = Math.max(currentStreak, 1);
+        const block = Math.floor((count - 1) / 45);
+        const base = block * 45;
 
         return [
             base + 1,
@@ -142,55 +88,29 @@ export default function HabitDetails() {
             base + 30,
             base + 45,
         ];
-
-    }, [completedCount]);
+    }, [currentStreak]);
 
     useEffect(() => {
-
         if (
-            completedCount > 0 &&
-            completedCount % 45 === 0
+            currentStreak > 0 &&
+            currentStreak % 45 === 0
         ) {
-
             setAchievementPopup([
                 "🏅",
-                `${completedCount}-Day Streak!`,
-                `You've reached ${completedCount} completed days!`,
-                completedCount,
+                `${currentStreak}-Day Streak!`,
+                `You've reached ${currentStreak} completed days!`,
+                currentStreak,
             ]);
-
         }
-
-    }, [completedCount]);
+    }, [currentStreak]);
 
     const calendar = useMemo(() => {
+        const year = calendarDate.getFullYear();
+        const month = calendarDate.getMonth();
+        const first = new Date(year, month, 1);
+        const last = new Date(year, month + 1, 0);
 
-        const year =
-            calendarDate.getFullYear();
-
-        const month =
-            calendarDate.getMonth();
-
-
-        const first =
-            new Date(
-                year,
-                month,
-                1
-            );
-
-
-        const last =
-            new Date(
-                year,
-                month + 1,
-                0
-            );
-
-
-        let offset =
-            first.getDay();
-
+        let offset = first.getDay();
 
         if (offset === 0) {
             offset = 6;
@@ -198,9 +118,7 @@ export default function HabitDetails() {
             offset--;
         }
 
-
         const days = [];
-
 
         for (
             let i = 0;
@@ -210,7 +128,6 @@ export default function HabitDetails() {
             days.push(null);
         }
 
-
         for (
             let i = 1;
             i <= last.getDate();
@@ -219,55 +136,27 @@ export default function HabitDetails() {
             days.push(i);
         }
 
-
         return {
             year,
             month,
             days,
         };
-
-
     }, [calendarDate]);
 
-
-
-    const currentMonthStart =
-        new Date(
-            new Date().getFullYear(),
-            new Date().getMonth(),
-            1
-        );
-
-
-    const canGoNext =
-        calendarDate < currentMonthStart;
-
-
+    const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const canGoNext = calendarDate < currentMonthStart;
 
     const changeMonth = (amount) => {
-
-        const next =
-            new Date(
-                calendarDate.getFullYear(),
-                calendarDate.getMonth() + amount,
-                1
-            );
-
-
+        const next = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + amount, 1);
         if (
             next > currentMonthStart
         ) {
             return;
         }
-
-
         setCalendarDate(next);
     };
 
-
-
     const reset = () => {
-
         Alert.alert(
             "Reset Habit",
             "This action cannot be undone. All completed days and progress will be removed.",
@@ -287,19 +176,9 @@ export default function HabitDetails() {
 
     };
 
-
-
-    const accuracyColor =
-        accuracy >= 90
-            ? colors.green
-            : accuracy >= 50
-                ? colors.orange
-                : colors.danger;
-
-
+    const accuracyColor = accuracy >= 90 ? colors.green : accuracy >= 50 ? colors.orange : colors.danger;
 
     if (!habit) {
-
         return (
             <Screen>
                 <View
@@ -316,13 +195,9 @@ export default function HabitDetails() {
 
     }
 
-
-
     return (
         <Screen>
-
             <View style={s.header}>
-
                 <Pressable
                     onPress={() => router.back()}
                     style={s.backButton}
@@ -333,7 +208,6 @@ export default function HabitDetails() {
                         color={colors.text}
                     />
                 </Pressable>
-
 
                 <Pressable
                     style={s.editButton}
@@ -347,27 +221,23 @@ export default function HabitDetails() {
                         Edit
                     </Text>
                 </Pressable>
-
             </View>
-
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={s.content}
             >
-
-
                 <View style={s.hero}>
-
-                    <Text style={s.emoji}>
-                        {habit.emoji || "⭐"}
-                    </Text>
-
+                    {/* VECTOR ICON INSTEAD OF EMOJI */}
+                    <MaterialCommunityIcons
+                        name={habit.emoji || "star-outline"}
+                        size={60}
+                        color={colors.text}
+                    />
 
                     <Text style={s.name}>
                         {habit.name}
                     </Text>
-
 
                     <LinearGradient
                         colors={[
@@ -378,57 +248,41 @@ export default function HabitDetails() {
                         ]}
                         style={s.streakBox}
                     >
-
                         <Ionicons
                             name="flame"
                             size={18}
                             color={colors.orange}
                         />
-
                         <Text style={s.streakText}>
                             {" "}
-                            {completedCount} days
+                            {currentStreak} day{currentStreak !== 1 ? "s" : ""}
                         </Text>
-
                     </LinearGradient>
-
                 </View>
+
                 <View style={s.timelineRow}>
-
                     {milestones.map((day, index) => {
-
-                        const previous =
-                            index === 0
-                                ? 0
-                                : milestones[index - 1];
-
+                        const previous = index === 0 ? 0 : milestones[index - 1];
 
                         const progress =
                             Math.max(
                                 0,
                                 Math.min(
                                     1,
-                                    (completedCount - previous) /
+                                    (currentStreak - previous) /
                                     (day - previous)
                                 )
                             );
 
-
-                        const reached =
-                            completedCount >= day;
-
+                        const reached = currentStreak >= day;
 
                         return (
-
                             <View
                                 key={day}
                                 style={s.stepContainer}
                             >
-
                                 {index > 0 && (
-
                                     <View style={s.lineSegment}>
-
                                         <View
                                             style={[
                                                 s.lineSegmentFill,
@@ -438,14 +292,10 @@ export default function HabitDetails() {
                                                 },
                                             ]}
                                         />
-
                                     </View>
-
                                 )}
 
-
                                 <View style={s.dotWrapper}>
-
                                     <View
                                         style={[
                                             s.circle,
@@ -456,47 +306,30 @@ export default function HabitDetails() {
 
                                 </View>
 
-
                                 <Text style={s.dayLabel}>
                                     Day {day}
                                 </Text>
-
-
                             </View>
-
                         );
-
                     })}
-
                 </View>
 
-
-
                 <View style={s.accuracy}>
-
                     <View style={s.accuracyLeft}>
-
                         <View style={s.iconContainer}>
-
                             <Ionicons
                                 name="stats-chart"
                                 size={24}
                                 color={colors.text}
                             />
-
                         </View>
-
 
                         <Text style={s.accuracyTitle}>
                             Accuracy
                         </Text>
-
                     </View>
 
-
-
                     {accuracy === 100 ? (
-
                         <LinearGradient
                             colors={[
                                 "#0E2E1A",
@@ -506,15 +339,11 @@ export default function HabitDetails() {
                             ]}
                             style={s.accuracyValue}
                         >
-
                             <Text style={s.accuracyText}>
                                 {accuracy}%
                             </Text>
-
                         </LinearGradient>
-
                     ) : (
-
                         <View
                             style={[
                                 s.accuracyValue,
@@ -524,48 +353,29 @@ export default function HabitDetails() {
                                 },
                             ]}
                         >
-
                             <Text style={s.accuracyText}>
                                 {accuracy}%
                             </Text>
-
                         </View>
-
                     )}
-
                 </View>
 
-
-
-
                 <View style={s.calendar}>
-
-
                     <View style={s.monthHeader}>
-
-
                         <Text style={s.month}>
                             {months[calendar.month]} {calendar.year}
                         </Text>
 
-
-
                         <View style={s.arrows}>
-
-
                             <Pressable
                                 onPress={() =>
                                     changeMonth(-1)
                                 }
                             >
-
                                 <Text style={s.arrow}>
                                     ‹
                                 </Text>
-
                             </Pressable>
-
-
 
                             <Pressable
                                 disabled={!canGoNext}
@@ -573,7 +383,6 @@ export default function HabitDetails() {
                                     changeMonth(1)
                                 }
                             >
-
                                 <Text
                                     style={[
                                         s.arrow,
@@ -583,81 +392,42 @@ export default function HabitDetails() {
                                 >
                                     ›
                                 </Text>
-
                             </Pressable>
-
-
                         </View>
-
-
                     </View>
 
-
-
-
                     <View style={s.week}>
-
                         {weekdays.map((day) => (
-
                             <Text
                                 key={day}
                                 style={s.weekDay}
                             >
                                 {day}
                             </Text>
-
                         ))}
-
                     </View>
 
-
-
-
                     <View style={s.grid}>
-
                         {calendar.days.map(
                             (day, index) => {
-
-
                                 if (!day) {
-
                                     return (
                                         <View
                                             key={index}
                                             style={s.cell}
                                         />
                                     );
-
                                 }
 
-
-
-                                const date =
-                                    `${calendar.year}-${String(
-                                        calendar.month + 1
-                                    ).padStart(2, "0")}-${String(
-                                        day
-                                    ).padStart(2, "0")}`;
-
-
-
-                                const completed =
-                                    completedDays.has(date);
-
-
-
-                                const isCurrent =
-                                    date === today();
-
-
+                                const date = `${calendar.year}-${String(calendar.month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                                const completed = completedDays.has(date);
+                                const isCurrent = date === today();
 
                                 return (
-
                                     <View
                                         key={index}
                                         style={s.cell}
                                     >
-
                                         <View
                                             style={[
                                                 s.date,
@@ -668,7 +438,6 @@ export default function HabitDetails() {
                                                 s.currentDate,
                                             ]}
                                         >
-
                                             <Text
                                                 style={[
                                                     s.dateText,
@@ -681,50 +450,30 @@ export default function HabitDetails() {
                                             >
                                                 {day}
                                             </Text>
-
                                         </View>
-
                                     </View>
-
                                 );
-
                             }
                         )}
-
                     </View>
-
-
                 </View>
 
-
-
-
                 <View style={s.resetWrapper}>
-
                     <Pressable
                         style={s.resetButton}
                         onPress={reset}
                     >
-
                         <Ionicons
                             name="refresh-outline"
                             size={20}
                             color={colors.text}
                         />
-
                         <Text style={s.resetText}>
                             Reset Habit
                         </Text>
-
                     </Pressable>
-
                 </View>
-
-
-
             </ScrollView>
-
-
         </Screen>
     );
 }
@@ -772,10 +521,6 @@ const s = StyleSheet.create({
     hero: {
         alignItems: "center",
         marginTop: 30,
-    },
-
-    emoji: {
-        fontSize: 50,
     },
 
     name: {

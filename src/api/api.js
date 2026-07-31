@@ -18,7 +18,6 @@ api.interceptors.request.use(async (config) => {
     const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
 
     if (token) {
-      // send Bearer token for authenticated requests
       config.headers.Authorization = 'Bearer ' + token;
     }
 

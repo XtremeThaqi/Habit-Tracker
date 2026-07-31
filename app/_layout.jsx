@@ -1,28 +1,9 @@
-import {
-    Stack,
-    router,
-} from "expo-router";
-
-import {
-    useEffect,
-} from "react";
-
-import {
-    GestureHandlerRootView,
-} from "react-native-gesture-handler";
-
-import {
-    AuthProvider,
-    useAuth,
-} from "../src/context/AuthContext";
-
-import {
-    HabitProvider,
-    useHabits,
-} from "../src/context/HabitContext";
-
+import { Stack, router } from "expo-router";
+import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { AuthProvider, useAuth } from "../src/context/AuthContext";
+import { HabitProvider, useHabits } from "../src/context/HabitContext";
 import AchievementPopup from "../src/components/AchievementPopup";
-
 import * as Notifications from "expo-notifications";
 
 Notifications.setNotificationHandler({
@@ -34,19 +15,11 @@ Notifications.setNotificationHandler({
 });
 
 function AppContent() {
-    const {
-        user,
-        loading,
-    } = useAuth();
-
-    const {
-        achievementPopup,
-        setAchievementPopup,
-    } = useHabits();
+    const { user, loading } = useAuth();
+    const { achievementPopup, setAchievementPopup } = useHabits();
 
     useEffect(() => {
         if (loading) return;
-
         if (!user) {
             router.replace("/login");
         }
@@ -62,18 +35,14 @@ function AppContent() {
     return (
         <>
             <Stack
-                screenOptions={{
-                    headerShown: false,
-                }}
+                screenOptions={{ headerShown: false }}
             />
 
             {
                 achievementPopup && (
                     <AchievementPopup
                         achievement={achievementPopup}
-                        onClose={() =>
-                            setAchievementPopup(null)
-                        }
+                        onClose={() => setAchievementPopup(null)}
                     />
                 )
             }
