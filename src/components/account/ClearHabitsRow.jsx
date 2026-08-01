@@ -1,25 +1,9 @@
-import {
-    View,
-    Text,
-    Pressable,
-    StyleSheet,
-    Alert,
-} from "react-native";
+import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../theme";
 
-import {
-    Ionicons,
-} from "@expo/vector-icons";
-
-import {
-    colors,
-} from "../../theme";
-
-export default function ClearHabitsRow({
-    onPress,
-}) {
-
+export default function ClearHabitsRow({ onPress }) {
     const confirmClear = () => {
-
         Alert.alert(
             "Clear All Habits",
             "Are you sure you want to delete all your habits? This action cannot be undone.",
@@ -36,7 +20,6 @@ export default function ClearHabitsRow({
                 },
             ]
         );
-
     };
 
     return (
@@ -44,15 +27,12 @@ export default function ClearHabitsRow({
             onPress={confirmClear}
             style={s.row}
         >
-
             <Ionicons
                 name="trash-outline"
                 size={24}
-                color={colors.accent}
+                color={colors.danger}
             />
-
             <View style={s.text}>
-
                 <Text style={s.title}>
                     Clear All Habits
                 </Text>
@@ -60,15 +40,12 @@ export default function ClearHabitsRow({
                 <Text style={s.sub}>
                     Remove all saved habits
                 </Text>
-
             </View>
-
         </Pressable>
     );
 }
 
 const s = StyleSheet.create({
-
     row: {
         flexDirection: "row",
         alignItems: "center",
@@ -91,5 +68,5 @@ const s = StyleSheet.create({
         marginTop: 4,
         fontSize: 13,
     },
-
 });
+// hi.

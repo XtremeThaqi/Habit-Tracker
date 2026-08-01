@@ -42,11 +42,10 @@ export default function HabitCard({ habit }) {
             onPress={() => router.push(`/details/${habit.id}`)}
         >
             <View style={s.rowTop}>
-                {/* VECTOR ICON INSTEAD OF EMOJI */}
                 <MaterialCommunityIcons
                     name={habit.emoji || "star-outline"}
                     size={30}
-                    color="#FFFFFF"
+                    color={colors.muted}
                     style={s.icon}
                 />
                 <Text style={s.name}>{habit.name}</Text>
@@ -87,11 +86,11 @@ export default function HabitCard({ habit }) {
 const s = StyleSheet.create({
     card: {
         backgroundColor: colors.card,
-        borderRadius: 18,
+        borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
         padding: 16,
-        marginVertical: 8,
+        marginVertical: 8
     },
 
     rowTop: {

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
 import { today } from "../utils/date";
+import * as Notifications from "expo-notifications";
 
 const HabitContext = createContext();
 
@@ -12,56 +13,47 @@ export const HabitProvider = ({ children }) => {
     const [achievementPopup, setAchievementPopup] = useState(null);
 
     const calculateLocalStats = (completions) => {
+        // 1. Calculate Total Completions
         const uniqueDates = new Set(
             [...(completions || [])]
                 .filter(c => c.completed !== false)
                 .map(c => c.date.slice(0, 10))
         );
         const total = uniqueDates.size;
+
         let streak = 0;
         let completion_percentage = 0;
 
         if (total === 0) return { total, streak, completion_percentage };
 
-        const sortedDates = Array.from(uniqueDates).sort();
-        const latestDate = sortedDates[sortedDates.length - 1];
+        // 2. Generate an array of the LAST 30 DAYS (including today)
+        const last30Days = [];
+        for (let i = 0; i < 30; i++) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            last30Days.push(d.toISOString().slice(0, 10));
+        }
 
-        let count = 1;
-        let d = new Date(latestDate);
-        while (true) {
-            d.setDate(d.getDate() - 1);
-            const dStr = d.toISOString().slice(0, 10);
-            if (uniqueDates.has(dStr)) {
-                count++;
+        // 3. Calculate Current Streak (Start from today, move backwards)
+        let currentStreak = 0;
+        for (const day of last30Days) {
+            if (uniqueDates.has(day)) {
+                currentStreak++;
             } else {
-                break;
+                break; // Stop immediately on the first missed day
             }
         }
-        streak = count;
+        streak = currentStreak;
 
-        let streakStartStr = latestDate;
-        let checkDate = new Date(latestDate);
-        checkDate.setDate(checkDate.getDate() - 1);
-        while (uniqueDates.has(checkDate.toISOString().slice(0, 10))) {
-            streakStartStr = checkDate.toISOString().slice(0, 10);
-            checkDate.setDate(checkDate.getDate() - 1);
+        // 4. Calculate Completion Percentage (Over the last 30 days)
+        let completedDaysInPeriod = 0;
+        for (const day of last30Days) {
+            if (uniqueDates.has(day)) {
+                completedDaysInPeriod++;
+            }
         }
 
-        let totalDaysInStreak = 0;
-        let missedDays = 0;
-        let dayIterator = new Date(streakStartStr);
-        const endDate = new Date(latestDate);
-
-        while (dayIterator.toISOString().slice(0, 10) <= endDate.toISOString().slice(0, 10)) {
-            const dateStr = dayIterator.toISOString().slice(0, 10);
-            totalDaysInStreak++;
-            if (!uniqueDates.has(dateStr)) missedDays++;
-            dayIterator.setDate(dayIterator.getDate() + 1);
-        }
-
-        completion_percentage = totalDaysInStreak > 0
-            ? Math.round(((totalDaysInStreak - missedDays) / totalDaysInStreak) * 100)
-            : 0;
+        completion_percentage = Math.round((completedDaysInPeriod / 30) * 100);
 
         return { total, streak, completion_percentage };
     };
@@ -126,6 +118,10 @@ export const HabitProvider = ({ children }) => {
             return;
         }
 
+        try {
+            await Notifications.cancelScheduledNotificationAsync(`habit-${id}`);
+        } catch (e) { }
+
         const date = today();
         setHabits(prev =>
             prev.map(habit => {
@@ -157,6 +153,11 @@ export const HabitProvider = ({ children }) => {
     };
 
     const deleteHabit = async (id) => {
+        // Cancel notification when habit is deleted too
+        try {
+            await Notifications.cancelScheduledNotificationAsync(`habit-${id}`);
+        } catch (e) { }
+
         setHabits((prev) => prev.filter((habit) => habit.id !== id));
         try {
             await api.delete(`/habits/${id}`);

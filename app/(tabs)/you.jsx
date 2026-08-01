@@ -10,10 +10,12 @@ import PreferenceRow from "../../src/components/preferences/PreferenceRow";
 import ReminderCard from "../../src/components/reminders/ReminderCard";
 import ClearHabitsRow from "../../src/components/account/ClearHabitsRow";
 import LogoutRow from "../../src/components/account/LogoutRow";
+import DeleteAccountRow from "../../src/components/account/DeleteAccountRow";
 
 export default function You() {
     const { clearHabits } = useHabits();
     const { user, updateAvatar, logout } = useAuth();
+    const { deleteAccount } = useAuth();
 
     const pickImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -36,7 +38,7 @@ export default function You() {
         <Screen style={s.listContainer}>
             <View style={s.topButtonWrapper}>
                 <Pressable onPress={pickImage} style={s.topButton}>
-                    <Ionicons name="create-outline" size={26} color={colors.text} />
+                    <Ionicons name="create-outline" size={24} color={colors.text} />
                 </Pressable>
             </View>
 
@@ -67,6 +69,8 @@ export default function You() {
                     <ClearHabitsRow onPress={clearHabits} />
                     <View style={s.divider} />
                     <LogoutRow onPress={logout} />
+                    <View style={s.divider} />
+                    <DeleteAccountRow onPress={deleteAccount} />
                 </View>
             </ScrollView>
         </Screen>
@@ -83,7 +87,7 @@ const s = StyleSheet.create({
         display: "flex",
         width: "100%",
         alignItems: "flex-end",
-        paddingTop: 16,
+        paddingTop: 10,
         paddingHorizontal: 20,
     },
 
@@ -100,6 +104,7 @@ const s = StyleSheet.create({
     },
 
     profileSection: {
+        marginTop: 10,
         marginBottom: 30,
     },
 
@@ -119,13 +124,13 @@ const s = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
         overflow: "hidden",
-        padding: 4,
+        paddingVertical: 4,
     },
 
     divider: {
         height: 1,
         backgroundColor: colors.border,
-        marginHorizontal: 8,
+        marginHorizontal: 16,
     },
 
     listContainer: {

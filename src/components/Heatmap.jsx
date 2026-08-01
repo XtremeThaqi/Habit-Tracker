@@ -1,195 +1,144 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
-import { useState } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../theme";
 
-export default function Heatmap({ history = {} }) {
-    const today = new Date();
-    const [date, setDate] = useState(today);
-    const year = date.getFullYear();
-    const month = date.getMonth();
+export default function UnifiedHeatmap({ habits }) {
+    const days = Array.from({ length: 30 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (29 - i));
+        return d;
+    });
 
-    const monthName = date.toLocaleString(
-        "default",
-        {
-            month: "short",
-        }
-    );
-
-    const daysInMonth = new Date(
-        year,
-        month + 1,
-        0
-    ).getDate();
-
-    const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
-
-    const changeMonth = (amount) => {
-        setDate(
-            new Date(
-                year,
-                month + amount,
-                1
-            )
-        );
+    const formatDate = (date) => {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
     };
 
-    const formatDate = (day) => {
-        const m = String(month + 1).padStart(2, "0");
-        const d = String(day).padStart(2, "0");
-        return `${year}-${m}-${d}`;
-    };
-
-    const hasActivityInMonth = (y, m) => {
-        return Object.keys(history).some(date => {
-            const d = new Date(date);
-            return (
-                d.getFullYear() === y &&
-                d.getMonth() === m &&
-                history[date]
-            );
+    const getHistoryMap = (habit) => {
+        const map = {};
+        (habit.completions || []).forEach((c) => {
+            map[c.date.slice(0, 10)] = c.completed;
         });
+        return map;
     };
 
-    const canGoBack = () => {
-        const previous = new Date(year, month - 1, 1);
-        return hasActivityInMonth(
-            previous.getFullYear(),
-            previous.getMonth()
-        );
-    };
-
-    const canGoForward = () => {
-        const next = new Date(year, month + 1, 1);
-        return (
-            next <= today
-        );
-    };
-
-    const isToday = (day) => {
-        const current = new Date();
-        return (
-            current.getDate() === day &&
-            current.getMonth() === month &&
-            current.getFullYear() === year
-        );
-    };
+    let totalCompleted = 0;
+    let totalPossible = 0;
+    habits.forEach((h) => {
+        const historyMap = getHistoryMap(h);
+        days.forEach((day) => {
+            totalPossible++;
+            if (historyMap[formatDate(day)]) totalCompleted++;
+        });
+    });
 
     return (
-        <View>
-            <View style={s.header}>
-                <Pressable
-                    disabled={!canGoBack()}
-                    onPress={() => changeMonth(-1)}
-                >
-                    <Text
-                        style={[
-                            s.arrow,
-                            !canGoBack() && s.disabled
-                        ]}
-                    >
-                        ‹
-                    </Text>
-                </Pressable>
+        <View style={s.card}>
+            <View style={s.gridContainer}>
+                {habits.map((habit) => {
+                    const historyMap = getHistoryMap(habit);
+                    const iconName = habit.emoji || habit.icon || "star-outline";
 
-                <Text style={s.month}>
-                    {monthName} {year}
-                </Text>
+                    return (
+                        <View key={habit.id} style={s.row}>
+                            <View style={s.labelContainer}>
+                                <MaterialCommunityIcons
+                                    name={iconName}
+                                    size={22}
+                                    color={colors.text}
+                                />
+                                <Text style={s.habitName} numberOfLines={1}>
+                                    {habit.name}
+                                </Text>
+                            </View>
 
-                <Pressable
-                    disabled={!canGoForward()}
-                    onPress={() => changeMonth(1)}
-                >
-                    <Text
-                        style={[
-                            s.arrow,
-                            !canGoForward() && s.disabled
-                        ]}
-                    >
-                        ›
-                    </Text>
-                </Pressable>
+                            <View style={s.dotsRow}>
+                                {days.map((day) => {
+                                    const key = formatDate(day);
+                                    const completed = !!historyMap[key];
+                                    return (
+                                        <View
+                                            key={key}
+                                            style={[
+                                                s.dot,
+                                                completed && s.completedDot,
+                                            ]}
+                                        />
+                                    );
+                                })}
+                            </View>
+                        </View>
+                    );
+                })}
             </View>
 
-            <View style={s.calendar}>
-                {
-                    Array.from({
-                        length: firstDay
-                    }).map((_, i) => (
-
-                        <View
-                            key={`empty-${i}`}
-                            style={s.empty}
-                        />
-
-                    ))
-                }
-                {
-                    Array.from({
-                        length: daysInMonth
-                    }).map((_, i) => {
-                        const day = i + 1;
-                        const key = formatDate(day);
-                        return (
-                            <View
-                                key={key}
-                                style={[
-                                    s.dot,
-                                    history[key] && s.completed,
-                                    isToday(day) && s.today,
-                                ]}
-                            />
-                        );
-                    })
-                }
-            </View>
+            <Text style={s.summary}>
+                Total: {totalCompleted} / {totalPossible} completed
+            </Text>
         </View>
     );
 }
 
 const s = StyleSheet.create({
-    header: {
+    card: {
+        backgroundColor: colors.card,
+        borderRadius: 20,
+        padding: 15,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+
+    gridContainer: {
+        flexDirection: "column",
+        gap: 20,
+    },
+
+    row: {
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: 5,
+        width: "100%",
+    },
+
+    labelContainer: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 12,
+        gap: 5,
+        width: "100%",
     },
 
-    month: {
+    habitName: {
         color: colors.text,
         fontSize: 15,
-        fontWeight: "700",
-    },
-
-    arrow: {
-        color: colors.accent,
-        fontSize: 28,
         fontWeight: "600",
-        paddingHorizontal: 10,
+        flexShrink: 1,
     },
 
-    calendar: {
+    dotsRow: {
         flexDirection: "row",
+        justifyContent: "center",
         flexWrap: "wrap",
         gap: 5,
-    },
-
-    empty: {
-        width: 22,
-        height: 22,
+        width: "320",
     },
 
     dot: {
-        width: 22,
-        height: 22,
-        borderRadius: 7,
+        width: 25,
+        height: 24,
+        borderRadius: 5,
         backgroundColor: colors.card2,
     },
 
-    completed: {
-        backgroundColor: colors.green,
+    completedDot: {
+        backgroundColor: colors.orange,
     },
 
-    disabled: {
-        opacity: 0.25,
+    summary: {
+        color: colors.muted,
+        fontSize: 13,
+        marginTop: 14,
+        textAlign: "center",
     },
 });

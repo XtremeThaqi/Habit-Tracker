@@ -18,7 +18,6 @@ class AuthController extends Controller
     public function register(
         RegisterRequest $request
     ): JsonResponse {
-
         $user = User::query()
             ->create(
                 $request->validated()
@@ -125,5 +124,19 @@ class AuthController extends Controller
         return new UserResource(
             $user->refresh()
         );
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->avatar) {
+            Storage::disk("public")->delete($user->avatar);
+        }
+        $user->delete();
+
+        return response()->json([
+            "message" => "Account deleted successfully."
+        ]);
     }
 }

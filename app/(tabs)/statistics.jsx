@@ -8,6 +8,7 @@ import Heatmap from "../../src/components/Heatmap";
 import { colors } from "../../src/theme";
 import { useHabits } from "../../src/context/HabitContext";
 import { today } from "../../src/utils/date";
+import UnifiedHeatmap from "../../src/components/Heatmap";
 
 export default function Statistics() {
     const { habits } = useHabits();
@@ -17,7 +18,7 @@ export default function Statistics() {
     const streak = Math.max(0, ...habits.map(h => h.streak || 0));
     const longest = Math.max(0, ...habits.map(h => h.longest || h.streak || 0));
 
-    const dayMap = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const dayMap = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",];
 
     const chartData = useMemo(() => {
         const data = [];
@@ -189,17 +190,10 @@ export default function Statistics() {
                 </View>
 
                 <View style={s.section}>
-                    <Text style={s.sectionTitle}>Last 30 days</Text>
+                        <Text style={s.sectionTitle}>Last 30 days</Text>
                     <View style={s.chart}>
                         {hasData ? (
-                            habits.map(h => (
-                                <View key={h.id} style={s.row}>
-                                    <Text style={s.label}>
-                                        <MaterialCommunityIcons name={h.emoji || "star-outline"} size={24} color={colors.text} /> {h.name}
-                                    </Text>
-                                    <Heatmap history={getHistory(h)} />
-                                </View>
-                            ))
+                            <UnifiedHeatmap habits={habits} />
                         ) : (
                             <Text style={s.none}>Your activity will appear here.</Text>
                         )}
@@ -218,47 +212,61 @@ function Stat({ n, t }) {
         </View>
     );
 }
+
 const s = StyleSheet.create({
     listContainer: {
         flex: 1,
         paddingBottom: 52,
     },
+
+    scroll: {
+        paddingBottom: 120,
+    },
+
     head: {
         padding: 20,
         paddingVertical: 12,
     },
+
     title: {
         color: colors.text,
-        fontSize: 32,
+        fontSize: 36,
         fontWeight: "800",
+        letterSpacing: -1,
     },
+
     grid: {
         paddingHorizontal: 20,
         flexDirection: "row",
         flexWrap: "wrap",
         gap: 10,
     },
+
     stat: {
         width: "48%",
         backgroundColor: colors.card,
-        borderRadius: 18,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     number: {
         color: colors.text,
         fontSize: 26,
         fontWeight: "800",
     },
+
     statText: {
         color: colors.muted,
         fontSize: 12,
     },
+
     chartSection: {
         paddingHorizontal: 20,
         marginTop: 20,
     },
+
     chartCard: {
         backgroundColor: colors.card,
         borderRadius: 20,
@@ -266,35 +274,37 @@ const s = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border,
     },
+
     chartWrapper: {
         alignItems: 'center',
         width: '100%',
     },
+
     section: {
         padding: 20,
     },
+
     sectionTitle: {
         color: colors.text,
         fontSize: 19,
         fontWeight: "700",
-        marginBottom: 12,
+        marginBottom: 10,
     },
-    chart: {
+
+    row: {
         backgroundColor: colors.card,
-        borderRadius: 20,
         padding: 16,
         borderWidth: 1,
         borderColor: colors.border,
     },
-    row: {
-        marginBottom: 22,
-    },
+
     label: {
         color: colors.text,
         fontWeight: "600",
         marginBottom: 5,
         fontSize: 16,
     },
+
     heatmapSummary: {
         color: colors.muted,
         fontSize: 12,
@@ -302,6 +312,7 @@ const s = StyleSheet.create({
         marginTop: 6,
         marginBottom: 4,
     },
+
     none: {
         color: colors.muted,
         fontSize: 16,
@@ -309,4 +320,4 @@ const s = StyleSheet.create({
         textAlign: "center",
         padding: 30,
     },
-});
+});  

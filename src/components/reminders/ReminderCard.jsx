@@ -82,7 +82,7 @@ export default function ReminderCard() {
                     onValueChange={toggleReminder}
                     trackColor={{
                         false: "#333",
-                        true: colors.accent,
+                        true: colors.greenGlow,
                     }}
                     thumbColor="#fff"
                 />

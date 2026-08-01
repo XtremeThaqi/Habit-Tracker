@@ -13,22 +13,36 @@ export default function Achievements() {
     const max = Math.max(0, ...habits.map((h) => h.streak));
     const total = habits.reduce((a, h) => a + (h.total || 0), 0);
 
-    const unlockedCount = useMemo(() => {
-        return awards.filter((item) => {
-            const value = item.type === "total" ? total : max;
-            return value >= item.goal;
-        }).length;
-    }, [habits, total, max]);
-
-    const sortedAwards = useMemo(() => {
-        return [...awards].sort((a, b) => {
+    const { unlockedCount, sortedAwards, nextUp } = useMemo(() => {
+        const sorted = [...awards].sort((a, b) => {
             const aValue = a.type === "total" ? total : max;
             const bValue = b.type === "total" ? total : max;
             const aUnlocked = aValue >= a.goal;
             const bUnlocked = bValue >= b.goal;
             return aUnlocked - bUnlocked;
         });
-    }, [awards, total, max]);
+
+        const unlocked = sorted.filter((item) => {
+            const value = item.type === "total" ? total : max;
+            return value >= item.goal;
+        }).length;
+
+        // Find the closest locked achievement (highest progress that isn't unlocked)
+        const next = sorted
+            .filter((item) => {
+                const value = item.type === "total" ? total : max;
+                return value < item.goal;
+            })
+            .sort((a, b) => {
+                const aValue = a.type === "total" ? total : max;
+                const bValue = b.type === "total" ? total : max;
+                const aProgress = aValue / a.goal;
+                const bProgress = bValue / b.goal;
+                return bProgress - aProgress; // Highest progress first
+            })[0];
+
+        return { unlockedCount: unlocked, sortedAwards: sorted, nextUp: next };
+    }, [habits, total, max]);
 
     return (
         <Screen style={s.listContainer}>
@@ -37,9 +51,14 @@ export default function Achievements() {
                     Achievements
                 </Text>
 
-                <Text style={s.copy}>
-                    {unlockedCount} of {awards.length} unlocked
-                </Text>
+                {/* Only showing the Next Up badge now */}
+                {nextUp && (
+                    <View style={s.subHeader}>
+                        <Text style={s.nextUp}>
+                            Next: {nextUp.title} ({Math.min(nextUp.type === "total" ? total : max, nextUp.goal)}/{nextUp.goal})
+                        </Text>
+                    </View>
+                )}
             </View>
 
             <FlatList
@@ -121,14 +140,26 @@ const s = StyleSheet.create({
 
     title: {
         color: colors.text,
-        fontSize: 32,
+        fontSize: 36,
         fontWeight: "800",
         letterSpacing: -1,
+        marginBottom: 8, // Added a small margin so the title isn't touching the badge
     },
 
-    copy: {
-        color: colors.muted,
-        marginTop: 5,
+    subHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+    },
+
+    nextUp: {
+        color: colors.gold,
+        fontWeight: "600",
+        fontSize: 13,
+        backgroundColor: colors.card2, // Replaced custom rgba with theme color
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+        overflow: "hidden",
     },
 
     list: {
@@ -147,11 +178,11 @@ const s = StyleSheet.create({
     },
 
     unlocked: {
-        backgroundColor: "#282317",
+        backgroundColor: colors.card2,
         shadowColor: colors.gold,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.15,
-        shadowRadius: 10,
+        shadowRadius: 8,
         elevation: 6,
     },
 
@@ -184,7 +215,6 @@ const s = StyleSheet.create({
         backgroundColor: colors.card2,
         borderRadius: 4,
         marginTop: 12,
-        overflow: "hidden",
     },
 
     fill: {

@@ -96,9 +96,9 @@ export default function TabsLayout() {
                                     key={user.avatar}
                                     source={{ uri: user.avatar }}
                                     style={{
-                                        width: size + 4,
-                                        height: size + 4,
-                                        borderRadius: (size + 4) / 2,
+                                        width: size + 5,
+                                        height: size + 5,
+                                        borderRadius: (size + 5) / 2,
                                     }}
                                 />
                             );

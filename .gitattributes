@@ -1,19 +1,14 @@
-# Normalize line endings
 * text=auto
 
-# JavaScript / TypeScript files
 *.js text
 *.jsx text
 *.ts text
 *.tsx text
 
-# JSON configs
 *.json text
 
-# Markdown docs
 *.md text
 
-# Keep images/binary files untouched
 *.png binary
 *.jpg binary
 *.jpeg binary
@@ -21,6 +16,5 @@
 *.gif binary
 *.ico binary
 
-# Don't modify fonts
 *.ttf binary
 *.otf binary

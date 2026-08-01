@@ -1,64 +1,35 @@
-import {
-    View,
-    Text,
-    Pressable,
-    Switch,
-    StyleSheet,
-    Alert,
-} from "react-native";
-
+import { View, Text, Pressable, Switch, StyleSheet, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../theme";
 
-
-export default function PreferenceRow({
-    icon,
-    title,
-    subtitle,
-    value,
-    onPress,
-    toggle = false,
-    onToggle,
-}) {
-
+export default function PreferenceRow({ icon, title, subtitle, value, onPress, toggle = false, onToggle }) {
     return (
-
         <Pressable
-            style={styles.row}
+            style={s.row}
             onPress={!toggle ? onPress : undefined}
         >
-
-            <View style={styles.iconBox}>
-
+            <View style={s.iconBox}>
                 <Ionicons
                     name={icon}
-                    size={22}
-                    color={colors.accent}
+                    size={24}
+                    color={colors.muted}
                 />
-
             </View>
 
-
-            <View style={styles.info}>
-
-                <Text style={styles.title}>
+            <View style={s.info}>
+                <Text style={s.title}>
                     {title}
                 </Text>
-
-
                 {
                     subtitle &&
-                    <Text style={styles.subtitle}>
+                    <Text style={s.subtitle}>
                         {subtitle}
                     </Text>
                 }
-
             </View>
-
 
             {
                 toggle ?
-
                     <Switch
                         value={value}
                         onValueChange={(v) => {
@@ -69,33 +40,23 @@ export default function PreferenceRow({
                             }
                         }}
                         trackColor={{
-                            false: "#333",
-                            true: colors.accent,
+                            false: colors.card2 || "#333",
+                            true: colors.greenGlow,
                         }}
                         thumbColor="#fff"
                     />
-
                     :
-
                     <Ionicons
                         name="chevron-forward"
                         size={20}
-                        color="#777"
+                        color={colors.muted}
                     />
-
             }
-
-
         </Pressable>
-
     );
-
 }
 
-
-
-const styles = StyleSheet.create({
-
+const s = StyleSheet.create({
     row: {
         backgroundColor: colors.card,
         borderRadius: 18,
@@ -105,22 +66,19 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
 
-
     iconBox: {
         width: 38,
         height: 38,
         borderRadius: 12,
-        backgroundColor: "#222",
+        backgroundColor: colors.card2 || "#222",
         alignItems: "center",
         justifyContent: "center",
         marginRight: 12,
     },
 
-
     info: {
         flex: 1,
     },
-
 
     title: {
         color: colors.text,
@@ -128,11 +86,10 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
 
-
     subtitle: {
         color: colors.muted,
         fontSize: 12,
         marginTop: 3,
     },
-
 });
+// hi.

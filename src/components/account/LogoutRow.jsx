@@ -1,17 +1,8 @@
-import {
-    View,
-    Text,
-    Pressable,
-    StyleSheet,
-} from "react-native";
-
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
 import { colors } from "../../theme";
 
-export default function LogoutRow({
-    onPress,
-}) {
+export default function LogoutRow({ onPress }) {
     return (
         <Pressable
             onPress={onPress}
@@ -20,7 +11,7 @@ export default function LogoutRow({
             <Ionicons
                 name="log-out-outline"
                 size={24}
-                color={colors.accent}
+                color={colors.danger}
             />
 
             <View style={s.text}>
@@ -60,3 +51,4 @@ const s = StyleSheet.create({
         fontSize: 13,
     },
 });
+// hi.
