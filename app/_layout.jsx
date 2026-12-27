@@ -39,7 +39,7 @@ function AppContent() {
     return (
         <>
             <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Protected guard={!!token}>
+                <Stack.Protected guard={!!token} redirectTo="login">
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="create" />
                     <Stack.Screen name="details/[id]" />
@@ -47,7 +47,7 @@ function AppContent() {
                     <Stack.Screen name="welcome" />
                 </Stack.Protected>
 
-                <Stack.Protected guard={!token}>
+                <Stack.Protected guard={!token} redirectTo="(tabs)">
                     <Stack.Screen name="login" />
                     <Stack.Screen name="register" />
                 </Stack.Protected>
