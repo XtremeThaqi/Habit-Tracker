@@ -17,7 +17,7 @@ Notifications.setNotificationHandler({
 });
 
 function AppContent() {
-    const { user, loading } = useAuth();
+    const { token, loading } = useAuth();
     const { achievementPopup, setAchievementPopup } = useHabits();
     const isMounted = useRef(true);
 
@@ -38,7 +38,20 @@ function AppContent() {
 
     return (
         <>
-            <Stack screenOptions={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Protected guard={!!token}>
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="create" />
+                    <Stack.Screen name="details/[id]" />
+                    <Stack.Screen name="edit/[id]" />
+                    <Stack.Screen name="welcome" />
+                </Stack.Protected>
+
+                <Stack.Protected guard={!token}>
+                    <Stack.Screen name="login" />
+                    <Stack.Screen name="register" />
+                </Stack.Protected>
+            </Stack>
 
             {achievementPopup && (
                 <AchievementPopup

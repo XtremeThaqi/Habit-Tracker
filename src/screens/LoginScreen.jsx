@@ -47,9 +47,6 @@ export default function LoginScreen() {
                 email.trim(),
                 password
             );
-
-            router.replace("/(tabs)");
-
         } catch (error) {
 
             Alert.alert(

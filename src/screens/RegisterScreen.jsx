@@ -48,9 +48,6 @@ export default function RegisterScreen() {
                 password,
                 confirmPassword
             );
-
-            router.replace("/(tabs)");
-
         } catch (error) {
 
             Alert.alert(
