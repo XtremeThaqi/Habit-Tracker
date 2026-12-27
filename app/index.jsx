@@ -1,21 +1,20 @@
 import { Redirect } from "expo-router";
 import { useAuth } from "../src/context/AuthContext";
-import { useHabits } from "../src/context/HabitContext";
 import { View, ActivityIndicator } from "react-native";
+import { colors } from "../src/theme";
 
 export default function Index() {
-    const { user, loading } = useAuth();
-    const { loading: habitsLoading } = useHabits();
+    const { token, loading } = useAuth();
 
-    if (loading || habitsLoading) {
+    if (loading) {
         return (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg }}>
                 <ActivityIndicator />
             </View>
         );
     }
 
-    if (!user) {
+    if (!token) {
         return <Redirect href="/login" />;
     }
 

@@ -1,89 +1,66 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { Alert } from "react-native";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
-import { today } from "../utils/date";
+import { today, getCurrentStreak, getLast30Days, isCompletedOnDate } from "../utils/dates";
 import * as Notifications from "expo-notifications";
 
 const HabitContext = createContext();
 
 export const HabitProvider = ({ children }) => {
-    const { user, loading: authLoading } = useAuth();
+    const { user, token, loading: authLoading, checkAuth } = useAuth();
     const [habits, setHabits] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [achievementPopup, setAchievementPopup] = useState(null);
 
     const calculateLocalStats = (completions) => {
-        // 1. Calculate Total Completions
-        const uniqueDates = new Set(
-            [...(completions || [])]
-                .filter(c => c.completed !== false)
-                .map(c => c.date.slice(0, 10))
+        const dates = new Set(
+            (completions || []).filter(c => c.completed).map(c => c.date.slice(0, 10))
         );
-        const total = uniqueDates.size;
+        const last30Days = getLast30Days();
+        const doneInPeriod = last30Days.filter(day => dates.has(day)).length;
 
-        let streak = 0;
-        let completion_percentage = 0;
-
-        if (total === 0) return { total, streak, completion_percentage };
-
-        // 2. Generate an array of the LAST 30 DAYS (including today)
-        const last30Days = [];
-        for (let i = 0; i < 30; i++) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            last30Days.push(d.toISOString().slice(0, 10));
-        }
-
-        // 3. Calculate Current Streak (Start from today, move backwards)
-        let currentStreak = 0;
-        for (const day of last30Days) {
-            if (uniqueDates.has(day)) {
-                currentStreak++;
-            } else {
-                break; // Stop immediately on the first missed day
-            }
-        }
-        streak = currentStreak;
-
-        // 4. Calculate Completion Percentage (Over the last 30 days)
-        let completedDaysInPeriod = 0;
-        for (const day of last30Days) {
-            if (uniqueDates.has(day)) {
-                completedDaysInPeriod++;
-            }
-        }
-
-        completion_percentage = Math.round((completedDaysInPeriod / 30) * 100);
-
-        return { total, streak, completion_percentage };
+        return {
+            total: dates.size,
+            streak: getCurrentStreak({ completions }),
+            completion_percentage: Math.round((doneInPeriod / last30Days.length) * 100),
+        };
     };
+
+    const withStats = (habit) => ({ ...habit, ...calculateLocalStats(habit.completions) });
 
     const fetchHabits = async () => {
         try {
             const response = await api.get("/habits");
-            const rawHabits = response.data.data || [];
-            const correctedHabits = rawHabits.map(habit => {
-                const { total, streak, completion_percentage } = calculateLocalStats(habit.completions);
-                return { ...habit, total, streak, completion_percentage };
-            });
-            setHabits(correctedHabits);
+            setHabits((response.data.data || []).map(withStats));
+            setLoadError(false);
         } catch (error) {
             console.log("Fetch habits error:", error.response?.data || error.message);
+            setLoadError(true);
         } finally {
             setLoading(false);
         }
     };
 
+    const retryLoading = () => {
+        setLoading(true);
+        // the profile is missing too if the app was opened offline
+        if (!user) checkAuth();
+        fetchHabits();
+    };
+
     useEffect(() => {
         if (authLoading) return;
-        if (!user) {
+        if (!token) {
             setHabits([]);
+            setLoadError(false);
             setLoading(false);
             return;
         }
         setLoading(true);
         fetchHabits();
-    }, [authLoading, user]);
+    }, [authLoading, token]);
 
     const addHabit = async (name, emoji = null) => {
         try {
@@ -104,12 +81,24 @@ export const HabitProvider = ({ children }) => {
         try {
             const response = await api.patch(`/habits/${id}`, updates);
             const updatedHabit = response.data.data;
-            setHabits(prev => prev.map(habit => (habit.id === id ? { ...habit, ...updatedHabit } : habit)));
+            setHabits(prev => prev.map(habit => (habit.id === id ? withStats({ ...habit, ...updatedHabit }) : habit)));
             return updatedHabit;
         } catch (error) {
             console.log("Update habit error:", error.response?.data || error.message);
             return null;
         }
+    };
+
+    const toggleDay = (id, date) => {
+        setHabits(prev =>
+            prev.map(habit => {
+                if (habit.id !== id) return habit;
+                const completions = isCompletedOnDate(habit, date)
+                    ? habit.completions.filter(c => !(c.completed && c.date.startsWith(date)))
+                    : [...(habit.completions || []), { id: Date.now(), date, completed: true }];
+                return withStats({ ...habit, completions });
+            })
+        );
     };
 
     const completeHabit = async (id) => {
@@ -123,24 +112,7 @@ export const HabitProvider = ({ children }) => {
         } catch (e) { }
 
         const date = today();
-        setHabits(prev =>
-            prev.map(habit => {
-                if (habit.id !== id) return habit;
-                const exists = habit.completions?.some(
-                    completion => completion.date.startsWith(date) && completion.completed
-                );
-                let newCompletions;
-                if (exists) {
-                    newCompletions = habit.completions.filter(
-                        completion => !(completion.date.startsWith(date) && completion.completed)
-                    );
-                } else {
-                    newCompletions = [...(habit.completions || []), { id: Date.now(), date, completed: true }];
-                }
-                const { total, streak, completion_percentage } = calculateLocalStats(newCompletions);
-                return { ...habit, completions: newCompletions, total, streak, completion_percentage };
-            })
-        );
+        toggleDay(id, date);
         try {
             const response = await api.post(`/habits/${id}/complete`, { date });
             if (response.data?.unlocked_achievements?.length) {
@@ -148,7 +120,8 @@ export const HabitProvider = ({ children }) => {
             }
         } catch (error) {
             console.log("Complete error:", error.response?.data || error.message);
-            await fetchHabits();
+            toggleDay(id, date); // put it back
+            Alert.alert("Couldn't save. Check your connection.");
         }
     };
 
@@ -196,6 +169,8 @@ export const HabitProvider = ({ children }) => {
         <HabitContext.Provider value={{
             habits,
             loading,
+            loadError,
+            retryLoading,
             fetchHabits,
             addHabit,
             updateHabit,

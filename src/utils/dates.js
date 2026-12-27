@@ -5,6 +5,8 @@ export const months = [
 
 export const weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
+const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export function calculateCompletionRate(completed, total) {
   if (!total) return 0;
   return Math.min(100, Math.round((completed / total) * 100));
@@ -68,6 +70,23 @@ export function isCompletedOnDate(habit, date) {
   return habit.completions?.some(
     (completion) => completion.completed && formatDate(completion.date) === date
   ) || false;
+}
+
+// "Sunday, 27 December"
+export function getTodayLabel() {
+  const now = new Date();
+  return `${dayNames[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+}
+
+// Monday to Sunday of this week
+export function getCurrentWeek() {
+  const labels = ["M", "T", "W", "T", "F", "S", "S"];
+  const now = new Date();
+  const mondayOffset = (now.getDay() + 6) % 7;
+  return labels.map((label, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i);
+    return { label, day: date.getDate(), date: formatDate(date) };
+  });
 }
 
 export function getLast7Days() {

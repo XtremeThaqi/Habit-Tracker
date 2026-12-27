@@ -23,14 +23,15 @@ export default function TabsLayout() {
                     borderWidth: 1,
                     borderColor: colors.border,
                     paddingTop: 4,
+                    paddingBottom: 0, // the bar floats, so it needs no space for the home bar
                     marginHorizontal: width * 0.06,
                     elevation: 10,
                 },
-                tabBarActiveTintColor: colors.text,
+                tabBarActiveTintColor: colors.orange,
                 tabBarInactiveTintColor: colors.muted,
                 tabBarLabelStyle: {
-                    fontSize: 10,
-                    fontWeight: "700",
+                    fontSize: 11,
+                    fontWeight: "600",
                 },
                 tabBarItemStyle: {
                     justifyContent: "center",

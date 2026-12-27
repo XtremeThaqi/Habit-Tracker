@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Screen from "../../src/components/Screen";
 import { colors } from "../../src/theme";
 import TodayView from "../../src/views/TodayView";
+import { getTodayLabel } from "../../src/utils/dates";
 
 export default function Home() {
   return (
@@ -11,6 +12,7 @@ export default function Home() {
       <View style={s.headerRow}>
         <View style={s.leftGroup}>
           <Text style={s.title}>Habits</Text>
+          <Text style={s.date}>{getTodayLabel()}</Text>
         </View>
 
         <View style={s.rightGroup}>
@@ -42,9 +44,15 @@ const s = StyleSheet.create({
 
   title: {
     color: colors.text,
-    fontSize: 36,
+    fontSize: 34,
     fontWeight: "800",
     letterSpacing: -1,
+  },
+
+  date: {
+    color: colors.muted,
+    fontSize: 15,
+    marginTop: 2,
   },
 
   rightGroup: {
@@ -53,9 +61,9 @@ const s = StyleSheet.create({
   },
 
   rightButton: {
-    width: 45,
-    height: 45,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -65,6 +73,5 @@ const s = StyleSheet.create({
 
   listContainer: {
     flex: 1,
-    paddingBottom: 52
   },
 });

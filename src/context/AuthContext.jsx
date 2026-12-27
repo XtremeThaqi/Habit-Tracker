@@ -30,9 +30,12 @@ export const AuthProvider = ({ children }) => {
             setUser(normalizeUser(response));
         } catch (error) {
             console.log("Auth restore error:", error.response?.data || error.message);
-            await clearAuthToken();
-            setToken(null);
-            setUser(null);
+            // only log out when the server refuses the token, not when it is offline
+            if (error.response?.status === 401) {
+                await clearAuthToken();
+                setToken(null);
+                setUser(null);
+            }
         } finally {
             setLoading(false);
         }
@@ -73,6 +76,7 @@ export const AuthProvider = ({ children }) => {
             });
             const response = await api.post("/profile/avatar", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
+                timeout: 0,
             });
             const updatedUser = response.data.data;
             setUser(updatedUser);
@@ -126,6 +130,7 @@ export const AuthProvider = ({ children }) => {
                 user,
                 token,
                 loading,
+                checkAuth,
                 register,
                 login,
                 logout,
