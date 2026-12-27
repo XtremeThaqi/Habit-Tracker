@@ -23,7 +23,7 @@ export default function TabsLayout() {
                     borderWidth: 1,
                     borderColor: colors.border,
                     paddingTop: 4,
-                    marginHorizontal: width * 0.07,
+                    marginHorizontal: width * 0.06,
                     elevation: 10,
                 },
                 tabBarActiveTintColor: colors.text,
