@@ -1,323 +1,252 @@
-import { useMemo, useState } from "react";
-import { View, Text, ScrollView, StyleSheet, TouchableWithoutFeedback } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Path, Circle, Text as SvgText, Defs, LinearGradient as SvgGradient, Stop, Line } from "react-native-svg";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import Screen from "../../src/components/Screen";
-import Heatmap from "../../src/components/Heatmap";
-import { colors } from "../../src/theme";
+import PageState from "../../src/components/PageState";
 import { useHabits } from "../../src/context/HabitContext";
-import { today } from "../../src/utils/date";
-import UnifiedHeatmap from "../../src/components/Heatmap";
+import { formatDate, getBestStreak, getCurrentWeek, getLast30Days, today } from "../../src/utils/dates";
+import { colors } from "../../src/theme";
 
-export default function Statistics() {
-    const { habits } = useHabits();
+const BAR_HEIGHT = 80;
 
-    const total = habits.reduce((sum, h) => sum + (h.total || 0), 0);
-    const doneToday = habits.filter(h => h.completions?.some(c => c.date.startsWith(today()) && c.completed)).length;
-    const streak = Math.max(0, ...habits.map(h => h.streak || 0));
-    const longest = Math.max(0, ...habits.map(h => h.longest || h.streak || 0));
-
-    const dayMap = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",];
-
-    const chartData = useMemo(() => {
-        const data = [];
-        const todayStr = today();
-        const todayDate = new Date(todayStr + 'T00:00:00');
-        const dayOfWeek = todayDate.getDay();
-
-        const startOfWeek = new Date(todayDate);
-        startOfWeek.setDate(todayDate.getDate() - dayOfWeek);
-
-        for (let i = 0; i < 7; i++) {
-            const d = new Date(startOfWeek);
-            d.setDate(startOfWeek.getDate() + i);
-            const dStr = d.toISOString().slice(0, 10);
-
-            let completed = 0;
-            habits.forEach(h => {
-                if ((h.completions || []).some(c => c.date.startsWith(dStr) && c.completed)) {
-                    completed++;
-                }
-            });
-
-            const percentage = habits.length > 0 ? Math.round((completed / habits.length) * 100) : 0;
-            data.push({ label: dayMap[i], value: percentage, date: dStr });
-        }
-        return data;
-    }, [habits]);
-
-    const CHART_WIDTH = 340;
-    const CHART_HEIGHT = 160;
-    const PADDING = { left: 44, right: 20, top: 20, bottom: 30 };
-
-    const yLabels = [0, 25, 50, 75, 100];
-    const yScale = (value) => PADDING.top + (1 - (value / 100)) * (CHART_HEIGHT - PADDING.top - PADDING.bottom);
-
-    const { path, points } = useMemo(() => {
-        const xScale = (index) => PADDING.left + (index / (chartData.length - 1)) * (CHART_WIDTH - PADDING.left - PADDING.right);
-
-        const pts = chartData.map((d, i) => ({
-            x: xScale(i),
-            y: yScale(d.value),
-        }));
-
-        const catmullRomToBezier = (points) => {
-            if (points.length < 2) return "";
-            let path = `M${points[0].x},${points[0].y}`;
-            for (let i = 0; i < points.length - 1; i++) {
-                const p0 = points[i === 0 ? 0 : i - 1];
-                const p1 = points[i];
-                const p2 = points[i + 1];
-                const p3 = points[i + 2 >= points.length ? points.length - 1 : i + 2];
-                const cp1x = p1.x + (p2.x - p0.x) / 6;
-                const cp1y = p1.y + (p2.y - p0.y) / 6;
-                const cp2x = p2.x - (p3.x - p1.x) / 6;
-                const cp2y = p2.y - (p3.y - p1.y) / 6;
-                path += ` C${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
-            }
-            return path;
-        };
-
-        const linePath = catmullRomToBezier(pts);
-        return { path: linePath, points: pts };
-    }, [chartData]);
-
-    const [activePoint, setActivePoint] = useState(null);
-    const hasData = habits.length > 0 && chartData.length > 0;
-
-    const getHistory = (habit) => {
-        return Object.fromEntries(
-            (habit.completions || []).map(c => [
-                c.date.slice(0, 10),
-                c.completed
-            ])
-        );
-    };
+function ThisWeek({ habits }) {
+    const week = getCurrentWeek(habits);
+    const done = week.reduce((sum, day) => sum + day.done, 0);
+    const total = week.reduce((sum, day) => sum + day.total, 0);
 
     return (
-        <Screen style={s.listContainer}>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-                <View style={s.head}>
-                    <Text style={s.title}>Statistics</Text>
-                </View>
+        <View style={s.card}>
+            <View style={s.row}>
+                <Text style={s.cardTitle}>This week</Text>
+                <Text style={s.muted}>{done} of {total} done</Text>
+            </View>
 
-                <View style={s.grid}>
-                    <Stat n={`${doneToday}/${habits.length}`} t="Today" />
-                    <Stat n={streak} t="Current streak" />
-                    <Stat n={longest} t="Best streak" />
-                    <Stat n={total} t="Completions" />
-                </View>
-
-                <View style={s.chartSection}>
-                    <Text style={s.sectionTitle}>Completion trend</Text>
-                    <View style={s.chartCard}>
-                        <View style={s.chartWrapper}>
-                            {hasData ? (
-                                <Svg width={CHART_WIDTH} height={CHART_HEIGHT} viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}>
-                                    <Defs>
-                                        <SvgGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                                            <Stop offset="0%" stopColor={colors.orange} stopOpacity="0.4" />
-                                            <Stop offset="100%" stopColor={colors.card} stopOpacity="0.0" />
-                                        </SvgGradient>
-                                    </Defs>
-
-                                    {yLabels.map((val, i) => {
-                                        const y = yScale(val);
-                                        return (
-                                            <View key={i}>
-                                                <Line
-                                                    x1={PADDING.left - 4}
-                                                    y1={y}
-                                                    x2={CHART_WIDTH - PADDING.right}
-                                                    y2={y}
-                                                    stroke={colors.borderSoft}
-                                                    strokeWidth="1"
-                                                    strokeDasharray="4"
-                                                    strokeOpacity={0.6}
-                                                />
-                                                <SvgText
-                                                    x={PADDING.left - 35}
-                                                    y={y + 4}
-                                                    textAnchor="start"
-                                                    fill={colors.muted}
-                                                    fontSize={10}
-                                                    fontWeight="700"
-                                                >
-                                                    {val}%
-                                                </SvgText>
-                                            </View>
-                                        );
-                                    })}
-
-                                    {path && <Path d={path + ` L${points[points.length - 1].x},${CHART_HEIGHT - PADDING.bottom + 2} L${points[0].x},${CHART_HEIGHT - PADDING.bottom + 2} Z`} fill="url(#areaGradient)" stroke="none" />}
-                                    {path && <Path d={path} fill="none" stroke={colors.orange} strokeWidth={3} />}
-
-                                    {points.map((p, i) => (
-                                        <TouchableWithoutFeedback key={i} onPress={() => setActivePoint(activePoint === i ? null : i)}>
-                                            <View style={{ position: 'absolute', left: p.x - 16, top: p.y - 16, width: 32, height: 32, justifyContent: 'center', alignItems: 'center' }}>
-                                                <Circle cx={16} cy={16} r={12} fill={colors.orange} opacity={0.15} />
-                                                <Circle cx={16} cy={16} r={6} fill="#FFFFFF" stroke={colors.orange} strokeWidth={2} />
-                                            </View>
-                                        </TouchableWithoutFeedback>
-                                    ))}
-
-                                    {chartData.map((d, i) => {
-                                        const x = PADDING.left + (i / (chartData.length - 1)) * (CHART_WIDTH - PADDING.left - PADDING.right);
-                                        return (
-                                            <SvgText key={i} x={x} y={CHART_HEIGHT - 4} textAnchor="middle" fill={colors.muted} fontSize={11} fontWeight="700">
-                                                {d.label}
-                                            </SvgText>
-                                        );
-                                    })}
-
-                                    {activePoint !== null && chartData[activePoint] && (
-                                        <>
-                                            <View style={{ position: 'absolute', left: points[activePoint].x - 30, top: points[activePoint].y - 48, width: 60, height: 30, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' }}>
-                                                <SvgText fill={colors.text} fontSize={14} fontWeight="800" textAnchor="middle" x={30} y={20}>
-                                                    {chartData[activePoint].value}%
-                                                </SvgText>
-                                            </View>
-                                            <Circle cx={points[activePoint].x} cy={points[activePoint].y} r={10} fill="#FFFFFF" stroke={colors.orange} strokeWidth={4} />
-                                        </>
-                                    )}
-                                </Svg>
-                            ) : (
-                                <Text style={s.none}>Create a habit to see stats.</Text>
-                            )}
+            <View style={s.week}>
+                {week.map((day) => {
+                    const isToday = day.date === today();
+                    const isFuture = day.date > today();
+                    return (
+                        <View key={day.date} style={s.day}>
+                            <Text style={[s.count, isToday && s.today]}>{isFuture ? "" : day.done}</Text>
+                            <View style={s.bar}>
+                                {day.done > 0 && (
+                                    <View style={[s.barFill, { height: (day.done / day.total) * BAR_HEIGHT }]} />
+                                )}
+                            </View>
+                            <Text style={[s.letter, isToday && s.today]}>{day.label}</Text>
                         </View>
-                    </View>
-                </View>
-
-                <View style={s.section}>
-                        <Text style={s.sectionTitle}>Last 30 days</Text>
-                    <View style={s.chart}>
-                        {hasData ? (
-                            <UnifiedHeatmap habits={habits} />
-                        ) : (
-                            <Text style={s.none}>Your activity will appear here.</Text>
-                        )}
-                    </View>
-                </View>
-            </ScrollView>
-        </Screen>
-    );
-}
-
-function Stat({ n, t }) {
-    return (
-        <View style={s.stat}>
-            <Text style={s.number}>{n}</Text>
-            <Text style={s.statText}>{t}</Text>
+                    );
+                })}
+            </View>
         </View>
     );
 }
 
+function HabitDays({ habit, days }) {
+    const created = formatDate(habit.created_at);
+    const doneDays = new Set(habit.completions?.filter((c) => c.completed).map((c) => c.date));
+
+    return (
+        <View style={s.habit}>
+            <View style={s.row}>
+                <Text style={s.habitName} numberOfLines={1}>{habit.name}</Text>
+                <Text style={s.muted}>{habit.completion_percentage}%</Text>
+            </View>
+            <View style={s.blocks}>
+                {days.map((day) => (
+                    <View
+                        key={day}
+                        style={[s.block, day < created && s.blockBefore, doneDays.has(day) && s.blockDone]}
+                    />
+                ))}
+            </View>
+        </View>
+    );
+}
+
+function SmallCard({ value, label }) {
+    return (
+        <View style={[s.card, s.smallCard]}>
+            <Text style={s.value}>{value}</Text>
+            <Text style={s.label}>{label}</Text>
+        </View>
+    );
+}
+
+export default function Statistics() {
+    const { habits, loading, loadError, retryLoading } = useHabits();
+    const days = getLast30Days();
+    const best = Math.max(0, ...habits.map(getBestStreak));
+    const total = habits.reduce((sum, habit) => sum + habit.total, 0);
+
+    return (
+        <Screen>
+            <Text style={s.title}>Stats</Text>
+
+            {habits.length === 0 ? (
+                <PageState
+                    loading={loading}
+                    error={loadError}
+                    onRetry={retryLoading}
+                    emptyText="Your stats will show here after you add a habit."
+                />
+            ) : (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                    <ThisWeek habits={habits} />
+
+                    <View style={s.card}>
+                        <Text style={s.cardTitle}>Last 30 days</Text>
+                        {habits.map((habit) => (
+                            <HabitDays key={habit.id} habit={habit} days={days} />
+                        ))}
+                    </View>
+
+                    <View style={s.smallCards}>
+                        <SmallCard value={best === 1 ? "1 day" : `${best} days`} label="Best streak" />
+                        <SmallCard value={total} label="Total check-offs" />
+                    </View>
+                </ScrollView>
+            )}
+        </Screen>
+    );
+}
+
 const s = StyleSheet.create({
-    listContainer: {
-        flex: 1,
-        paddingBottom: 52,
-    },
-
-    scroll: {
-        paddingBottom: 120,
-    },
-
-    head: {
-        padding: 20,
-        paddingVertical: 12,
-    },
-
     title: {
         color: colors.text,
-        fontSize: 36,
+        fontSize: 34,
         fontWeight: "800",
+        lineHeight: 46,
         letterSpacing: -1,
-    },
-
-    grid: {
         paddingHorizontal: 20,
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 10,
+        paddingVertical: 10,
     },
 
-    stat: {
-        width: "48%",
+    content: {
+        paddingHorizontal: 20,
+        paddingTop: 4,
+        paddingBottom: 110, // space for the floating tab bar
+        gap: 12,
+    },
+
+    card: {
         backgroundColor: colors.card,
         borderRadius: 20,
-        padding: 15,
         borderWidth: 1,
         borderColor: colors.border,
-    },
-
-    number: {
-        color: colors.text,
-        fontSize: 26,
-        fontWeight: "800",
-    },
-
-    statText: {
-        color: colors.muted,
-        fontSize: 12,
-    },
-
-    chartSection: {
-        paddingHorizontal: 20,
-        marginTop: 20,
-    },
-
-    chartCard: {
-        backgroundColor: colors.card,
-        borderRadius: 20,
         padding: 16,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-
-    chartWrapper: {
-        alignItems: 'center',
-        width: '100%',
-    },
-
-    section: {
-        padding: 20,
-    },
-
-    sectionTitle: {
-        color: colors.text,
-        fontSize: 19,
-        fontWeight: "700",
-        marginBottom: 10,
     },
 
     row: {
-        backgroundColor: colors.card,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: colors.border,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
     },
 
-    label: {
+    cardTitle: {
         color: colors.text,
-        fontWeight: "600",
-        marginBottom: 5,
         fontSize: 16,
+        fontWeight: "600",
     },
 
-    heatmapSummary: {
+    muted: {
+        color: colors.muted,
+        fontSize: 14,
+    },
+
+    week: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        marginTop: 16,
+    },
+
+    day: {
+        width: 32,
+        alignItems: "center",
+    },
+
+    count: {
+        height: 16, // future days have no number
+        color: colors.muted,
+        fontSize: 13,
+        fontWeight: "600",
+        marginBottom: 6,
+    },
+
+    bar: {
+        width: 24,
+        height: BAR_HEIGHT,
+        borderRadius: 6,
+        justifyContent: "flex-end",
+        backgroundColor: colors.cardSecondary,
+    },
+
+    barFill: {
+        borderRadius: 6,
+        backgroundColor: colors.orange,
+    },
+
+    letter: {
         color: colors.muted,
         fontSize: 12,
         fontWeight: "600",
         marginTop: 6,
-        marginBottom: 4,
     },
 
-    none: {
-        color: colors.muted,
-        fontSize: 16,
-        fontWeight: "700",
-        textAlign: "center",
-        padding: 30,
+    today: {
+        color: colors.text,
     },
-});  
+
+    habit: {
+        marginTop: 16,
+    },
+
+    habitName: {
+        flex: 1,
+        color: colors.text,
+        fontSize: 14,
+        fontWeight: "600",
+        marginRight: 12,
+    },
+
+    blocks: {
+        flexDirection: "row",
+        gap: 3,
+        marginTop: 7,
+    },
+
+    block: {
+        flex: 1,
+        height: 14,
+        borderRadius: 2,
+        backgroundColor: colors.barTrack,
+    },
+
+    // the habit didn't exist yet
+    blockBefore: {
+        backgroundColor: "#1A1A1D",
+    },
+
+    blockDone: {
+        backgroundColor: colors.orange,
+    },
+
+    smallCards: {
+        flexDirection: "row",
+        gap: 12,
+    },
+
+    smallCard: {
+        flex: 1,
+        paddingVertical: 14,
+    },
+
+    value: {
+        color: colors.text,
+        fontSize: 24,
+        fontWeight: "700",
+    },
+
+    label: {
+        color: colors.muted,
+        fontSize: 13,
+    },
+});

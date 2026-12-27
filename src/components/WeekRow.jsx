@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { formatDate, getCurrentWeek, isCompletedOnDate, today } from "../utils/dates";
+import { getCurrentWeek, today } from "../utils/dates";
 import { colors } from "../theme";
 
 const SIZE = 40;
@@ -37,22 +37,15 @@ function Ring({ progress }) {
 }
 
 export default function WeekRow({ habits }) {
-    const getProgress = (date) => {
-        if (date > today()) return 0;
-        const existing = habits.filter((habit) => formatDate(habit.created_at) <= date);
-        if (!existing.length) return 0;
-        return existing.filter((habit) => isCompletedOnDate(habit, date)).length / existing.length;
-    };
-
     return (
         <View style={s.row}>
-            {getCurrentWeek().map(({ label, day, date }) => {
+            {getCurrentWeek(habits).map(({ label, day, date, done, total }) => {
                 const isToday = date === today();
                 return (
                     <View key={date} style={s.day}>
                         <Text style={[s.label, isToday && s.today]}>{label}</Text>
                         <View style={s.circle}>
-                            <Ring progress={getProgress(date)} />
+                            <Ring progress={total ? done / total : 0} />
                             <Text style={[s.number, isToday && s.today]}>{day}</Text>
                         </View>
                     </View>
