@@ -27,7 +27,7 @@ class HabitCompletionController extends Controller
 
         $validated = $request->validated();
 
-        $date = $validated["date"] ?? now()->toDateString();
+        $date = $validated["date"] ?? now(AchievementService::TIMEZONE)->toDateString();
 
         // Toggle completion as a simple check habit regardless of stored habit type.
         // This keeps compatibility with legacy accounts that may have 'metric' or 'timer' types.

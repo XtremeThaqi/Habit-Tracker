@@ -9,15 +9,8 @@ use Illuminate\Http\Request;
 
 class AchievementController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, AchievementService $achievementService)
     {
-        $unlocked = $request->user()->achievements()->pluck('unlocked_at', 'achievement_id');
-        $achievements = collect(AchievementService::DEFINITIONS)->map(function (array $achievement) use ($unlocked): array {
-            $unlockedAt = $unlocked->get($achievement['id']);
-
-            return [...$achievement, 'unlocked_at' => $unlockedAt?->toISOString()];
-        });
-
-        return AchievementResource::collection($achievements);
+        return AchievementResource::collection($achievementService->listFor($request->user()));
     }
 }
