@@ -17,7 +17,7 @@ export default function ProfileCard() {
                     </View>
                 )}
             </View>
-            <Text style={s.name}>{user?.name || "User"}</Text>
+            <Text style={s.name}>{user?.name}</Text>
         </View>
     );
 }

@@ -18,6 +18,7 @@ export const colors = {
   orangeSoft: "#3A2605",
   onOrange: "#1A0F00",
   track: "#242427",
+  barTrack: "#2A2A2E",
   ring: "#5A5A60",
   timelineLine: "#333333",
   timelineInactive: "#3A3A3A",

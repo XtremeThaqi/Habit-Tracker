@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import HabitForm from "../../src/components/HabitForm";
 import HabitMissing from "../../src/components/HabitMissing";
 import { useHabits } from "../../src/context/HabitContext";
@@ -67,12 +67,12 @@ export default function EditHabit() {
         >
             <View style={s.card}>
                 <Pressable style={s.row} onPress={reset} accessibilityRole="button">
-                    <Ionicons name="refresh-outline" size={22} color={colors.text} />
+                    <MaterialCommunityIcons name="restart" size={24} color={colors.muted} />
                     <Text style={s.text}>Reset progress</Text>
                 </Pressable>
                 <View style={s.line} />
                 <Pressable style={s.row} onPress={remove} accessibilityRole="button">
-                    <Ionicons name="trash-outline" size={22} color={colors.dangerText} />
+                    <MaterialCommunityIcons name="trash-can-outline" size={24} color={colors.dangerText} />
                     <Text style={[s.text, s.deleteText]}>Delete habit</Text>
                 </Pressable>
             </View>
@@ -86,7 +86,7 @@ const s = StyleSheet.create({
         borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
-        marginTop: 12,
+        marginTop: 24,
     },
 
     row: {
@@ -100,12 +100,11 @@ const s = StyleSheet.create({
     line: {
         height: 1,
         backgroundColor: colors.border,
-        marginHorizontal: 18,
     },
 
     text: {
         color: colors.text,
-        fontSize: 17,
+        fontSize: 16,
         fontWeight: "600",
     },
 

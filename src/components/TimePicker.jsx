@@ -30,6 +30,7 @@ export default function TimePicker({ time, onPick, onClose }) {
             <DateTimePicker
                 value={date}
                 mode="time"
+                is24Hour
                 display="default"
                 onValueChange={(event, newDate) => pick(newDate)}
                 onDismiss={onClose}
@@ -51,6 +52,7 @@ export default function TimePicker({ time, onPick, onClose }) {
                             value={date}
                             mode="time"
                             display="spinner"
+                            locale="en_GB" // 24 hours
                             onValueChange={(event, newDate) => setDate(newDate)}
                             style={{ height: 140 }}
                             textColor={colors.text}

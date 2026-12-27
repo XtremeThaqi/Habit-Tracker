@@ -21,12 +21,6 @@ function findCategory(icon) {
     return CATEGORIES.find((name) => ICON_CATEGORIES[name].some((item) => item.name === icon));
 }
 
-// "20:00" -> "8:00 PM"
-function formatTime(time) {
-    const [hours, minutes] = time.split(":");
-    return `${hours % 12 || 12}:${minutes} ${hours >= 12 ? "PM" : "AM"}`;
-}
-
 // used by New habit and Edit habit. onSave returns false when saving fails
 export default function HabitForm({ title, buttonText, errorText, habit, onSave, children }) {
     const { width } = useWindowDimensions();
@@ -173,10 +167,13 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
                                 disabled={!reminderOn}
                                 onPress={() => setShowPicker(true)}
                             >
-                                <Text style={s.reminderTitle}>Remind me</Text>
-                                <Text style={s.reminderTime}>
-                                    {reminderOn ? `Every day at ${formatTime(time)}` : "Off"}
-                                </Text>
+                                <MaterialCommunityIcons name="bell-outline" size={24} color={colors.muted} />
+                                <View>
+                                    <Text style={s.reminderTitle}>Remind me</Text>
+                                    <Text style={s.reminderTime}>
+                                        {reminderOn ? `Every day at ${time}` : "Off"}
+                                    </Text>
+                                </View>
                             </Pressable>
                             <Switch
                                 value={reminderOn}
@@ -185,6 +182,7 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
                                 trackColor={{ false: colors.timelineInactive, true: colors.orange }}
                                 thumbColor="#fff"
                                 activeThumbColor="#fff" // web only
+                                style={s.switch}
                             />
                         </View>
 
@@ -233,7 +231,7 @@ const s = StyleSheet.create({
     content: {
         paddingHorizontal: 20,
         paddingTop: 14,
-        paddingBottom: 100,
+        paddingBottom: 12,
     },
 
     nameCard: {
@@ -253,7 +251,7 @@ const s = StyleSheet.create({
         color: colors.text,
         fontSize: 19,
         fontWeight: "600",
-        paddingHorizontal: 14,
+        paddingHorizontal: 16,
         outlineStyle: "none", // web only
     },
 
@@ -268,8 +266,8 @@ const s = StyleSheet.create({
         color: colors.text,
         fontSize: 16,
         fontWeight: "600",
-        marginTop: 24,
-        marginBottom: 12,
+        marginTop: 28,
+        marginBottom: 13,
     },
 
     // the chips scroll to the edge of the phone
@@ -286,7 +284,7 @@ const s = StyleSheet.create({
     chip: {
         height: 44,
         justifyContent: "center",
-        paddingHorizontal: 18,
+        paddingHorizontal: 16,
         borderRadius: 22,
         backgroundColor: colors.card,
         borderWidth: 1,
@@ -294,25 +292,25 @@ const s = StyleSheet.create({
     },
 
     chipActive: {
-        backgroundColor: "#FFFFFF",
-        borderColor: "#FFFFFF",
+        backgroundColor: colors.text,
+        borderColor: colors.text,
     },
 
     chipText: {
         color: colors.text,
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: "600",
     },
 
     chipTextActive: {
-        color: "#000000",
+        color: colors.bg,
     },
 
     grid: {
         flexDirection: "row",
         flexWrap: "wrap",
         gap: GAP,
-        marginTop: 16,
+        marginTop: 14,
     },
 
     icon: {
@@ -337,19 +335,27 @@ const s = StyleSheet.create({
         borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
-        paddingHorizontal: 18,
+        paddingLeft: 18,
+        paddingRight: 16,
         marginTop: 24,
     },
 
     reminderInfo: {
         flex: 1,
         height: "100%",
-        justifyContent: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+    },
+
+    // iOS puts a Switch at the top without this
+    switch: {
+        alignSelf: "center",
     },
 
     reminderTitle: {
         color: colors.text,
-        fontSize: 17,
+        fontSize: 16,
         fontWeight: "600",
     },
 

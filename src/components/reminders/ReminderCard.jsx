@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, Switch } from "react-native";
 import { useState, useEffect } from "react";
 import { colors } from "../../theme";
-import { askForPermission, isDailyReminderOn, setDailyReminder } from "../../utils/notifications";
+import { DAILY_TIME, askForPermission, isDailyReminderOn, setDailyReminder } from "../../utils/notifications";
 
 export default function ReminderCard() {
     const [enabled, setEnabled] = useState(false);
@@ -51,12 +51,13 @@ export default function ReminderCard() {
                         true: colors.greenGlow,
                     }}
                     thumbColor="#fff"
+                    style={styles.switch}
                 />
             </View>
             
             <View style={[styles.timeBox, !enabled && styles.timeBoxDisabled]}>
                 <Text style={[styles.time, !enabled && styles.timeDisabled]}>
-                    {enabled ? "8:00 PM" : "--:--"}
+                    {enabled ? DAILY_TIME : "--:--"}
                 </Text>
             </View>
         </View>
@@ -72,6 +73,11 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+    },
+
+    // iOS puts a Switch at the top without this
+    switch: {
+        alignSelf: "center",
     },
 
     title: {

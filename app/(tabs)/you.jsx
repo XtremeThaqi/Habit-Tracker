@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 import { ScrollView, View, Text, StyleSheet, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -14,8 +16,14 @@ import DeleteAccountRow from "../../src/components/account/DeleteAccountRow";
 
 export default function You() {
     const { clearHabits } = useHabits();
-    const { user, updateAvatar, logout } = useAuth();
-    const { deleteAccount } = useAuth();
+    const { user, token, loadProfile, updateAvatar, logout, deleteAccount } = useAuth();
+
+    // the name is missing if the app was opened offline
+    useFocusEffect(
+        useCallback(() => {
+            if (token && !user) loadProfile();
+        }, [token, user])
+    );
 
     const pickImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -136,6 +144,5 @@ const s = StyleSheet.create({
     listContainer: {
         flex: 1,
         backgroundColor: colors.bg,
-        paddingBottom: 52,
     },
 });

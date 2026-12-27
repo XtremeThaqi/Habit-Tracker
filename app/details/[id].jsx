@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Screen from "../../src/components/Screen";
 import RoundButton from "../../src/components/RoundButton";
 import BottomButton from "../../src/components/BottomButton";
@@ -52,18 +52,25 @@ function Calendar({ completions }) {
     return (
         <View style={s.card}>
             <View style={s.monthRow}>
-                <Text style={s.month}>{months[month.getMonth()]} {year}</Text>
-                <Pressable style={s.arrow} onPress={() => changeMonth(-1)} accessibilityRole="button" accessibilityLabel="Month before">
-                    <Ionicons name="chevron-back" size={22} color={colors.text} />
+                <Pressable
+                    style={s.arrow}
+                    onPress={() => changeMonth(-1)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="Month before"
+                >
+                    <MaterialCommunityIcons name="chevron-left" size={26} color={colors.text} />
                 </Pressable>
+                <Text style={s.month}>{months[month.getMonth()]} {year}</Text>
                 <Pressable
                     style={s.arrow}
                     onPress={() => changeMonth(1)}
                     disabled={isThisMonth}
+                    hitSlop={6}
                     accessibilityRole="button"
                     accessibilityLabel="Next month"
                 >
-                    <Ionicons name="chevron-forward" size={22} color={isThisMonth ? colors.ring : colors.text} />
+                    <MaterialCommunityIcons name="chevron-right" size={26} color={isThisMonth ? "#4A4A50" : colors.text} />
                 </Pressable>
             </View>
 
@@ -86,6 +93,7 @@ function Calendar({ completions }) {
                                         s.dayText,
                                         date > today() && s.dayTextFuture,
                                         done && s.dayTextDone,
+                                        isToday && s.dayTextToday,
                                         isToday && done && s.dayTextTodayDone,
                                     ]}
                                 >
@@ -117,14 +125,14 @@ export default function HabitDetails() {
     return (
         <Screen>
             <View style={s.header}>
-                <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
-                <RoundButton icon="pencil" label="Edit habit" onPress={() => router.push(`/edit/${habit.id}`)} />
+                <RoundButton icon="chevron-left" size={28} label="Back" onPress={goBack} />
+                <RoundButton icon="pencil-outline" size={22} label="Edit habit" onPress={() => router.push(`/edit/${habit.id}`)} />
             </View>
 
             <View style={s.body}>
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                     <View style={s.hero}>
-                        <MaterialCommunityIcons name={habit.emoji || "star-outline"} size={40} color={colors.orange} />
+                        <MaterialCommunityIcons name={habit.emoji || "star-outline"} size={40} color={colors.text} />
                         <Text style={s.name} numberOfLines={2}>{habit.name}</Text>
                     </View>
 
@@ -153,7 +161,8 @@ const s = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
         paddingHorizontal: 20,
-        paddingVertical: 10,
+        paddingTop: 10,
+        paddingBottom: 4,
     },
 
     body: {
@@ -162,12 +171,12 @@ const s = StyleSheet.create({
 
     content: {
         paddingHorizontal: 20,
-        paddingBottom: 100,
+        paddingBottom: 12,
     },
 
     hero: {
         alignItems: "center",
-        marginBottom: 20,
+        marginBottom: 16,
     },
 
     name: {
@@ -183,13 +192,15 @@ const s = StyleSheet.create({
         borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
-        padding: 16,
-        marginBottom: 12,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        marginTop: 12,
     },
 
     stats: {
         flexDirection: "row",
         paddingHorizontal: 8,
+        marginTop: 0,
     },
 
     stat: {
@@ -200,7 +211,7 @@ const s = StyleSheet.create({
     statValue: {
         color: colors.text,
         fontSize: 24,
-        fontWeight: "800",
+        fontWeight: "700",
     },
 
     statLabel: {
@@ -217,45 +228,46 @@ const s = StyleSheet.create({
 
     nextTitle: {
         color: colors.text,
-        fontSize: 16,
+        fontSize: 14,
         fontWeight: "600",
     },
 
     nextLeft: {
         color: colors.muted,
-        fontSize: 13,
+        fontSize: 14,
     },
 
     bar: {
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: colors.track,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: colors.barTrack,
         marginTop: 12,
         overflow: "hidden",
     },
 
     barFill: {
         height: "100%",
-        borderRadius: 4,
+        borderRadius: 3,
         backgroundColor: colors.orange,
     },
 
     monthRow: {
         flexDirection: "row",
         alignItems: "center",
-        marginBottom: 8,
+        justifyContent: "space-between",
+        marginTop: 2,
+        marginBottom: 5,
     },
 
     month: {
-        flex: 1,
         color: colors.text,
-        fontSize: 17,
-        fontWeight: "700",
+        fontSize: 16,
+        fontWeight: "600",
     },
 
     arrow: {
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 36,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -305,15 +317,19 @@ const s = StyleSheet.create({
     dayText: {
         color: colors.text,
         fontSize: 15,
-        fontWeight: "600",
     },
 
     dayTextFuture: {
-        color: colors.ring,
+        color: "#85858E",
     },
 
     dayTextDone: {
         color: colors.orange,
+        fontWeight: "700",
+    },
+
+    dayTextToday: {
+        fontWeight: "700",
     },
 
     dayTextTodayDone: {

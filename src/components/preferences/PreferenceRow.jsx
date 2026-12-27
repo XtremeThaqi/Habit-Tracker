@@ -44,6 +44,7 @@ export default function PreferenceRow({ icon, title, subtitle, value, onPress, t
                             true: colors.greenGlow,
                         }}
                         thumbColor="#fff"
+                        style={s.switch}
                     />
                     :
                     <Ionicons
@@ -78,6 +79,11 @@ const s = StyleSheet.create({
 
     info: {
         flex: 1,
+    },
+
+    // iOS puts a Switch at the top without this
+    switch: {
+        alignSelf: "center",
     },
 
     title: {

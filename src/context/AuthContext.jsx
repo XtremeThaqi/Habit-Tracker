@@ -34,16 +34,24 @@ export const AuthProvider = ({ children }) => {
                 return;
             }
             setToken(savedToken);
+            await loadProfile();
+        } catch (error) {
+            console.log("Auth restore error:", error.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const loadProfile = async () => {
+        try {
             const response = await api.get("/profile");
             setUser(normalizeUser(response));
         } catch (error) {
-            console.log("Auth restore error:", error.response?.data || error.message);
+            console.log("Profile error:", error.response?.data || error.message);
             // only log out when the server refuses the token, not when it is offline
             if (error.response?.status === 401) {
                 await clearSession();
             }
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -132,7 +140,7 @@ export const AuthProvider = ({ children }) => {
                 user,
                 token,
                 loading,
-                checkAuth,
+                loadProfile,
                 register,
                 login,
                 logout,

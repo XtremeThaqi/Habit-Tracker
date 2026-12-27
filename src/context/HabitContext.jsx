@@ -8,7 +8,7 @@ import { syncReminders } from "../utils/notifications";
 const HabitContext = createContext();
 
 export const HabitProvider = ({ children }) => {
-    const { user, token, loading: authLoading, checkAuth } = useAuth();
+    const { user, token, loading: authLoading, loadProfile } = useAuth();
     const [habits, setHabits] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -33,6 +33,8 @@ export const HabitProvider = ({ children }) => {
     const withStats = (habit) => ({ ...habit, ...calculateLocalStats(habit) });
 
     const fetchHabits = async () => {
+        // the profile is missing if the app was opened offline
+        if (!user) loadProfile();
         try {
             const response = await api.get("/habits");
             setHabits((response.data.data || []).map(withStats));
@@ -47,8 +49,6 @@ export const HabitProvider = ({ children }) => {
 
     const retryLoading = () => {
         setLoading(true);
-        // the profile is missing too if the app was opened offline
-        if (!user) checkAuth();
         fetchHabits();
     };
 

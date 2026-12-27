@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../theme";
 
-export default function RoundButton({ icon, label, onPress }) {
+export default function RoundButton({ icon, label, onPress, size = 24 }) {
     return (
         <Pressable onPress={onPress} style={s.button} accessibilityRole="button" accessibilityLabel={label}>
-            <Ionicons name={icon} size={24} color={colors.text} />
+            <MaterialCommunityIcons name={icon} size={size} color={colors.text} />
         </Pressable>
     );
 }

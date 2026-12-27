@@ -6,7 +6,7 @@ const isWeb = Platform.OS === "web";
 const CHANNEL = "reminders";
 const DAILY_ID = "daily-reminder";
 const DAILY_KEY = "@habit_reminder_enabled";
-const DAILY_TIME = "20:00";
+export const DAILY_TIME = "20:00";
 
 // jobs run one after another, so an old sync can't finish after a newer one
 let queue = Promise.resolve();
@@ -40,8 +40,8 @@ function schedule(id, time, content) {
 
 function scheduleDaily() {
   return schedule(DAILY_ID, DAILY_TIME, {
-    title: "Habit Reminder 🔥",
-    body: "Don't forget to complete your habits today.",
+    title: "Habit",
+    body: "Don't forget your habits today.",
   });
 }
 
@@ -79,8 +79,8 @@ export function syncReminders(habits) {
     for (const habit of habits) {
       if (!habit.reminder_time) continue;
       await schedule(`habit-${habit.id}`, habit.reminder_time, {
-        title: `⏰ Log (${habit.name})!`,
-        body: "Don't forget to log your habit today!",
+        title: habit.name,
+        body: "Time for your habit.",
         data: { habitId: habit.id },
       });
     }
