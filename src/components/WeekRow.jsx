@@ -76,7 +76,7 @@ const s = StyleSheet.create({
         color: colors.muted,
         fontSize: 12,
         fontWeight: "600",
-        marginBottom: 6,
+        marginBottom: 9,
     },
 
     circle: {

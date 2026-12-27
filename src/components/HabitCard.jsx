@@ -56,7 +56,7 @@ export default function HabitCard({ habit }) {
                 accessibilityLabel={`${done ? "Undo" : "Complete"} ${habit.name}`}
             >
                 <Animated.View style={[s.check, done && s.checkDone, { transform: [{ scale: scaleAnim }] }]}>
-                    {done && <MaterialCommunityIcons name="check-bold" size={18} color={colors.onOrange} />}
+                    {done && <MaterialCommunityIcons name="check" size={20} color={colors.onOrange} />}
                 </Animated.View>
             </Pressable>
         </Pressable>
@@ -72,14 +72,14 @@ const s = StyleSheet.create({
         borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
-        paddingLeft: 16,
-        paddingRight: 8,
+        paddingLeft: 18,
+        paddingRight: 10,
         marginBottom: 8,
     },
 
     info: {
         flex: 1,
-        marginLeft: 14,
+        marginLeft: 16,
         marginRight: 8,
     },
 

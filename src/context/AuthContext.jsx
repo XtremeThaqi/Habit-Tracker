@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }) => {
             });
             const response = await api.post("/profile/avatar", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
-                timeout: 0,
+                timeout: 60000,
             });
             const updatedUser = response.data.data;
             setUser(updatedUser);

@@ -81,7 +81,7 @@ export default function TodayView() {
 const s = StyleSheet.create({
     container: {
         paddingHorizontal: 20,
-        paddingTop: 10,
+        paddingTop: 14,
         paddingBottom: 110, // space for the floating tab bar
     },
 
@@ -89,7 +89,7 @@ const s = StyleSheet.create({
         color: colors.text,
         fontSize: 15,
         fontWeight: "600",
-        marginTop: 24,
+        marginTop: 27,
         marginBottom: 12,
     },
 

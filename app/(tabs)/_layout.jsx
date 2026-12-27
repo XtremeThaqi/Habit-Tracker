@@ -5,6 +5,7 @@ import { useAuth } from "../../src/context/AuthContext";
 import { colors } from "../../src/theme";
 
 const { width } = Dimensions.get("window");
+const ICON_SIZE = 22;
 
 export default function TabsLayout() {
     const { user } = useAuth();
@@ -22,7 +23,7 @@ export default function TabsLayout() {
                     borderTopWidth: 1,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    paddingTop: 4,
+                    paddingTop: 0,
                     paddingBottom: 0, // the bar floats, so it needs no space for the home bar
                     marginHorizontal: width * 0.06,
                     elevation: 10,
@@ -42,11 +43,11 @@ export default function TabsLayout() {
                 name="index"
                 options={{
                     title: "Habits",
-                    tabBarIcon: ({ color, size, focused }) => (
+                    tabBarIcon: ({ color, focused }) => (
                         <Ionicons
-                            name={focused ? "calendar" : "calendar-outline"}
+                            name={focused ? "calendar-clear" : "calendar-clear-outline"}
                             color={color}
-                            size={size + 2}
+                            size={ICON_SIZE}
                         />
                     ),
                 }}
@@ -56,7 +57,7 @@ export default function TabsLayout() {
                 name="achievements"
                 options={{
                     title: "Awards",
-                    tabBarIcon: ({ color, size, focused }) => (
+                    tabBarIcon: ({ color, focused }) => (
                         <Ionicons
                             name={
                                 focused
@@ -64,7 +65,7 @@ export default function TabsLayout() {
                                     : "trophy-outline"
                             }
                             color={color}
-                            size={size + 2}
+                            size={ICON_SIZE}
                         />
                     ),
                 }}
@@ -73,7 +74,7 @@ export default function TabsLayout() {
                 name="statistics"
                 options={{
                     title: "Stats",
-                    tabBarIcon: ({ color, size, focused }) => (
+                    tabBarIcon: ({ color, focused }) => (
                         <Ionicons
                             name={
                                 focused
@@ -81,7 +82,7 @@ export default function TabsLayout() {
                                     : "stats-chart-outline"
                             }
                             color={color}
-                            size={size + 2}
+                            size={ICON_SIZE}
                         />
                     ),
                 }}
@@ -90,16 +91,16 @@ export default function TabsLayout() {
                 name="you"
                 options={{
                     title: "You",
-                    tabBarIcon: ({ color, size, focused }) => {
+                    tabBarIcon: ({ color, focused }) => {
                         if (user?.avatar) {
                             return (
                                 <Image
                                     key={user.avatar}
                                     source={{ uri: user.avatar }}
                                     style={{
-                                        width: size + 5,
-                                        height: size + 5,
-                                        borderRadius: (size + 5) / 2,
+                                        width: ICON_SIZE + 4,
+                                        height: ICON_SIZE + 4,
+                                        borderRadius: (ICON_SIZE + 4) / 2,
                                     }}
                                 />
                             );
@@ -112,7 +113,7 @@ export default function TabsLayout() {
                                         : "person-outline"
                                 }
                                 color={color}
-                                size={size + 2}
+                                size={ICON_SIZE}
                             />
                         );
                     },

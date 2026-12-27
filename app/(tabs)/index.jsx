@@ -17,7 +17,7 @@ export default function Home() {
 
         <View style={s.rightGroup}>
           <Pressable style={s.rightButton} onPress={() => router.push("/create")}>
-            <Ionicons name="add" size={28} color={colors.text} />
+            <Ionicons name="add" size={26} color={colors.text} />
           </Pressable>
         </View>
       </View>
@@ -32,7 +32,7 @@ export default function Home() {
 const s = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -46,6 +46,7 @@ const s = StyleSheet.create({
     color: colors.text,
     fontSize: 34,
     fontWeight: "800",
+    lineHeight: 46, // same height as the button
     letterSpacing: -1,
   },
 
