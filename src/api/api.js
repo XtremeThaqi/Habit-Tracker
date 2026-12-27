@@ -1,11 +1,16 @@
 ﻿import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import Constants from "expo-constants";
 
-export const API_BASE_URL = "http://192.168.0.20:8000/api";
+// the backend runs on the same computer as Expo
+const host = Constants.expoConfig?.hostUri?.split(":")[0] || "localhost";
+
+export const API_BASE_URL = `http://${host}:8010/api`;
 export const AUTH_TOKEN_KEY = "habit-tracker.auth-token";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 10000,
 
   headers: {
     Accept: "application/json",

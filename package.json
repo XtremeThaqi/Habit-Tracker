@@ -3,6 +3,8 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
+    "dev": "start \"Habit API\" cmd /k npm run api && expo start",
+    "api": "cd backend && php artisan serve --host=0.0.0.0 --port=8010",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios"
