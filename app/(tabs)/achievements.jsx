@@ -1,264 +1,266 @@
-import { useMemo } from "react";
-import { View, Text, FlatList, StyleSheet } from "react-native";
+import { useCallback, useState } from "react";
+import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Screen from "../../src/components/Screen";
+import PageState from "../../src/components/PageState";
+import api from "../../src/api/api";
+import { awards as details } from "../../src/data/awards";
 import { colors } from "../../src/theme";
-import { useHabits } from "../../src/context/HabitContext";
-import { Ionicons } from "@expo/vector-icons";
 
-import { awards } from "../../src/data/awards";
+const GAP = 10;
 
-export default function Achievements() {
-    const { habits } = useHabits();
+function AwardIcon({ id, size, earned }) {
+    return (
+        <View style={[s.circle, { width: size, height: size }, earned && s.circleEarned]}>
+            <MaterialCommunityIcons
+                name={details[id].icon}
+                size={size === 52 ? 28 : 22}
+                color={earned ? colors.orange : colors.muted}
+            />
+        </View>
+    );
+}
 
-    const max = Math.max(0, ...habits.map((h) => h.streak));
-    const total = habits.reduce((a, h) => a + (h.total || 0), 0);
+function NextAward({ award }) {
+    return (
+        <View style={[s.card, s.next]}>
+            <AwardIcon id={award.id} size={52} />
+            <View style={s.info}>
+                <Text style={s.small}>Next award</Text>
+                <View style={s.nextRow}>
+                    <Text style={s.nextTitle} numberOfLines={1}>{award.title}</Text>
+                    <Text style={s.progress}>
+                        {award.progress} / {award.goal}{award.type === "total" ? "" : " days"}
+                    </Text>
+                </View>
+                <View style={s.bar}>
+                    <View style={[s.barFill, { width: `${(award.progress / award.goal) * 100}%` }]} />
+                </View>
+            </View>
+        </View>
+    );
+}
 
-    const { unlockedCount, sortedAwards, nextUp } = useMemo(() => {
-        const sorted = [...awards].sort((a, b) => {
-            const aValue = a.type === "total" ? total : max;
-            const bValue = b.type === "total" ? total : max;
-            const aUnlocked = aValue >= a.goal;
-            const bUnlocked = bValue >= b.goal;
-            return aUnlocked - bUnlocked;
-        });
+export default function Awards() {
+    const { width } = useWindowDimensions();
+    const [awards, setAwards] = useState(null);
+    const [error, setError] = useState(false);
 
-        const unlocked = sorted.filter((item) => {
-            const value = item.type === "total" ? total : max;
-            return value >= item.goal;
-        }).length;
+    const load = async () => {
+        setError(false);
+        try {
+            const response = await api.get("/achievements");
+            setAwards(response.data.data);
+        } catch (error) {
+            console.log("Awards error:", error.response?.data || error.message);
+            setError(true);
+        }
+    };
 
-        // Find the closest locked achievement (highest progress that isn't unlocked)
-        const next = sorted
-            .filter((item) => {
-                const value = item.type === "total" ? total : max;
-                return value < item.goal;
-            })
-            .sort((a, b) => {
-                const aValue = a.type === "total" ? total : max;
-                const bValue = b.type === "total" ? total : max;
-                const aProgress = aValue / a.goal;
-                const bProgress = bValue / b.goal;
-                return bProgress - aProgress; // Highest progress first
-            })[0];
+    useFocusEffect(useCallback(() => { load(); }, []));
 
-        return { unlockedCount: unlocked, sortedAwards: sorted, nextUp: next };
-    }, [habits, total, max]);
+    const earned = awards?.filter((award) => award.unlocked_at) || [];
+    const locked = awards?.filter((award) => !award.unlocked_at) || [];
+    const [next, ...others] = locked.sort((a, b) => b.progress / b.goal - a.progress / a.goal);
+    const tileWidth = Math.floor((width - 40 - GAP * 2) / 3);
 
     return (
-        <Screen style={s.listContainer}>
-            <View style={s.head}>
-                <Text style={s.title}>
-                    Achievements
-                </Text>
+        <Screen>
+            <Text style={s.title}>Awards</Text>
 
-                {/* Only showing the Next Up badge now */}
-                {nextUp && (
-                    <View style={s.subHeader}>
-                        <Text style={s.nextUp}>
-                            Next: {nextUp.title} ({Math.min(nextUp.type === "total" ? total : max, nextUp.goal)}/{nextUp.goal})
-                        </Text>
-                    </View>
-                )}
-            </View>
+            {!awards ? (
+                <PageState loading={!error} error={error} onRetry={load} name="awards" />
+            ) : (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                    {next && <NextAward award={next} />}
 
-            <FlatList
-                data={sortedAwards}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={s.list}
-                showsVerticalScrollIndicator={false}
-                renderItem={({ item }) => {
-                    const value = item.type === "total" ? total : max;
-                    const unlocked = value >= item.goal;
-                    const progress = item.goal > 0 ? Math.min(1, value / item.goal) : 0;
-
-                    return (
-                        <View
-                            style={[
-                                s.card,
-                                unlocked && s.unlocked,
-                            ]}
-                        >
-                            <Text
-                                style={[
-                                    s.emoji,
-                                    !unlocked && s.locked,
-                                ]}
-                            >
-                                {item.emoji}
-                            </Text>
-
-                            <View style={{ flex: 1 }}>
-                                <Text style={[
-                                    s.name,
-                                    unlocked && s.unlockedText
-                                ]}>
-                                    {item.title}
-                                </Text>
-
-                                <Text style={s.desc}>
-                                    {item.subtitle}
-                                </Text>
-
-                                <View style={s.track}>
-                                    <View
-                                        style={[
-                                            s.fill,
-                                            unlocked && s.fillUnlocked,
-                                            {
-                                                width: `${progress * 100}%`,
-                                            },
-                                        ]}
-                                    />
-                                </View>
-
-                                <Text style={s.progress}>
-                                    {unlocked
-                                        ? "Unlocked"
-                                        : `${Math.min(value, item.goal)} / ${item.goal}`}
-                                </Text>
+                    <Text style={[s.heading, !next && s.firstHeading]}>
+                        Earned, {earned.length} of {awards.length}
+                    </Text>
+                    {earned.length === 0 && (
+                        <Text style={s.nothing}>Nothing yet. Your first check-off earns the first award.</Text>
+                    )}
+                    <View style={s.tiles}>
+                        {earned.map((award) => (
+                            <View key={award.id} style={[s.card, s.tile, { width: tileWidth }]}>
+                                <AwardIcon id={award.id} size={52} earned />
+                                <Text style={s.tileTitle}>{award.title}</Text>
+                                <Text style={s.tileText}>{details[award.id].text}</Text>
                             </View>
-                        </View>
-                    );
-                }}
-                ListEmptyComponent={
-                    <View style={s.emptyState}>
-                        <Ionicons name="trophy-outline" size={80} color={colors.muted} />
-                        <Text style={s.emptyTitle}>No achievements yet</Text>
-                        <Text style={s.emptySub}>Keep completing habits to earn your first award!</Text>
+                        ))}
                     </View>
-                }
-            />
+
+                    {others.length > 0 && (
+                        <>
+                            <Text style={s.heading}>Still locked</Text>
+                            <View style={s.card}>
+                                {others.map((award, i) => (
+                                    <View key={award.id} style={[s.lockedRow, i > 0 && s.line]}>
+                                        <AwardIcon id={award.id} size={40} />
+                                        <View style={s.info}>
+                                            <Text style={s.lockedTitle}>{award.title}</Text>
+                                            <Text style={s.small}>{details[award.id].text}</Text>
+                                        </View>
+                                        <Text style={s.progress}>{award.progress} / {award.goal}</Text>
+                                    </View>
+                                ))}
+                            </View>
+                        </>
+                    )}
+                </ScrollView>
+            )}
         </Screen>
     );
 }
 
 const s = StyleSheet.create({
-    head: {
-        padding: 20,
+    title: {
+        color: colors.text,
+        fontSize: 34,
+        fontWeight: "800",
+        lineHeight: 46,
+        letterSpacing: -1,
+        paddingHorizontal: 20,
         paddingVertical: 10,
     },
 
-    title: {
-        color: colors.text,
-        fontSize: 36,
-        fontWeight: "800",
-        letterSpacing: -1,
-        marginBottom: 8, // Added a small margin so the title isn't touching the badge
-    },
-
-    subHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-    },
-
-    nextUp: {
-        color: colors.gold,
-        fontWeight: "600",
-        fontSize: 13,
-        backgroundColor: colors.card2, // Replaced custom rgba with theme color
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        overflow: "hidden",
-    },
-
-    list: {
-        padding: 20,
-        paddingTop: 5,
-        paddingBottom: 120,
+    content: {
+        paddingHorizontal: 20,
+        paddingTop: 4,
+        paddingBottom: 110, // space for the floating tab bar
     },
 
     card: {
         backgroundColor: colors.card,
         borderRadius: 20,
-        padding: 16,
-        flexDirection: "row",
-        gap: 14,
-        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
     },
 
-    unlocked: {
-        backgroundColor: colors.card2,
-        shadowColor: colors.gold,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
-        elevation: 6,
+    circle: {
+        borderRadius: 26,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.cardSecondary,
     },
 
-    unlockedText: {
-        color: colors.gold,
+    circleEarned: {
+        backgroundColor: colors.orangeSoft,
     },
 
-    emoji: {
-        fontSize: 34,
+    info: {
+        flex: 1,
     },
 
-    locked: {
-        opacity: 0.3,
-    },
-
-    name: {
-        color: colors.text,
-        fontSize: 16,
-        fontWeight: "700",
-    },
-
-    desc: {
+    small: {
         color: colors.muted,
-        fontSize: 12,
-        marginTop: 3,
-    },
-
-    track: {
-        height: 5,
-        backgroundColor: colors.card2,
-        borderRadius: 4,
-        marginTop: 12,
-    },
-
-    fill: {
-        height: 5,
-        backgroundColor: colors.gold,
-        borderRadius: 4,
-    },
-
-    fillUnlocked: {
-        shadowColor: colors.gold,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.8,
-        shadowRadius: 6,
-        elevation: 6,
+        fontSize: 13,
     },
 
     progress: {
         color: colors.muted,
-        fontSize: 11,
-        marginTop: 6,
+        fontSize: 14,
     },
 
-    listContainer: {
-        paddingBottom: 52,
-    },
-
-    emptyState: {
+    next: {
+        flexDirection: "row",
         alignItems: "center",
-        marginTop: 60,
-        paddingHorizontal: 20,
+        gap: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 18,
     },
 
-    emptyTitle: {
+    nextRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+
+    nextTitle: {
+        flex: 1,
         color: colors.text,
-        fontSize: 22,
-        fontWeight: "800",
-        marginTop: 16,
+        fontSize: 17,
+        fontWeight: "600",
+        marginRight: 12,
     },
 
-    emptySub: {
-        color: colors.muted,
+    bar: {
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: colors.barTrack,
+        marginTop: 12,
+        overflow: "hidden",
+    },
+
+    barFill: {
+        height: "100%",
+        borderRadius: 3,
+        backgroundColor: colors.orange,
+    },
+
+    heading: {
+        color: colors.text,
         fontSize: 16,
+        fontWeight: "600",
+        marginTop: 26,
+        marginBottom: 11,
+    },
+
+    firstHeading: {
+        marginTop: 4,
+    },
+
+    nothing: {
+        color: colors.muted,
+        fontSize: 14,
+        lineHeight: 20,
+    },
+
+    tiles: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: GAP,
+    },
+
+    tile: {
+        minHeight: 160,
+        alignItems: "center",
+        paddingHorizontal: 6,
+        paddingVertical: 18,
+    },
+
+    tileTitle: {
+        color: colors.text,
+        fontSize: 14,
+        fontWeight: "600",
         textAlign: "center",
-        marginTop: 8,
-        lineHeight: 22,
+        marginTop: 10,
+    },
+
+    tileText: {
+        color: colors.muted,
+        fontSize: 12,
+        textAlign: "center",
+        marginTop: 2,
+    },
+
+    lockedRow: {
+        height: 73,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+        paddingHorizontal: 16,
+    },
+
+    line: {
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+    },
+
+    lockedTitle: {
+        color: colors.text,
+        fontSize: 16,
+        fontWeight: "600",
     },
 });

@@ -1,9 +1,12 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View, Text, StyleSheet } from "react-native";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { colors } from "../theme";
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS } from "react-native-reanimated";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
+// achievement = { icon, title, text }
 export default function AchievementPopup({ achievement, onClose }) {
     const isMounted = useRef(true);
     const y = useSharedValue(-150);
@@ -16,12 +19,10 @@ export default function AchievementPopup({ achievement, onClose }) {
         setTimeout(() => {
             if (isMounted.current) onClose?.();
         }, 300);
-    }
+    };
 
     useEffect(() => {
         isMounted.current = true;
-        if (!achievement) return;
-
         x.value = 0;
         y.value = withSpring(0);
         progress.value = 100;
@@ -35,21 +36,22 @@ export default function AchievementPopup({ achievement, onClose }) {
         };
     }, [achievement]);
 
-    const pan = Gesture.Pan()
-        .onUpdate((event) => {
+    const pan = usePanGesture({
+        onUpdate: (event) => {
             x.value = event.translationX;
             if (event.translationY < 0) {
                 y.value = event.translationY;
             }
-        })
-        .onEnd(() => {
+        },
+        onDeactivate: () => {
             if (Math.abs(x.value) > 80 || y.value < -50) {
-                runOnJS(close)();
+                scheduleOnRN(close);
             } else {
                 x.value = withSpring(0);
                 y.value = withSpring(0);
             }
-        });
+        },
+    });
 
     const popupStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: x.value }, { translateY: y.value }],
@@ -59,30 +61,16 @@ export default function AchievementPopup({ achievement, onClose }) {
         width: `${progress.value}%`,
     }));
 
-    if (!achievement) return null;
-
-    const icon = Array.isArray(achievement)
-        ? achievement[0]
-        : achievement.icon || achievement.emoji || "🏆";
-
-    const title = Array.isArray(achievement)
-        ? achievement[1]
-        : achievement.title || achievement.name || "Achievement Unlocked";
-
-    const description = Array.isArray(achievement)
-        ? achievement[2]
-        : achievement.description || achievement.message || "Great work!";
-
     return (
         <GestureDetector gesture={pan}>
             <Animated.View style={[s.box, popupStyle]}>
-                <Text style={s.icon}>{icon}</Text>
+                <MaterialCommunityIcons name={achievement.icon} size={36} color={colors.orange} />
                 <View style={s.text}>
                     <Text style={s.title} numberOfLines={1}>
-                        {title}
+                        {achievement.title}
                     </Text>
                     <Text style={s.sub} numberOfLines={2}>
-                        {description}
+                        {achievement.text}
                     </Text>
                     <View style={s.timer}>
                         <Animated.View style={[s.fill, progressStyle]} />
@@ -107,17 +95,13 @@ const s = StyleSheet.create({
         padding: 16,
         flexDirection: "row",
         alignItems: "center",
+        gap: 14,
         zIndex: 999,
         elevation: 15,
         shadowColor: "#000",
         shadowOpacity: 0.45,
         shadowRadius: 18,
         shadowOffset: { width: 0, height: 8 },
-    },
-
-    icon: {
-        fontSize: 34,
-        marginRight: 14,
     },
 
     text: {
@@ -148,7 +132,7 @@ const s = StyleSheet.create({
 
     fill: {
         height: "100%",
-        backgroundColor: colors.accent,
+        backgroundColor: colors.orange,
         borderRadius: 2,
     },
 });

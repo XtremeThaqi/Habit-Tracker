@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
 import { today, formatDate, getCurrentStreak, getLast30Days, isCompletedOnDate, milestones } from "../utils/dates";
+import { awards } from "../data/awards";
 import { syncReminders } from "../utils/notifications";
 
 const HabitContext = createContext();
@@ -114,7 +115,11 @@ export const HabitProvider = ({ children }) => {
             completions: [...(habit.completions || []), { date, completed: true }],
         });
         if (!milestones.includes(streak)) return;
-        setAchievementPopup(["🏅", `${streak}-Day Streak!`, `You've completed ${habit.name} ${streak} days in a row!`]);
+        setAchievementPopup({
+            icon: "medal",
+            title: `${streak}-Day Streak!`,
+            text: `You've completed ${habit.name} ${streak} days in a row!`,
+        });
     };
 
     const completeHabit = async (id) => {
@@ -128,8 +133,9 @@ export const HabitProvider = ({ children }) => {
         toggleDay(id, date);
         try {
             const response = await api.post(`/habits/${id}/complete`, { date });
-            if (response.data?.unlocked_achievements?.length) {
-                setAchievementPopup(response.data.unlocked_achievements[0]);
+            const award = response.data?.unlocked_achievements?.[0];
+            if (award) {
+                setAchievementPopup({ title: award.title, ...awards[award.id] });
             } else if (!wasDone) {
                 showMilestone(habit, date);
             }
