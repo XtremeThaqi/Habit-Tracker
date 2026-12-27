@@ -11,6 +11,7 @@ export const colors = {
   green: "#1de0a3",
   greenGlow: "#1DE0A3B0",
   danger: "#FF453A",
+  dangerText: "#FF6961",
   gold: "#FFD60A",
   orange: "#FF9F0A",
   orangeGlow: "#FFB340",

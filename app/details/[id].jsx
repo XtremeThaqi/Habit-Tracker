@@ -1,542 +1,322 @@
-import { useEffect, useMemo, useState } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet, Alert, ActivityIndicator } from "react-native";
+import { useState } from "react";
+import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-
-import { useHabits } from "../../src/context/HabitContext";
-import { colors } from "../../src/theme";
 import Screen from "../../src/components/Screen";
-import { formatDate, today, months, weekdays } from "../../src/utils/dates";
+import RoundButton from "../../src/components/RoundButton";
+import BottomButton from "../../src/components/BottomButton";
+import HabitMissing from "../../src/components/HabitMissing";
+import { useHabits } from "../../src/context/HabitContext";
+import { formatDate, getBestStreak, isCompletedOnDate, milestones, months, today, weekdays } from "../../src/utils/dates";
+import { colors } from "../../src/theme";
+
+function Stat({ value, label }) {
+    return (
+        <View style={s.stat}>
+            <Text style={s.statValue}>{value}</Text>
+            <Text style={s.statLabel}>{label}</Text>
+        </View>
+    );
+}
+
+function NextMilestone({ streak }) {
+    const next = milestones.find((days) => days > streak);
+    if (!next) return null;
+    const left = next - streak;
+
+    return (
+        <View style={s.card}>
+            <View style={s.nextRow}>
+                <Text style={s.nextTitle}>Next: {next} days</Text>
+                <Text style={s.nextLeft}>{left === 1 ? "1 day left" : `${left} days left`}</Text>
+            </View>
+            <View style={s.bar}>
+                <View style={[s.barFill, { width: `${(streak / next) * 100}%` }]} />
+            </View>
+        </View>
+    );
+}
+
+function Calendar({ completions }) {
+    const now = new Date();
+    const [month, setMonth] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
+    const year = month.getFullYear();
+    const isThisMonth = year === now.getFullYear() && month.getMonth() === now.getMonth();
+
+    const doneDays = new Set(completions.filter((c) => c.completed).map((c) => formatDate(c.date)));
+    const emptyCells = (month.getDay() + 6) % 7; // Monday first
+    const dayCount = new Date(year, month.getMonth() + 1, 0).getDate();
+
+    const changeMonth = (amount) => setMonth(new Date(year, month.getMonth() + amount, 1));
+
+    return (
+        <View style={s.card}>
+            <View style={s.monthRow}>
+                <Text style={s.month}>{months[month.getMonth()]} {year}</Text>
+                <Pressable style={s.arrow} onPress={() => changeMonth(-1)} accessibilityRole="button" accessibilityLabel="Month before">
+                    <Ionicons name="chevron-back" size={22} color={colors.text} />
+                </Pressable>
+                <Pressable
+                    style={s.arrow}
+                    onPress={() => changeMonth(1)}
+                    disabled={isThisMonth}
+                    accessibilityRole="button"
+                    accessibilityLabel="Next month"
+                >
+                    <Ionicons name="chevron-forward" size={22} color={isThisMonth ? colors.ring : colors.text} />
+                </Pressable>
+            </View>
+
+            <View style={s.grid}>
+                {weekdays.map((day) => (
+                    <Text key={day} style={s.weekday}>{day[0]}</Text>
+                ))}
+                {Array.from({ length: emptyCells }, (_, i) => (
+                    <View key={`empty-${i}`} style={s.cell} />
+                ))}
+                {Array.from({ length: dayCount }, (_, i) => {
+                    const date = formatDate(new Date(year, month.getMonth(), i + 1));
+                    const done = doneDays.has(date);
+                    const isToday = date === today();
+                    return (
+                        <View key={date} style={s.cell}>
+                            <View style={[s.day, done && s.dayDone, isToday && s.dayToday, isToday && done && s.dayTodayDone]}>
+                                <Text
+                                    style={[
+                                        s.dayText,
+                                        date > today() && s.dayTextFuture,
+                                        done && s.dayTextDone,
+                                        isToday && done && s.dayTextTodayDone,
+                                    ]}
+                                >
+                                    {i + 1}
+                                </Text>
+                            </View>
+                        </View>
+                    );
+                })}
+            </View>
+        </View>
+    );
+}
 
 export default function HabitDetails() {
     const { id } = useLocalSearchParams();
-    const { habits, resetHabit, setAchievementPopup } = useHabits();
-    const [calendarDate, setCalendarDate] = useState(new Date());
+    const { habits, completeHabit } = useHabits();
     const habit = habits.find((h) => h.id.toString() === id);
 
-    const completedDays = useMemo(() => {
-        return new Set(
-            (habit?.completions || [])
-                .filter((item) => item.completed !== false)
-                .map((item) => formatDate(item.date))
-        );
-    }, [habit]);
+    if (!habit) return <HabitMissing />;
 
-    const currentStreak = habit?.streak || 0;
+    const done = isCompletedOnDate(habit, today());
 
-    const accuracy = useMemo(() => {
-        if (!completedDays.size) {
-            return 0;
-        }
-
-        const dates = Array.from(completedDays).sort();
-        const start = new Date(dates[0]);
-        const end = new Date(dates[dates.length - 1]);
-
-        let totalDays = 0;
-
-        while (start <= end) {
-            totalDays++;
-            start.setDate(start.getDate() + 1);
-        }
-
-        return Math.round((completedDays.size / totalDays) * 100);
-    }, [completedDays]);
-
-    const milestones = useMemo(() => {
-        const count = Math.max(currentStreak, 1);
-        const block = Math.floor((count - 1) / 45);
-        const base = block * 45;
-
-        return [base + 1, base + 10, base + 20, base + 30, base + 45];
-    }, [currentStreak]);
-
-    useEffect(() => {
-        if (currentStreak > 0 && currentStreak % 45 === 0) {
-            setAchievementPopup([
-                "🏅",
-                `${currentStreak}-Day Streak!`,
-                `You've reached ${currentStreak} completed days!`,
-                currentStreak,
-            ]);
-        }
-    }, [currentStreak]);
-
-    const calendar = useMemo(() => {
-        const year = calendarDate.getFullYear();
-        const month = calendarDate.getMonth();
-        const first = new Date(year, month, 1);
-        const last = new Date(year, month + 1, 0);
-
-        let offset = first.getDay();
-
-        if (offset === 0) {
-            offset = 6;
-        } else {
-            offset--;
-        }
-
-        const days = [];
-
-        for (let i = 0; i < offset; i++) {
-            days.push(null);
-        }
-
-        for (let i = 1; i <= last.getDate(); i++) {
-            days.push(i);
-        }
-
-        return {
-            year,
-            month,
-            days,
-        };
-    }, [calendarDate]);
-
-    const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    const canGoNext = calendarDate < currentMonthStart;
-
-    const changeMonth = (amount) => {
-        const next = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + amount, 1);
-        if (next > currentMonthStart) {
-            return;
-        }
-        setCalendarDate(next);
+    const goBack = () => {
+        if (router.canGoBack()) router.back();
+        else router.replace("/(tabs)");
     };
-
-    const reset = () => {
-        Alert.alert(
-            "Reset Habit",
-            "This action cannot be undone. All completed days and progress will be removed.",
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-                {
-                    text: "Reset",
-                    style: "destructive",
-                    onPress: () => resetHabit(habit.id),
-                },
-            ]
-        );
-    };
-
-    const accuracyColor = accuracy >= 90 ? colors.green : accuracy >= 50 ? colors.orange : colors.danger;
-
-    if (!habit) {
-        return (
-            <Screen>
-                <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-                    <ActivityIndicator />
-                </View>
-            </Screen>
-        );
-    }
 
     return (
         <Screen>
             <View style={s.header}>
-                <Pressable onPress={() => router.back()} style={s.backButton}>
-                    <Ionicons name="chevron-back" size={28} color={colors.text} />
-                </Pressable>
-
-                <Pressable style={s.editButton} onPress={() => router.push(`/edit/${habit.id}`)}>
-                    <Text style={s.editText}>Edit</Text>
-                </Pressable>
+                <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
+                <RoundButton icon="pencil" label="Edit habit" onPress={() => router.push(`/edit/${habit.id}`)} />
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
-                <View style={s.hero}>
-                    <MaterialCommunityIcons name={habit.emoji || "star-outline"} size={60} color={colors.text} />
-
-                    <Text style={s.name}>{habit.name}</Text>
-
-                    <LinearGradient colors={["#140C08", "#3A2418", "#2A1D14", "#140C08"]} style={s.streakBox}>
-                        <Ionicons name="flame" size={18} color={colors.orange} />
-                        <Text style={s.streakText}>
-                            {" "}
-                            {currentStreak} day{currentStreak !== 1 ? "s" : ""}
-                        </Text>
-                    </LinearGradient>
-                </View>
-
-                <View style={s.timelineRow}>
-                    {milestones.map((day, index) => {
-                        const previous = index === 0 ? 0 : milestones[index - 1];
-                        const progress = Math.max(0, Math.min(1, (currentStreak - previous) / (day - previous)));
-                        const reached = currentStreak >= day;
-
-                        return (
-                            <View key={day} style={s.stepContainer}>
-                                {index > 0 && (
-                                    <View style={s.lineSegment}>
-                                        <View style={[s.lineSegmentFill, { width: `${progress * 100}%` }]} />
-                                    </View>
-                                )}
-
-                                <View style={s.dotWrapper}>
-                                    <View style={[s.circle, reached && s.circleDone]} />
-                                </View>
-
-                                <Text style={s.dayLabel}>Day {day}</Text>
-                            </View>
-                        );
-                    })}
-                </View>
-
-                <View style={s.accuracy}>
-                    <View style={s.accuracyLeft}>
-                        <View style={s.iconContainer}>
-                            <Ionicons name="stats-chart" size={24} color={colors.text} />
-                        </View>
-
-                        <Text style={s.accuracyTitle}>Accuracy</Text>
+            <View style={s.body}>
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                    <View style={s.hero}>
+                        <MaterialCommunityIcons name={habit.emoji || "star-outline"} size={40} color={colors.orange} />
+                        <Text style={s.name} numberOfLines={2}>{habit.name}</Text>
                     </View>
 
-                    {accuracy === 100 ? (
-                        <LinearGradient colors={["#0E2E1A", "#1F5A33", "#16512A", "#0B2A15"]} style={s.accuracyValue}>
-                            <Text style={s.accuracyText}>{accuracy}%</Text>
-                        </LinearGradient>
-                    ) : (
-                        <View style={[s.accuracyValue, { backgroundColor: accuracyColor }]}>
-                            <Text style={s.accuracyText}>{accuracy}%</Text>
-                        </View>
-                    )}
-                </View>
-
-                <View style={s.calendar}>
-                    <View style={s.monthHeader}>
-                        <Text style={s.month}>
-                            {months[calendar.month]} {calendar.year}
-                        </Text>
-
-                        <View style={s.arrows}>
-                            <Pressable onPress={() => changeMonth(-1)}>
-                                <Text style={s.arrow}>‹</Text>
-                            </Pressable>
-
-                            <Pressable disabled={!canGoNext} onPress={() => changeMonth(1)}>
-                                <Text style={[s.arrow, !canGoNext && s.disabledArrow]}>›</Text>
-                            </Pressable>
-                        </View>
+                    <View style={[s.card, s.stats]}>
+                        <Stat value={habit.streak} label="Current streak" />
+                        <Stat value={getBestStreak(habit)} label="Best streak" />
+                        <Stat value={`${habit.completion_percentage}%`} label="Last 30 days" />
                     </View>
 
-                    <View style={s.week}>
-                        {weekdays.map((day) => (
-                            <Text key={day} style={s.weekDay}>
-                                {day}
-                            </Text>
-                        ))}
-                    </View>
+                    <NextMilestone streak={habit.streak} />
+                    <Calendar completions={habit.completions || []} />
+                </ScrollView>
 
-                    <View style={s.grid}>
-                        {calendar.days.map((day, index) => {
-                            if (!day) {
-                                return <View key={index} style={s.cell} />;
-                            }
-
-                            const date = `${calendar.year}-${String(calendar.month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-                            const completed = completedDays.has(date);
-                            const isCurrent = date === today();
-
-                            return (
-                                <View key={index} style={s.cell}>
-                                    <View style={[s.date, completed && s.completedDate, isCurrent && !completed && s.currentDate]}>
-                                        <Text style={[s.dateText, completed && s.completedText, isCurrent && !completed && s.currentText]}>
-                                            {day}
-                                        </Text>
-                                    </View>
-                                </View>
-                            );
-                        })}
-                    </View>
-                </View>
-
-                <View style={s.resetWrapper}>
-                    <Pressable style={s.resetButton} onPress={reset}>
-                        <Ionicons name="refresh-outline" size={20} color={colors.text} />
-                        <Text style={s.resetText}>Reset Habit</Text>
-                    </Pressable>
-                </View>
-            </ScrollView>
+                <BottomButton
+                    title={done ? "Done today. Undo" : "Mark today as done"}
+                    dark={done}
+                    onPress={() => completeHabit(habit.id)}
+                />
+            </View>
         </Screen>
     );
 }
 
 const s = StyleSheet.create({
     header: {
-        height: 55,
-        paddingHorizontal: 20,
         flexDirection: "row",
         justifyContent: "space-between",
-        alignItems: "center",
+        paddingHorizontal: 20,
+        paddingVertical: 10,
     },
 
-    backButton: {
-        width: 46,
-        height: 46,
-        borderRadius: 100,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-
-    editButton: {
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: 100,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-
-    editText: {
-        color: colors.text,
-        fontSize: 17,
-        fontWeight: "600",
+    body: {
+        flex: 1,
     },
 
     content: {
         paddingHorizontal: 20,
-        paddingBottom: 70,
+        paddingBottom: 100,
     },
 
     hero: {
         alignItems: "center",
-        marginTop: 30,
+        marginBottom: 20,
     },
 
     name: {
         color: colors.text,
-        fontSize: 32,
+        fontSize: 28,
         fontWeight: "800",
-        marginTop: 5,
+        textAlign: "center",
+        marginTop: 8,
     },
 
-    streakBox: {
-        marginTop: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 12,
-        paddingVertical: 5,
+    card: {
+        backgroundColor: colors.card,
         borderRadius: 20,
         borderWidth: 1,
         borderColor: colors.border,
+        padding: 16,
+        marginBottom: 12,
     },
 
-    streakText: {
-        color: colors.text,
-        fontSize: 13,
-        fontWeight: "700",
-    },
-
-    timelineRow: {
+    stats: {
         flexDirection: "row",
-        alignItems: "center",
-        marginTop: 30,
+        paddingHorizontal: 8,
     },
 
-    stepContainer: {
+    stat: {
         flex: 1,
         alignItems: "center",
     },
 
-    lineSegment: {
-        position: "absolute",
-        top: 8,
-        left: "-50%",
-        right: "50%",
-        height: 2,
-        backgroundColor: colors.borderSoft,
-    },
-
-    lineSegmentFill: {
-        height: "100%",
-        backgroundColor: colors.orange,
-    },
-
-    dotWrapper: {
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        backgroundColor: colors.card,
-        justifyContent: "center",
-        alignItems: "center",
-        zIndex: 2,
-    },
-
-    circle: {
-        width: 16,
-        height: 16,
-        borderRadius: 8,
-        backgroundColor: colors.borderSoft,
-    },
-
-    circleDone: {
-        backgroundColor: colors.orange,
-    },
-
-    dayLabel: {
-        marginTop: 12,
-        color: colors.muted,
-        fontSize: 11,
-        fontWeight: "700",
-    },
-
-    accuracy: {
-        marginTop: 25,
-        padding: 20,
-        borderRadius: 26,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-
-    accuracyLeft: {
-        flexDirection: "row",
-        alignItems: "center",
-    },
-
-    iconContainer: {
-        marginRight: 12,
-    },
-
-    accuracyTitle: {
+    statValue: {
         color: colors.text,
-        fontSize: 18,
-        fontWeight: "700",
-    },
-
-    accuracyValue: {
-        paddingHorizontal: 14,
-        paddingVertical: 7,
-        borderRadius: 16,
-    },
-
-    accuracyText: {
-        color: colors.text,
+        fontSize: 24,
         fontWeight: "800",
     },
 
-    calendar: {
-        marginTop: 20,
-        padding: 20,
-        borderRadius: 26,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
+    statLabel: {
+        color: colors.muted,
+        fontSize: 13,
+        marginTop: 2,
     },
 
-    monthHeader: {
+    nextRow: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
+        justifyContent: "space-between",
+    },
+
+    nextTitle: {
+        color: colors.text,
+        fontSize: 16,
+        fontWeight: "600",
+    },
+
+    nextLeft: {
+        color: colors.muted,
+        fontSize: 13,
+    },
+
+    bar: {
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: colors.track,
+        marginTop: 12,
+        overflow: "hidden",
+    },
+
+    barFill: {
+        height: "100%",
+        borderRadius: 4,
+        backgroundColor: colors.orange,
+    },
+
+    monthRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: 8,
     },
 
     month: {
+        flex: 1,
         color: colors.text,
-        fontSize: 20,
+        fontSize: 17,
         fontWeight: "700",
     },
 
-    arrows: {
-        flexDirection: "row",
-        gap: 20,
-    },
-
     arrow: {
-        color: colors.text,
-        fontSize: 38,
-    },
-
-    disabledArrow: {
-        opacity: 0.3,
-    },
-
-    week: {
-        flexDirection: "row",
-        marginTop: 16,
-    },
-
-    weekDay: {
-        flex: 1,
-        textAlign: "center",
-        color: colors.muted,
-        fontWeight: "800",
-        fontSize: 13,
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
     },
 
     grid: {
         flexDirection: "row",
         flexWrap: "wrap",
-        marginTop: 10,
+    },
+
+    weekday: {
+        width: "14.28%",
+        color: colors.muted,
+        fontSize: 12,
+        fontWeight: "600",
+        textAlign: "center",
+        marginBottom: 6,
     },
 
     cell: {
         width: "14.28%",
-        height: 50,
-        justifyContent: "center",
+        height: 40,
         alignItems: "center",
+        justifyContent: "center",
     },
 
-    date: {
+    day: {
         width: 34,
         height: 34,
         borderRadius: 17,
-        justifyContent: "center",
         alignItems: "center",
+        justifyContent: "center",
     },
 
-    completedDate: {
+    dayDone: {
         backgroundColor: colors.orangeSoft,
     },
 
-    currentDate: {
-        borderWidth: 1,
+    dayToday: {
+        borderWidth: 2,
         borderColor: colors.orange,
     },
 
-    dateText: {
+    dayTodayDone: {
+        backgroundColor: colors.orange,
+    },
+
+    dayText: {
         color: colors.text,
-        fontSize: 16,
+        fontSize: 15,
+        fontWeight: "600",
     },
 
-    completedText: {
+    dayTextFuture: {
+        color: colors.ring,
+    },
+
+    dayTextDone: {
         color: colors.orange,
-        fontWeight: "800",
     },
 
-    currentText: {
-        color: colors.orange,
-    },
-
-    resetWrapper: {
-        marginTop: 20,
-        alignItems: "center",
-    },
-
-    resetButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 20,
-        paddingVertical: 12,
-        borderRadius: 100,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-
-    resetText: {
-        color: colors.text,
-        fontSize: 16,
-        fontWeight: "700",
+    dayTextTodayDone: {
+        color: colors.onOrange,
     },
 });

@@ -1,60 +1,26 @@
 import { View, Text, StyleSheet, Switch } from "react-native";
 import { useState, useEffect } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { colors } from "../../theme";
-import { requestNotificationPermission, scheduleHabitReminder, removeReminder } from "../../utils/notifications";
-
-const REMINDER_STORAGE_KEY = "@habit_reminder_enabled";
+import { askForPermission, isDailyReminderOn, setDailyReminder } from "../../utils/notifications";
 
 export default function ReminderCard() {
     const [enabled, setEnabled] = useState(false);
     const [loading, setLoading] = useState(true);
-    const reminderHour = 20;
-    const reminderMinute = 0;
 
     useEffect(() => {
-        const loadPreference = async () => {
-            try {
-                const saved = await AsyncStorage.getItem(REMINDER_STORAGE_KEY);
-                const isEnabled = saved === null ? true : saved === "true";
-                setEnabled(isEnabled);
-
-                if (isEnabled) {
-                    const allowed = await requestNotificationPermission();
-                    if (allowed) {
-                        await scheduleHabitReminder(reminderHour, reminderMinute);
-                    }
-                } else {
-                    await removeReminder();
-                }
-            } catch (error) {
-                console.error("Failed to load reminder preference:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadPreference();
+        isDailyReminderOn().then((on) => {
+            setEnabled(on);
+            setLoading(false);
+        });
     }, []);
 
     const toggleReminder = async (value) => {
         setEnabled(value);
-        try {
-            await AsyncStorage.setItem(REMINDER_STORAGE_KEY, String(value));
-
-            if (value) {
-                const allowed = await requestNotificationPermission();
-                if (allowed) {
-                    await scheduleHabitReminder(reminderHour, reminderMinute);
-                } else {
-                    setEnabled(false);
-                    await AsyncStorage.setItem(REMINDER_STORAGE_KEY, "false");
-                }
-            } else {
-                await removeReminder();
-            }
-        } catch (error) {
-            console.error("Failed to save reminder preference:", error);
+        if (value && !(await askForPermission())) {
+            setEnabled(false);
+            return;
         }
+        await setDailyReminder(value);
     };
 
     if (loading) {

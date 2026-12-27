@@ -2,8 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
-import { today, getCurrentStreak, getLast30Days, isCompletedOnDate } from "../utils/dates";
-import * as Notifications from "expo-notifications";
+import { today, formatDate, getCurrentStreak, getLast30Days, isCompletedOnDate, milestones } from "../utils/dates";
+import { syncReminders } from "../utils/notifications";
 
 const HabitContext = createContext();
 
@@ -14,21 +14,23 @@ export const HabitProvider = ({ children }) => {
     const [loadError, setLoadError] = useState(false);
     const [achievementPopup, setAchievementPopup] = useState(null);
 
-    const calculateLocalStats = (completions) => {
+    const calculateLocalStats = ({ completions, created_at }) => {
         const dates = new Set(
             (completions || []).filter(c => c.completed).map(c => c.date.slice(0, 10))
         );
-        const last30Days = getLast30Days();
-        const doneInPeriod = last30Days.filter(day => dates.has(day)).length;
+        // a new habit only counts the days since it was created
+        const created = formatDate(created_at);
+        const days = getLast30Days().filter(day => day >= created);
+        const doneInPeriod = days.filter(day => dates.has(day)).length;
 
         return {
             total: dates.size,
             streak: getCurrentStreak({ completions }),
-            completion_percentage: Math.round((doneInPeriod / last30Days.length) * 100),
+            completion_percentage: Math.round((doneInPeriod / Math.max(1, days.length)) * 100),
         };
     };
 
-    const withStats = (habit) => ({ ...habit, ...calculateLocalStats(habit.completions) });
+    const withStats = (habit) => ({ ...habit, ...calculateLocalStats(habit) });
 
     const fetchHabits = async () => {
         try {
@@ -62,13 +64,19 @@ export const HabitProvider = ({ children }) => {
         fetchHabits();
     }, [authLoading, token]);
 
-    const addHabit = async (name, emoji = null) => {
+    // runs after loading and when a habit is added, deleted, renamed or gets a new time,
+    // but not on a check-off
+    const remindersReady = token && !loading && !loadError;
+    const reminderKey = habits.map(h => `${h.id} ${h.name} ${h.reminder_time}`).join("\n");
+
+    useEffect(() => {
+        if (remindersReady) syncReminders(habits);
+    }, [remindersReady, reminderKey]);
+
+    const addHabit = async (values) => {
         try {
-            const response = await api.post("/habits", {
-                name,
-                emoji,
-            });
-            const newHabit = response.data.data;
+            const response = await api.post("/habits", values);
+            const newHabit = withStats(response.data.data);
             setHabits(prev => [newHabit, ...prev]);
             return newHabit;
         } catch (error) {
@@ -101,22 +109,29 @@ export const HabitProvider = ({ children }) => {
         );
     };
 
+    const showMilestone = (habit, date) => {
+        const streak = getCurrentStreak({
+            completions: [...(habit.completions || []), { date, completed: true }],
+        });
+        if (!milestones.includes(streak)) return;
+        setAchievementPopup(["🏅", `${streak}-Day Streak!`, `You've completed ${habit.name} ${streak} days in a row!`]);
+    };
+
     const completeHabit = async (id) => {
         const habit = habits.find((habit) => habit.id === id);
         if (!habit) {
             return;
         }
 
-        try {
-            await Notifications.cancelScheduledNotificationAsync(`habit-${id}`);
-        } catch (e) { }
-
         const date = today();
+        const wasDone = isCompletedOnDate(habit, date);
         toggleDay(id, date);
         try {
             const response = await api.post(`/habits/${id}/complete`, { date });
             if (response.data?.unlocked_achievements?.length) {
                 setAchievementPopup(response.data.unlocked_achievements[0]);
+            } else if (!wasDone) {
+                showMilestone(habit, date);
             }
         } catch (error) {
             console.log("Complete error:", error.response?.data || error.message);
@@ -126,11 +141,6 @@ export const HabitProvider = ({ children }) => {
     };
 
     const deleteHabit = async (id) => {
-        // Cancel notification when habit is deleted too
-        try {
-            await Notifications.cancelScheduledNotificationAsync(`habit-${id}`);
-        } catch (e) { }
-
         setHabits((prev) => prev.filter((habit) => habit.id !== id));
         try {
             await api.delete(`/habits/${id}`);
@@ -144,7 +154,7 @@ export const HabitProvider = ({ children }) => {
         setHabits(prev =>
             prev.map(habit =>
                 habit.id === id
-                    ? { ...habit, completions: [], streak: 0, total: 0, completion_percentage: 0, last_completed_at: null }
+                    ? { ...habit, completions: [], streak: 0, total: 0, longest: 0, longest_streak: 0, completion_percentage: 0, last_completed_at: null }
                     : habit
             )
         );

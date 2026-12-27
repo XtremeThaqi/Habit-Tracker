@@ -5,6 +5,8 @@ export const months = [
 
 export const weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
+export const milestones = [10, 20, 30, 45, 60, 90, 120, 180, 365];
+
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function calculateCompletionRate(completed, total) {

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { saveAuthToken, clearAuthToken, getAuthToken } from "../api/api";
+import { cancelAllReminders } from "../utils/notifications";
 import { Alert } from "react-native";
 
 const AuthContext = createContext();
@@ -12,6 +13,13 @@ export const AuthProvider = ({ children }) => {
     const normalizeUser = (response) => {
         if (!response) return null;
         return response.data?.data ?? response.data ?? response;
+    };
+
+    const clearSession = async () => {
+        await clearAuthToken();
+        await cancelAllReminders();
+        setToken(null);
+        setUser(null);
     };
 
     useEffect(() => {
@@ -32,9 +40,7 @@ export const AuthProvider = ({ children }) => {
             console.log("Auth restore error:", error.response?.data || error.message);
             // only log out when the server refuses the token, not when it is offline
             if (error.response?.status === 401) {
-                await clearAuthToken();
-                setToken(null);
-                setUser(null);
+                await clearSession();
             }
         } finally {
             setLoading(false);
@@ -89,9 +95,7 @@ export const AuthProvider = ({ children }) => {
     const deleteAccount = async () => {
         try {
             await api.delete("/profile");
-            await clearAuthToken();
-            setToken(null);
-            setUser(null);
+            await clearSession();
 
             Alert.alert("Account Deleted", "Your account has been permanently removed.");
 
@@ -116,9 +120,7 @@ export const AuthProvider = ({ children }) => {
                     } catch (error) {
                         console.log("Logout API error:", error.response?.data || error.message);
                     }
-                    await clearAuthToken();
-                    setToken(null);
-                    setUser(null);
+                    await clearSession();
                 },
             },
         ]);
