@@ -42,6 +42,12 @@ class UpdateHabitRequest extends FormRequest
                 "date_format:H:i",
             ],
 
+            "reminder_time" => [
+                "sometimes",
+                "nullable",
+                "date_format:H:i",
+            ],
+
             'type' => ['sometimes','in:check,metric,timer'],
         ];
 

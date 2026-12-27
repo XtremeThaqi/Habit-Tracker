@@ -31,6 +31,10 @@ class HabitResource extends JsonResource
             $this->end_time,
 
 
+            "reminder_time" =>
+            $this->reminder_time,
+
+
             "created_at" =>
             $this->created_at?->toISOString(),
 

@@ -111,6 +111,8 @@ class HabitController extends Controller
         $habit->completions()
             ->delete();
 
+        $habit->recalculateStats();
+
         $habit->load(
             "completions"
         );

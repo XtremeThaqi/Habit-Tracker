@@ -65,6 +65,11 @@ class StoreHabitRequest extends FormRequest
                 "after_or_equal:start_time",
             ],
 
+            "reminder_time" => [
+                "nullable",
+                "date_format:H:i",
+            ],
+
             // habit type
             'type' => ['required','in:check,metric,timer'],
         ];

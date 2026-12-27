@@ -15,6 +15,7 @@ class Habit extends Model
         "emoji",
         "start_time",
         "end_time",
+        "reminder_time",
         // polymorphic habit fields
         "type",
         "target",
