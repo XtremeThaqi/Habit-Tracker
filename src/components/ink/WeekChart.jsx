@@ -1,11 +1,29 @@
 import { View } from "react-native";
+import Animated, { Easing, useAnimatedStyle } from "react-native-reanimated";
 import Text from "../Text";
 import { createStyles } from "../../utils/createStyles";
 import { getCurrentWeek, today } from "../../utils/dates";
+import { getPart } from "../../utils/motion";
 
 const BAR_HEIGHT = 70;
 
-export default function WeekChart({ habits }) {
+const easeOut = Easing.out(Easing.cubic);
+
+// the bars start one after another
+function Bar({ day, index, grow }) {
+    const s = useStyles();
+    const growStyle = useAnimatedStyle(() => ({
+        transform: [{ scaleY: getPart(grow.value, index * 0.05, 0.7, easeOut) }],
+    }));
+
+    return (
+        <Animated.View
+            style={[s.bar, day.date === today() && s.todayBar, { height: (day.done / day.total) * BAR_HEIGHT }, growStyle]}
+        />
+    );
+}
+
+export default function WeekChart({ habits, grow }) {
     const s = useStyles();
     const week = getCurrentWeek(habits);
     const done = week.reduce((sum, day) => sum + day.done, 0);
@@ -19,14 +37,14 @@ export default function WeekChart({ habits }) {
             </View>
 
             <View style={s.week}>
-                {week.map((day) => {
+                {week.map((day, i) => {
                     const isToday = day.date === today();
                     const isFuture = day.date > today();
                     return (
                         <View key={day.date} style={s.day}>
                             <Text style={[s.count, isToday && s.todayCount]}>{isFuture ? "" : day.done}</Text>
                             {day.done > 0 ? (
-                                <View style={[s.bar, isToday && s.todayBar, { height: (day.done / day.total) * BAR_HEIGHT }]} />
+                                <Bar day={day} index={i} grow={grow} />
                             ) : (
                                 <View style={s.emptyBar} />
                             )}
@@ -86,6 +104,7 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         width: "100%",
         borderRadius: 6,
         backgroundColor: colors.done,
+        transformOrigin: "bottom",
     },
 
     todayBar: {
