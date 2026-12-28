@@ -13,6 +13,11 @@ import { JetBrainsMono_400Regular } from "@expo-google-fonts/jetbrains-mono/400R
 import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono/500Medium";
 import { JetBrainsMono_600SemiBold } from "@expo-google-fonts/jetbrains-mono/600SemiBold";
 import { JetBrainsMono_700Bold } from "@expo-google-fonts/jetbrains-mono/700Bold";
+import { Archivo_400Regular } from "@expo-google-fonts/archivo/400Regular";
+import { Archivo_500Medium } from "@expo-google-fonts/archivo/500Medium";
+import { Archivo_600SemiBold } from "@expo-google-fonts/archivo/600SemiBold";
+import { Archivo_700Bold } from "@expo-google-fonts/archivo/700Bold";
+import { Archivo_800ExtraBold } from "@expo-google-fonts/archivo/800ExtraBold";
 import { LookProvider, useLook } from "../src/context/LookContext";
 import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
@@ -42,6 +47,11 @@ function App() {
         JetBrainsMono_500Medium,
         JetBrainsMono_600SemiBold,
         JetBrainsMono_700Bold,
+        Archivo_400Regular,
+        Archivo_500Medium,
+        Archivo_600SemiBold,
+        Archivo_700Bold,
+        Archivo_800ExtraBold,
         ...MaterialCommunityIcons.font,
     });
 
