@@ -8,7 +8,7 @@ import { useHabits } from "../context/HabitContext";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
-// shown by Details and Edit when there is no habit with this id
+// shown by Details, Edit and the timer when there is no habit with this id
 export default function HabitMissing() {
     const { loading } = useHabits();
     const { colors } = useLook().look;

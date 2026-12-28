@@ -23,14 +23,6 @@ class HabitResource extends JsonResource
             $this->emoji,
 
 
-            "start_time" =>
-            $this->start_time,
-
-
-            "end_time" =>
-            $this->end_time,
-
-
             "reminder_time" =>
             $this->reminder_time,
 

@@ -10,7 +10,6 @@ use App\Models\HabitCompletion;
 use App\Services\AchievementService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class HabitCompletionController extends Controller
@@ -79,27 +78,5 @@ class HabitCompletionController extends Controller
         $day->setCompleted(true, isset($values['done_at']) ? Carbon::parse($values['done_at'])->utc()->min(now()) : null);
 
         return $day;
-    }
-
-    public function index(
-        Request $request,
-        Habit $habit
-    ) {
-
-        $habit =
-            $request->user()
-            ->habits()
-            ->findOrFail(
-                $habit->id
-            );
-
-
-        return HabitCompletionResource::collection(
-
-            $habit->completions()
-                ->latest("date")
-                ->get()
-
-        );
     }
 }

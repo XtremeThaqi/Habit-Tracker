@@ -52,6 +52,7 @@ export const looks = {
             line: "#D9DBE0",
             text: "#0C0C0E",
             heading: "#0C0C0E",
+            soft: "#C9CBD1", // text on the black of the finished day
             muted: "#5B5F69",
             faint: "#D3D5DA",
             accent: "#FF4D14",
@@ -147,7 +148,6 @@ export const looks = {
         },
         card: { backgroundColor: "#0F1713", borderWidth: 1, borderColor: "#24352B" },
         field: { borderWidth: 1, borderColor: "#24352B" },
-        round: { backgroundColor: "#0F1713" },
         colors: {
             bg: "#0A100D",
             sheet: "#0A100D",
@@ -155,7 +155,7 @@ export const looks = {
             line: "#24352B",
             text: "#E6F3EB",
             heading: "#8AA296",
-            soft: "#B9CBC0", // name of a habit that isn't done
+            soft: "#B9CBC0", // name of a habit that isn't done, and the lines of the boot
             muted: "#8AA296",
             faint: "#1A2A21",
             accent: "#6CF2A4",
@@ -177,6 +177,8 @@ export const looks = {
             hint: "#6CF2A4",
             fill: "#1F4A33",
             tabBar: "#101814",
+            boot: "#050806", // the background of the boot
+            bootTime: "#7F978A",
             overlay: "rgba(0, 0, 0, 0.6)",
             shadow: "#000000",
         },

@@ -48,22 +48,6 @@ class HabitController extends Controller
         );
     }
 
-    public function show(
-        Request $request,
-        Habit $habit
-    ): HabitResource {
-        $habit = $request->user()
-            ->habits()
-            ->with("completions")
-            ->findOrFail(
-                $habit->id
-            );
-
-        return new HabitResource(
-            $habit
-        );
-    }
-
     public function update(
         UpdateHabitRequest $request,
         Habit $habit

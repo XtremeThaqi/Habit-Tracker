@@ -10,7 +10,7 @@ import { createStyles } from "../../utils/createStyles";
 // "Read 10 pages" is shown as read-10-pages
 export const toCommand = (name) => name.trim().replace(/\s+/g, "-");
 
-export function Cursor() {
+function Cursor() {
     const s = useStyles();
     const time = useSharedValue(0);
     const blink = useAnimatedStyle(() => ({ opacity: time.value % 1 < 0.5 ? 1 : 0 }));

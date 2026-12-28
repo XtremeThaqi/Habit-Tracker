@@ -37,7 +37,7 @@ class HabitTest extends TestCase
 
     private function schedule(int $id): ?array
     {
-        return $this->getJson("/api/habits/$id")->json('data.schedule');
+        return collect($this->getJson('/api/habits')->json('data'))->firstWhere('id', $id)['schedule'];
     }
 
     // days

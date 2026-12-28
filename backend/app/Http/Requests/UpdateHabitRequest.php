@@ -32,18 +32,6 @@ class UpdateHabitRequest extends FormRequest
                 "max:32",
             ],
 
-            "start_time" => [
-                "sometimes",
-                "nullable",
-                "date_format:H:i",
-            ],
-
-            "end_time" => [
-                "sometimes",
-                "nullable",
-                "date_format:H:i",
-            ],
-
             "reminder_time" => [
                 "sometimes",
                 "nullable",

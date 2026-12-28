@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
@@ -105,6 +105,10 @@ export const HabitProvider = ({ children }) => {
         if (remindersReady) syncReminders(habits);
     }, [remindersReady, reminderKey]);
 
+    const waitForSaving = async () => {
+        while (Object.keys(saving.current).length > 0) await wait(100);
+    };
+
     const addHabit = async (values) => {
         try {
             const response = await api.post("/habits", values);
@@ -118,6 +122,7 @@ export const HabitProvider = ({ children }) => {
     };
 
     const updateHabit = async (id, updates) => {
+        await waitForSaving(); // the answer has all days, so it must know the last taps
         try {
             const response = await api.patch(`/habits/${id}`, updates);
             const updatedHabit = response.data.data;
@@ -164,7 +169,7 @@ export const HabitProvider = ({ children }) => {
     // it is over when the user closes it
     const finishDay = async ({ date, point, tappedAt }) => {
         await wait(tappedAt + 1000 - Date.now());
-        while (Object.keys(saving.current).length > 0) await wait(100);
+        await waitForSaving();
         const key = `@habit_day_done_${user?.id}`;
         if (lastTap.current !== tappedAt || !isDayDone(date, (habit) => isCompletedOnDate(habit, date))) return;
         if ((await AsyncStorage.getItem(key)) === date) return;

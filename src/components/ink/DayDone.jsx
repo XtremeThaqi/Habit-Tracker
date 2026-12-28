@@ -87,7 +87,7 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     },
 
     text: {
-        color: "#C9CBD1",
+        color: colors.soft,
         fontFamily: fonts.regular,
         fontSize: 18,
         lineHeight: 26,

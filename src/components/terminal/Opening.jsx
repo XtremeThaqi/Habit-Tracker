@@ -146,7 +146,7 @@ export default function Opening({ isFull, onEnd }) {
 const useStyles = createStyles(({ colors, fonts }) => ({
     screen: {
         flex: 1,
-        backgroundColor: "#050806",
+        backgroundColor: colors.boot,
     },
 
     log: {
@@ -155,14 +155,14 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     },
 
     line: {
-        color: "#B9CBC0",
+        color: colors.soft,
         fontFamily: fonts.regular,
         fontSize: 11.5,
         lineHeight: LINE,
     },
 
     time: {
-        color: "#7F978A",
+        color: colors.bootTime,
     },
 
     ok: {

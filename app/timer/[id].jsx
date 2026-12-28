@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useKeepAwake } from "expo-keep-awake";
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
@@ -33,6 +33,12 @@ function Timer({ habit }) {
     const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     const part = 1 - seconds / total;
     const fill = useSharedValue(part);
+    const openedAt = useRef(performance.now());
+
+    // the second tap of a fast double tap on Start would hit a button of this page
+    const press = (action) => {
+        if (performance.now() - openedAt.current > 600) action();
+    };
 
     useKeepAwake(undefined, { suppressDeactivateWarnings: true });
 
@@ -60,8 +66,8 @@ function Timer({ habit }) {
             fill={fill}
             isRunning={isRunning}
             onClose={goBack}
-            onPause={() => (isRunning ? pause(habit.id) : start(habit))}
-            onFinish={() => finish(habit.id)}
+            onPause={() => press(() => (isRunning ? pause(habit.id) : start(habit)))}
+            onFinish={() => press(() => finish(habit.id))}
         />
     );
 }

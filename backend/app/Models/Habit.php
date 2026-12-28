@@ -13,8 +13,6 @@ class Habit extends Model
     protected $fillable = [
         "name",
         "emoji",
-        "start_time",
-        "end_time",
         "reminder_time",
         "type",
         "target",
@@ -22,8 +20,6 @@ class Habit extends Model
     ];
 
     protected $casts = [
-        "start_time" => "string",
-        "end_time" => "string",
         "schedule" => "array",
         "target" => "integer",
         "type" => "string",
