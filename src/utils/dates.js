@@ -135,6 +135,13 @@ export function getShortDate(date) {
     return `${d.getDate()} ${months[d.getMonth()].slice(0, 3)}`;
 }
 
+// "21 to 27 December" or "28 December to 3 January"
+export function getDateRange(first, last) {
+    const [from, to] = [first, last].map((date) => new Date(`${date}T12:00`));
+    const month = from.getMonth() === to.getMonth() ? "" : ` ${months[from.getMonth()]}`;
+    return `${from.getDate()}${month} to ${to.getDate()} ${months[to.getMonth()]}`;
+}
+
 // "Sun 27 Dec"
 export function getShortDay(date) {
     return `${dayNames[new Date(date).getDay()].slice(0, 3)} ${getShortDate(date)}`;

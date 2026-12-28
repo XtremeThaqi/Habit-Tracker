@@ -6,6 +6,7 @@ import Text from "../Text";
 import Up from "../Up";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
+import { getDateRange } from "../../utils/dates";
 import { getPart, useClock } from "../../utils/motion";
 
 function getCompareText(more) {
@@ -20,7 +21,7 @@ export default function WeekCount({ week, top }) {
     const s = useStyles();
     const clock = useClock(1100, useReducedMotion());
     const grow = useDerivedValue(() => getPart(clock.value, 0, 900));
-    const { done, total, more } = week;
+    const { days, done, total, more } = week;
 
     let text = `${done === 1 ? "habit" : "habits"} done out of ${total}.`;
     let compare = more === null ? null : getCompareText(more);
@@ -31,7 +32,10 @@ export default function WeekCount({ week, top }) {
 
     return (
         <View style={[s.page, { top: top + 103 }]}>
-            <Up clock={clock} delay={0}><Text style={s.title}>Your week</Text></Up>
+            <Up clock={clock} delay={0} style={s.top}>
+                <Text style={s.title}>Your week</Text>
+                <Text style={s.dates}>{getDateRange(days[0].date, days[6].date)}</Text>
+            </Up>
             <Text style={s.number} allowFontScaling={false}><CountUp value={done} grow={grow} /></Text>
             <Up clock={clock} delay={200} style={s.texts}>
                 <Text style={s.text}>{text}</Text>
@@ -42,7 +46,7 @@ export default function WeekCount({ week, top }) {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes }) => ({
     page: {
         position: "absolute",
         left: 20,
@@ -50,11 +54,24 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         pointerEvents: "none", // the taps are for the page behind it
     },
 
+    top: {
+        flexDirection: "row",
+        flexWrap: "wrap", // for very large letters on the phone
+        alignItems: "baseline",
+        columnGap: 10,
+    },
+
     title: {
         color: colors.text,
         fontFamily: fonts.chip,
         fontSize: 22,
         lineHeight: 28,
+    },
+
+    dates: {
+        color: colors.muted,
+        fontFamily: fonts.medium,
+        fontSize: sizes.small,
     },
 
     // iOS cuts numbers when lineHeight is smaller than the font, so the margins make it tight
