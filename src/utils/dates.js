@@ -5,7 +5,8 @@ export const months = [
 
 export const milestones = [10, 20, 30, 45, 60, 90, 120, 180, 365];
 
-const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
+export const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
+export const everyDay = [1, 2, 3, 4, 5, 6, 7];
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function today() {
@@ -20,10 +21,47 @@ export function formatDate(date) {
   return `${year}-${month}-${day}`;
 }
 
+// what was done on a day, or only started. Undefined when there is nothing
+export function getCompletion(habit, date) {
+  return habit.completions?.find((completion) => completion.date.startsWith(date));
+}
+
 export function isCompletedOnDate(habit, date) {
-  return habit.completions?.some(
-    (completion) => completion.completed && formatDate(completion.date) === date
-  ) || false;
+  return !!getCompletion(habit, date)?.completed;
+}
+
+// 1 = Monday, 7 = Sunday
+function getWeekday(date) {
+  return new Date(`${date}T12:00`).getDay() || 7;
+}
+
+// the days a habit is for: the last entry that already counts on this date
+export function getDays(habit, date = today()) {
+  const entry = (habit.schedule || []).filter(({ from }) => from <= date).pop();
+  return entry ? entry.days : everyDay;
+}
+
+export function isPlanned(habit, date = today()) {
+  return getDays(habit, date).includes(getWeekday(date));
+}
+
+// "Tomorrow" or "Monday", for a habit that isn't planned today
+export function getNextDay(habit) {
+  for (let i = 1; i <= 7; i++) {
+    const date = new Date();
+    date.setDate(date.getDate() + i);
+    if (isPlanned(habit, formatDate(date))) return i === 1 ? "Tomorrow" : dayNames[date.getDay()];
+  }
+}
+
+// "Every day", "Monday to Friday", "Weekend" or "Mon, Wed, Fri"
+export function getDaysText(days, long) {
+  const text = days.join("");
+  if (text === "1234567") return "Every day";
+  if (text === "12345") return "Monday to Friday";
+  if (text === "67") return "Weekend";
+  const names = days.map((day) => dayNames[day % 7]);
+  return names.map((name) => (long ? name : name.slice(0, 3))).join(", ");
 }
 
 // the dates of all check-offs, like "2026-12-27"
@@ -46,18 +84,18 @@ export function getTodayLabel() {
 }
 
 // Monday to Sunday of this week.
-// total = habits that existed that day, done = how many of them were done. Both are 0 for future days
+// total = habits that were planned that day, done = how many of them were done. Both are 0 for future days
 export function getCurrentWeek(habits) {
   const now = new Date();
   const mondayOffset = (now.getDay() + 6) % 7;
   return weekLetters.map((label, i) => {
     const date = formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i));
-    const existing = date > today() ? [] : habits.filter((habit) => formatDate(habit.created_at) <= date);
+    const planned = date > today() ? [] : habits.filter((habit) => formatDate(habit.created_at) <= date && isPlanned(habit, date));
     return {
       label,
       date,
-      total: existing.length,
-      done: existing.filter((habit) => isCompletedOnDate(habit, date)).length,
+      total: planned.length,
+      done: planned.filter((habit) => isCompletedOnDate(habit, date)).length,
     };
   });
 }
@@ -112,51 +150,37 @@ export function getLastWeeks(count) {
   );
 }
 
-// the days in a row that end on this date
-function countBack(doneDays, date) {
+// the streak after each day, from the first check-off to today.
+// A day off changes nothing, and today breaks nothing while it is open
+function getStreaks(habit) {
+  const doneDays = getDoneDays(habit);
+  const [first] = [...doneDays].sort();
+  const streaks = [];
+  if (!first) return streaks;
+
   let streak = 0;
-  while (doneDays.has(formatDate(date))) {
-    streak++;
-    date.setDate(date.getDate() - 1);
+  const date = new Date(`${first}T12:00`);
+  while (formatDate(date) <= today()) {
+    const day = formatDate(date);
+    if (isPlanned(habit, day)) {
+      if (doneDays.has(day)) streak++;
+      else if (day !== today()) streak = 0;
+    }
+    streaks.push(streak);
+    date.setDate(date.getDate() + 1);
   }
-  return streak;
+  return streaks;
 }
 
 export function getCurrentStreak(habit) {
-  const doneDays = getDoneDays(habit);
-  const date = new Date();
-  if (!doneDays.has(formatDate(date))) date.setDate(date.getDate() - 1);
-  return countBack(doneDays, date);
-}
-
-// the streak on each of the last days. Today still has the streak of yesterday until it is done
-export function getDailyStreaks(habit, count) {
-  const doneDays = getDoneDays(habit);
-  const before = new Date();
-  before.setDate(before.getDate() - count);
-  let streak = countBack(doneDays, before);
-  return getLastDays(count).map((day) => {
-    if (doneDays.has(day)) streak++;
-    else if (day !== today()) streak = 0;
-    return streak;
-  });
+  return getStreaks(habit).pop() || 0;
 }
 
 export function getBestStreak(habit) {
-  const dates = [...getDoneDays(habit)].sort();
-  if (!dates.length) return 0;
-  let best = 1;
-  let current = 1;
-  for (let i = 1; i < dates.length; i++) {
-    const previous = new Date(dates[i - 1]);
-    const currentDate = new Date(dates[i]);
-    const diff = (currentDate - previous) / (1000 * 60 * 60 * 24);
-    if (diff === 1) {
-      current++;
-      best = Math.max(best, current);
-    } else {
-      current = 1;
-    }
-  }
-  return best;
+  return Math.max(0, ...getStreaks(habit));
+}
+
+// the streak on each of the last days
+export function getDailyStreaks(habit, count) {
+  return [...Array(count).fill(0), ...getStreaks(habit)].slice(-count);
 }

@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { View, Pressable, ScrollView, KeyboardAvoidingView, useWindowDimensions } from "react-native";
+import { useRef, useState } from "react";
+import { Keyboard, View, Pressable, ScrollView, KeyboardAvoidingView } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Screen from "./Screen";
 import BottomButton from "./BottomButton";
+import DayPicker from "./DayPicker";
+import { CountCard, MinutesCard } from "./GoalCard";
+import IconPicker from "./IconPicker";
 import TimePicker from "./TimePicker";
+import TypePicker from "./TypePicker";
 import Row from "./Row";
 import Toggle from "./Toggle";
 import Heading from "./Heading";
@@ -14,51 +18,53 @@ import { useParts } from "./parts";
 import { ICON_CATEGORIES, suggestIcon } from "../data/icons";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
+import { everyDay, getDays, getDaysText } from "../utils/dates";
+import { getType, units } from "../utils/goals";
 import { DEFAULT_TIME, askForPermission } from "../utils/notifications";
 
-const CATEGORIES = Object.keys(ICON_CATEGORIES);
-const FIRST_ICON = ICON_CATEGORIES[CATEGORIES[0]][0].name;
-const GAP = 9;
-
-function findCategory(icon) {
-    return CATEGORIES.find((name) => ICON_CATEGORIES[name].some((item) => item.name === icon));
-}
+const FIRST_ICON = Object.values(ICON_CATEGORIES)[0][0].name;
 
 // used by New habit and Edit habit. onSave returns false when saving fails
 export default function HabitForm({ title, command, buttonText, errorText, habit, onSave, children }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const { PageTop } = useParts();
-    const { width } = useWindowDimensions();
     const [name, setName] = useState(habit?.name || "");
     const [icon, setIcon] = useState(habit?.emoji || FIRST_ICON);
     const [iconPicked, setIconPicked] = useState(!!habit);
-    const [category, setCategory] = useState(findCategory(icon) || CATEGORIES[0]);
+    const [showIcons, setShowIcons] = useState(false);
+    const oldType = habit ? getType(habit) : "check";
+    const [type, setType] = useState(oldType);
+    const [count, setCount] = useState(oldType === "metric" ? habit.target : 8);
+    const [unit, setUnit] = useState((oldType === "metric" && habit.unit) || units[0]);
+    const [minutes, setMinutes] = useState(oldType === "timer" ? habit.target : 25);
+    const [days, setDays] = useState(habit ? getDays(habit) : everyDay);
     const [reminderOn, setReminderOn] = useState(!!habit?.reminder_time);
     const [time, setTime] = useState(habit?.reminder_time || DEFAULT_TIME);
     const [showPicker, setShowPicker] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const isSaving = useRef(false); // the state is too slow for a fast double press
-    const chips = useRef(null);
-    const chipX = useRef({});
+    const scroll = useRef(null);
+    const goalY = useRef(0);
+    const isTyping = useRef(false); // an own word for the unit
 
-    const iconWidth = (width - 40 - GAP * 4) / 5 - 0.1; // a bit less, so five always fit
-
-    const showChip = () => {
-        chips.current?.scrollTo({ x: Math.max(0, (chipX.current[category] || 0) - 20), animated: false });
+    // when the keyboard is there the page is smaller, so the field of the own word moves up
+    const showField = () => {
+        if (isTyping.current) scroll.current?.scrollTo({ y: goalY.current });
     };
-
-    useEffect(showChip, [category]);
 
     const changeName = (value) => {
         setName(value);
         setError("");
         if (iconPicked) return;
         const suggested = suggestIcon(value);
-        if (!suggested) return;
-        setIcon(suggested);
-        setCategory(findCategory(suggested) || category);
+        if (suggested) setIcon(suggested);
+    };
+
+    const openIcons = () => {
+        Keyboard.dismiss();
+        setShowIcons(true);
     };
 
     const pickIcon = (value) => {
@@ -80,6 +86,10 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
             name: name.trim(),
             emoji: icon,
             reminder_time: reminderOn ? time : null,
+            type,
+            ...(type === "metric" && { target: count, unit: unit.trim() || units[0] }),
+            ...(type === "timer" && { target: minutes }),
+            days,
         });
         if (saved) return;
         isSaving.current = false;
@@ -96,13 +106,18 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
         <KeyboardAvoidingView behavior="padding" style={s.keyboard}>
             <Screen top={<PageTop title={title} command={command} onClose={close} />}>
                 <ScrollView
+                    ref={scroll}
+                    onLayout={showField}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={s.content}
                     keyboardShouldPersistTaps="handled"
                     keyboardDismissMode="on-drag"
                 >
                     <View style={s.nameCard}>
-                        <MaterialCommunityIcons name={icon} size={30} color={colors.accent} />
+                        <Pressable style={s.icon} onPress={openIcons} accessibilityRole="button" accessibilityLabel="Change icon">
+                            <MaterialCommunityIcons name={icon} size={27} color={colors.accent} />
+                            <MaterialCommunityIcons name="chevron-down" size={16} color={colors.muted} />
+                        </Pressable>
                         <TextField
                             value={name}
                             onChangeText={changeName}
@@ -114,56 +129,32 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
                     </View>
                     {error ? <Text style={s.error}>{error}</Text> : null}
 
-                    <Heading style={s.heading}>Icon</Heading>
-                    <ScrollView
-                        ref={chips}
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        keyboardShouldPersistTaps="handled"
-                        style={s.chips}
-                        contentContainerStyle={s.chipsContent}
-                    >
-                        {CATEGORIES.map((item) => (
-                            <Pressable
-                                key={item}
-                                onPress={() => setCategory(item)}
-                                onLayout={(event) => {
-                                    chipX.current[item] = event.nativeEvent.layout.x;
-                                    if (item === category) showChip();
-                                }}
-                                style={[s.chip, category === item && s.chipActive]}
-                            >
-                                <Text style={[s.chipText, category === item && s.chipTextActive]}>{item}</Text>
-                            </Pressable>
-                        ))}
-                    </ScrollView>
-
-                    <View style={s.grid}>
-                        {ICON_CATEGORIES[category].map((item) => {
-                            const selected = icon === item.name;
-                            return (
-                                <Pressable
-                                    key={item.name}
-                                    onPress={() => pickIcon(item.name)}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={item.name}
-                                    style={[s.icon, { width: iconWidth }, selected && s.iconActive]}
-                                >
-                                    <MaterialCommunityIcons
-                                        name={item.name}
-                                        size={27}
-                                        color={selected ? colors.selectedText : colors.text}
-                                    />
-                                </Pressable>
-                            );
-                        })}
+                    <Heading>Type</Heading>
+                    <TypePicker type={type} onPick={setType} />
+                    <View onLayout={(event) => { goalY.current = event.nativeEvent.layout.y; }}>
+                        {type === "metric" && (
+                            <CountCard
+                                value={count}
+                                onChange={setCount}
+                                unit={unit}
+                                onUnit={setUnit}
+                                onType={(value) => { isTyping.current = value; }}
+                            />
+                        )}
+                        {type === "timer" && <MinutesCard value={minutes} onChange={setMinutes} />}
                     </View>
+
+                    <View style={s.daysTop}>
+                        <Heading>Days</Heading>
+                        <Text style={s.daysText}>{getDaysText(days)}</Text>
+                    </View>
+                    <DayPicker days={days} onChange={setDays} />
 
                     <View style={s.reminder}>
                         <Row
                             icon="bell-outline"
                             title="Remind me"
-                            text={reminderOn ? `Every day at ${time}` : "Off"}
+                            text={reminderOn ? `${getDaysText(days)} at ${time}` : "Off"}
                             height={70}
                             onPress={reminderOn ? () => setShowPicker(true) : null}
                         >
@@ -174,7 +165,9 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
                     {children}
                 </ScrollView>
 
-                <BottomButton title={buttonText} onPress={save} disabled={!name.trim()} loading={saving} />
+                <BottomButton title={buttonText} onPress={save} disabled={!name.trim()} loading={saving} style={s.button} />
+
+                {showIcons && <IconPicker icon={icon} onPick={pickIcon} onClose={() => setShowIcons(false)} />}
 
                 {showPicker && (
                     <TimePicker time={time} onPick={setTime} onClose={() => setShowPicker(false)} />
@@ -184,7 +177,7 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, sizes, radius, card, field, formTop, buttonRadius }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, radius, card, field, formTop }) => ({
     keyboard: {
         flex: 1,
         backgroundColor: colors.sheet,
@@ -200,9 +193,20 @@ const useStyles = createStyles(({ colors, fonts, sizes, radius, card, field, for
         height: 66,
         flexDirection: "row",
         alignItems: "center",
-        paddingLeft: 16,
+        paddingLeft: 8,
         ...card,
         ...field,
+    },
+
+    icon: {
+        width: 62,
+        height: 46,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 2,
+        borderRadius: Math.min(radius, 14),
+        backgroundColor: colors.iconBox,
     },
 
     input: {
@@ -212,7 +216,7 @@ const useStyles = createStyles(({ colors, fonts, sizes, radius, card, field, for
         color: colors.text,
         fontFamily: fonts.bold,
         fontSize: sizes.input,
-        paddingHorizontal: 14,
+        paddingHorizontal: 12,
         outlineStyle: "none", // web only
     },
 
@@ -223,69 +227,24 @@ const useStyles = createStyles(({ colors, fonts, sizes, radius, card, field, for
         marginTop: 10,
     },
 
-    heading: {
-        marginTop: 20,
-    },
-
-    // the chips scroll to the edge of the phone
-    chips: {
-        marginHorizontal: -20,
-        flexGrow: 0,
-    },
-
-    chipsContent: {
-        paddingHorizontal: 20,
-        gap: 8,
-    },
-
-    chip: {
-        height: 42,
-        justifyContent: "center",
-        paddingHorizontal: sizes.chipSpace,
-        ...card,
-        borderRadius: Math.min(buttonRadius, 21),
-        borderWidth: 1,
-        borderColor: colors.line,
-    },
-
-    chipActive: {
-        backgroundColor: colors.done,
-        borderColor: colors.done,
-    },
-
-    chipText: {
-        color: colors.text,
-        fontFamily: fonts.chip,
-        fontSize: 15,
-    },
-
-    chipTextActive: {
-        color: colors.onDone,
-    },
-
-    grid: {
+    daysTop: {
         flexDirection: "row",
-        flexWrap: "wrap",
-        gap: GAP,
-        marginTop: 12,
+        alignItems: "baseline",
+        justifyContent: "space-between",
     },
 
-    icon: {
-        height: 56,
-        alignItems: "center",
-        justifyContent: "center",
-        ...card,
-        borderRadius: Math.min(radius, 18),
-    },
-
-    iconActive: {
-        backgroundColor: colors.selected,
-        borderWidth: sizes.selectedLine,
-        borderColor: colors.selectedLine,
+    daysText: {
+        color: colors.hint,
+        fontFamily: fonts.regular,
+        fontSize: 14,
     },
 
     reminder: {
         ...card,
-        marginTop: 18,
+        marginTop: 22,
+    },
+
+    button: {
+        height: 58,
     },
 }));
