@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import * as Haptics from "expo-haptics";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
@@ -41,6 +41,7 @@ export const HabitProvider = ({ children }) => {
     const [lastCheck, setLastCheck] = useState(null); // the last tap on a check, { id, done, added }
     const [dayDone, setDayDone] = useState(null); // see finishDay
     const saving = useRef({}); // the days that the server hasn't answered yet, see saveDay
+    const sending = useRef(0); // how many habits are being added, changed or deleted on the server
     const lastTap = useRef(0); // the newest tap that finished the day
     const latestHabits = useRef(habits);
     latestHabits.current = habits;
@@ -78,6 +79,24 @@ export const HabitProvider = ({ children }) => {
         }
     };
 
+    const isBusy = () => sending.current > 0 || Object.keys(saving.current).length > 0;
+
+    // loads again without a loading page. When it fails the old habits stay
+    const reloadHabits = async () => {
+        while (isBusy()) await wait(100);
+        const before = latestHabits.current;
+        try {
+            const response = await api.get("/habits");
+            if (latestToken.current !== token) return;
+            // this answer is too old when there was a tap or a new day meanwhile
+            if (isBusy() || latestHabits.current !== before) return reloadHabits();
+            setHabits((response.data.data || []).map(withStats));
+            setLoadError(false);
+        } catch (error) {
+            console.log("Reload habits error:", error.response?.data || error.message);
+        }
+    };
+
     const retryLoading = () => {
         // the profile is missing if the app was opened offline
         if (!user) loadProfile();
@@ -98,6 +117,20 @@ export const HabitProvider = ({ children }) => {
         setLoading(true);
         fetchHabits();
     }, [authLoading, token]);
+
+    // another phone can have changed the habits while the app was in the background.
+    // "inactive" alone doesn't count, the iPhone sends it also for the notification center
+    useEffect(() => {
+        if (!token) return;
+        let wasAway = false;
+        const listener = AppState.addEventListener("change", (state) => {
+            if (state === "background") wasAway = true;
+            if (state !== "active" || !wasAway) return;
+            wasAway = false;
+            reloadHabits();
+        });
+        return () => listener.remove();
+    }, [token]);
 
     // the app can stay open over midnight, then everything is drawn again for the new day
     useEffect(() => {
@@ -123,9 +156,19 @@ export const HabitProvider = ({ children }) => {
         while (Object.keys(saving.current).length > 0) await wait(100);
     };
 
+    // a reload waits for these requests, or it could bring back a deleted habit
+    const send = async (request) => {
+        sending.current++;
+        try {
+            return await request;
+        } finally {
+            sending.current--;
+        }
+    };
+
     const addHabit = async (values) => {
         try {
-            const response = await api.post("/habits", values);
+            const response = await send(api.post("/habits", values));
             const newHabit = withStats(response.data.data);
             setHabits(prev => [newHabit, ...prev]);
             return newHabit;
@@ -138,7 +181,7 @@ export const HabitProvider = ({ children }) => {
     const updateHabit = async (id, updates) => {
         await waitForSaving(); // the answer has all days, so it must know the last taps
         try {
-            const response = await api.patch(`/habits/${id}`, updates);
+            const response = await send(api.patch(`/habits/${id}`, updates));
             const updatedHabit = response.data.data;
             setHabits(prev => prev.map(habit => (habit.id === id ? withStats({ ...habit, ...updatedHabit }) : habit)));
             return updatedHabit;
@@ -308,7 +351,7 @@ export const HabitProvider = ({ children }) => {
         setHabits((prev) => prev.filter((habit) => habit.id !== id));
         await waitForSaving();
         try {
-            await api.delete(`/habits/${id}`);
+            await send(api.delete(`/habits/${id}`));
         } catch (error) {
             console.log("Delete error:", error.response?.data || error.message);
             if (error.response?.status === 404) return; // it was already deleted on another phone
@@ -325,7 +368,7 @@ export const HabitProvider = ({ children }) => {
         replaceHabit(withStats({ ...oldHabit, completions: [] }));
         await waitForSaving(); // or the last tap comes to the server after the reset
         try {
-            await api.delete(`/habits/${id}/reset`);
+            await send(api.delete(`/habits/${id}/reset`));
         } catch (error) {
             console.log("Reset habit error:", error.response?.data || error.message);
             replaceHabit(oldHabit);
@@ -335,7 +378,7 @@ export const HabitProvider = ({ children }) => {
 
     const clearHabits = async () => {
         try {
-            await api.delete("/habits/delete-all");
+            await send(api.delete("/habits/delete-all"));
             setHabits([]);
         } catch (error) {
             console.log("Clear habits error:", error.response?.data || error.message);

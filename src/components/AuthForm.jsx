@@ -51,11 +51,9 @@ export default function AuthForm({ command, title, text, fields, check, button, 
             await onSubmit(values);
         } catch (error) {
             console.log("Auth error:", error.response?.data || error.message);
-            setError(
-                error.response
-                    ? error.response.data?.message || "Something went wrong. Try again."
-                    : "Can't connect. Check your internet."
-            );
+            if (!error.response) setError("Can't connect. Check your internet.");
+            else if (error.response.status === 429) setError("Too many tries. Wait a minute.");
+            else setError(error.response.data?.message || "Something went wrong. Try again.");
         }
         isSending.current = false;
         setSending(false);

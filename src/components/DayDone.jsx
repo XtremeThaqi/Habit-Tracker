@@ -12,7 +12,9 @@ const MAX_NAME = 60; // two lines
 // date = the day that is finished, it can stay open over midnight
 export default function DayDone({ date, point, onClose }) {
     const { DayDone: Picture } = useParts();
-    const habits = useHabits().habits.filter((habit) => isPlanned(habit, date));
+    const { habits: all } = useHabits();
+    // they stay like this, also when the app loads the habits again
+    const [habits] = useState(() => all.filter((habit) => isPlanned(habit, date)));
     const calm = useReducedMotion();
     const [ended, setEnded] = useState(calm);
     const opacity = useSharedValue(calm ? 0 : 1);

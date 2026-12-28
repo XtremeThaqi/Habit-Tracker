@@ -41,7 +41,7 @@ function StepButton({ icon, label, onStep }) {
 function Chip({ title, chosen, onPress, label = title }) {
     const { unitSpace } = useLook().look.sizes;
     const s = useStyles();
-    const small = useWindowDimensions().width < 390; // so all units fit in one line
+    const small = useWindowDimensions().width < 400; // so all units fit in one line
 
     return (
         <Pressable
