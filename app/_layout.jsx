@@ -9,6 +9,10 @@ import { SchibstedGrotesk_400Regular } from "@expo-google-fonts/schibsted-grotes
 import { SchibstedGrotesk_500Medium } from "@expo-google-fonts/schibsted-grotesk/500Medium";
 import { SchibstedGrotesk_600SemiBold } from "@expo-google-fonts/schibsted-grotesk/600SemiBold";
 import { SchibstedGrotesk_700Bold } from "@expo-google-fonts/schibsted-grotesk/700Bold";
+import { JetBrainsMono_400Regular } from "@expo-google-fonts/jetbrains-mono/400Regular";
+import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono/500Medium";
+import { JetBrainsMono_600SemiBold } from "@expo-google-fonts/jetbrains-mono/600SemiBold";
+import { JetBrainsMono_700Bold } from "@expo-google-fonts/jetbrains-mono/700Bold";
 import { LookProvider, useLook } from "../src/context/LookContext";
 import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
@@ -34,6 +38,10 @@ function App() {
         SchibstedGrotesk_500Medium,
         SchibstedGrotesk_600SemiBold,
         SchibstedGrotesk_700Bold,
+        JetBrainsMono_400Regular,
+        JetBrainsMono_500Medium,
+        JetBrainsMono_600SemiBold,
+        JetBrainsMono_700Bold,
         ...MaterialCommunityIcons.font,
     });
 
