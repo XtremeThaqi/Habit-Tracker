@@ -6,14 +6,16 @@ import MapLines from "./MapLines";
 import { MapTop } from "./PageTop";
 import ScrollPage from "./ScrollPage";
 import TrailMap from "./TrailMap";
+import RestRow from "../RestRow";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
 import { bigMap } from "../../data/mapLines";
 import { createStyles } from "../../utils/createStyles";
-import { getTodayLabel, isCompletedOnDate, today } from "../../utils/dates";
+import { getTodayLabel, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
 
 function getTitle(done, count) {
+    if (count === 0) return "Rest day";
     if (done === 0) return "Base camp";
     if (done === count) return "At the summit";
     return `Camp ${done} of ${count}`;
@@ -37,10 +39,12 @@ export default function HabitsPage({ habits, children }) {
     const s = useStyles();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
-    const done = habits.filter((habit) => isCompletedOnDate(habit, today())).length;
-    const title = getTitle(done, habits.length);
+    const planned = habits.filter((habit) => isPlanned(habit));
+    const resting = habits.filter((habit) => !isPlanned(habit));
+    const done = planned.filter((habit) => isCompletedOnDate(habit, today())).length;
+    const title = getTitle(done, planned.length);
 
-    if (habits.length === 0) return <Screen top={<MapTop><Header title={title} /></MapTop>}>{children}</Screen>;
+    if (habits.length === 0) return <Screen top={<MapTop><Header title="Base camp" /></MapTop>}>{children}</Screen>;
 
     // the numbers of the map are for a phone of 390
     const scale = width / 390;
@@ -58,12 +62,16 @@ export default function HabitsPage({ habits, children }) {
                             <MapLines map={bigMap} />
                         </G>
                     </Svg>
-                    <TrailMap done={done} count={habits.length} top={mapTop} />
+                    {/* on a rest day you stay at base camp */}
+                    <TrailMap done={done} count={planned.length || 1} top={mapTop} />
                     <View style={[s.header, { top: insets.top + 9 }]}><Header title={title} /></View>
                 </>
             }
         >
-            <View style={s.rows}>{children}</View>
+            <View style={s.rows}>
+                {children}
+                {resting.map((habit) => <RestRow key={habit.id} habit={habit} />)}
+            </View>
         </ScrollPage>
     );
 }

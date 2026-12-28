@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import CommandLine from "./CommandLine";
 import Prompt from "./Prompt";
+import RestRow from "./RestRow";
 import useTicks from "./useTicks";
 import Weeks from "./Weeks";
 import Line from "../Line";
@@ -11,7 +12,7 @@ import Text from "../Text";
 import { useOnCheck } from "../../context/HabitContext";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
-import { getShortToday, isCompletedOnDate, today } from "../../utils/dates";
+import { getShortToday, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
 
 // "3/5". The first number changes a few times before it stops
 function BigNumber({ done, count }) {
@@ -30,13 +31,17 @@ export default function HabitsPage({ habits, children }) {
     const s = useStyles();
     const { opening, setOpening } = useLook();
     const [printed, print] = useTicks(90); // the rows after the boot
-    const done = habits.filter((habit) => isCompletedOnDate(habit, today())).length;
-    const open = habits.length - done;
-    const tasks = open === 0 ? "All done" : `${open} ${open === 1 ? "task" : "tasks"} open`;
+    const planned = habits.filter((habit) => isPlanned(habit));
+    const resting = habits.filter((habit) => !isPlanned(habit));
+    const done = planned.filter((habit) => isCompletedOnDate(habit, today())).length;
+    const open = planned.length - done;
+    let tasks = `${open} ${open === 1 ? "task" : "tasks"} open`;
+    if (open === 0) tasks = "All done";
+    if (planned.length === 0) tasks = "Nothing planned";
 
     useLayoutEffect(() => {
         if (opening !== "rows") return;
-        print(habits.length);
+        print(planned.length);
         setOpening(null);
     }, [opening]);
 
@@ -45,15 +50,22 @@ export default function HabitsPage({ habits, children }) {
             {habits.length === 0 ? children : (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                     <View style={s.top}>
-                        <BigNumber done={done} count={habits.length} />
+                        <BigNumber done={done} count={planned.length} />
                         <Text style={s.date}>{getShortToday()}{"\n"}{tasks}</Text>
                     </View>
                     {Children.map(children, (row, i) => (
                         <View style={{ opacity: i <= printed ? 1 : 0 }}>{row}</View>
                     ))}
 
-                    <View style={s.weeks}>
-                        <Line />
+                    {resting.length > 0 && (
+                        <View>
+                            <Line />
+                            {resting.map((habit) => <RestRow key={habit.id} habit={habit} />)}
+                        </View>
+                    )}
+
+                    <View style={[s.weeks, resting.length > 0 && s.weeksAfterRest]}>
+                        {resting.length === 0 && <Line />}
                         <Weeks habits={habits} title="Last 22 weeks, all habits" />
                     </View>
                     <Pressable
@@ -87,7 +99,7 @@ const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
         alignItems: "flex-end",
         justifyContent: "space-between",
         marginTop: 8,
-        marginBottom: 18,
+        marginBottom: 14,
     },
 
     number: {
@@ -111,6 +123,12 @@ const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
     weeks: {
         marginTop: 12,
         paddingTop: 15,
+    },
+
+    // the comments are already a space between the rows and the weeks
+    weeksAfterRest: {
+        marginTop: 0,
+        paddingTop: 4,
     },
 
     add: {

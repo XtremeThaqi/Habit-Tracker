@@ -39,10 +39,10 @@ export default function WeekChart({ habits, grow }) {
             <View style={s.week}>
                 {week.map((day, i) => {
                     const isToday = day.date === today();
-                    const isFuture = day.date > today();
+                    const isEmpty = day.date > today() || day.total === 0;
                     return (
                         <View key={day.date} style={s.day}>
-                            <Text style={[s.count, isToday && s.todayCount]}>{isFuture ? "" : day.done}</Text>
+                            <Text style={[s.count, isToday && s.todayCount]}>{isEmpty ? "" : day.done}</Text>
                             {day.done > 0 ? (
                                 <Bar day={day} index={i} grow={grow} />
                             ) : (

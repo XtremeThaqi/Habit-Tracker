@@ -1,21 +1,27 @@
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import BigNumber from "./BigNumber";
+import RestRow from "../RestRow";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
 import { createStyles } from "../../utils/createStyles";
-import { getTodayLabel, isCompletedOnDate, today } from "../../utils/dates";
+import { getTodayLabel, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
 
 const numbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const sizes = { 3: 148, 4: 112, 5: 92 }; // "3/5", "3/12" and "10/12"
 
-// the big number of today
+// the big number of today. habits = the planned ones
 function Today({ habits }) {
     const s = useStyles();
     const { width } = useWindowDimensions();
     const left = habits.filter((habit) => !isCompletedOnDate(habit, today()));
     const done = habits.length - left.length;
+
+    if (habits.length === 0) {
+        const size = 98 * Math.min(1, width / 390);
+        return <Text style={[s.dayOff, { fontSize: size, letterSpacing: size * -0.065 }]} allowFontScaling={false}>Day off</Text>;
+    }
 
     const size = (sizes[`${done}/${habits.length}`.length] || 72) * Math.min(1, width / 390);
 
@@ -38,9 +44,11 @@ function Today({ habits }) {
     );
 }
 
-// children = the rows, or what shows when there are no habits
+// children = the rows of today, or what shows when there are no habits
 export default function HabitsPage({ habits, children }) {
     const s = useStyles();
+    const planned = habits.filter((habit) => isPlanned(habit));
+    const resting = habits.filter((habit) => !isPlanned(habit));
 
     return (
         <Screen>
@@ -51,8 +59,13 @@ export default function HabitsPage({ habits, children }) {
 
             {habits.length === 0 ? children : (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
-                    <Today habits={habits} />
+                    <Today habits={planned} />
                     {children}
+                    {resting.length > 0 && (
+                        <View style={s.resting}>
+                            {resting.map((habit) => <RestRow key={habit.id} habit={habit} />)}
+                        </View>
+                    )}
                 </ScrollView>
             )}
         </Screen>
@@ -83,7 +96,20 @@ const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
         flexDirection: "row",
         alignItems: "flex-end",
         marginTop: 6,
-        marginBottom: 18,
+        marginBottom: 12,
+    },
+
+    dayOff: {
+        color: colors.text,
+        fontFamily: fonts.bold,
+        marginTop: 6,
+        marginBottom: 12,
+        marginLeft: -4,
+    },
+
+    resting: {
+        borderTopWidth: 1,
+        borderTopColor: colors.line,
     },
 
     side: {

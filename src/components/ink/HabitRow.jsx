@@ -6,14 +6,17 @@ import Check from "../Check";
 import Text from "../Text";
 import { DayDots } from "../Dots";
 import { useHabits } from "../../context/HabitContext";
+import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { getLastDays, isCompletedOnDate, today } from "../../utils/dates";
+import { getCheckLabel, getRowText } from "../../utils/goals";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
     const s = useStyles();
     const scale = useRef(new Animated.Value(1)).current;
     const done = isCompletedOnDate(habit, today());
+    const minutesLeft = useMinutesLeft(habit);
 
     const animateScale = (value) => {
         Animated.spring(scale, {
@@ -43,7 +46,10 @@ export default function HabitRow({ habit }) {
             </View>
 
             <View style={s.info}>
-                <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
+                <View style={s.nameRow}>
+                    <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
+                    <Text style={s.goal}>{getRowText(habit, minutesLeft)}</Text>
+                </View>
                 <DayDots habit={habit} days={getLastDays(21)} size={6} drop />
             </View>
 
@@ -53,7 +59,7 @@ export default function HabitRow({ habit }) {
                 onPressOut={() => animateScale(1)}
                 style={s.checkTouch}
                 accessibilityRole="button"
-                accessibilityLabel={`${done ? "Undo" : "Complete"} ${habit.name}`}
+                accessibilityLabel={getCheckLabel(habit, done)}
             >
                 <Animated.View style={{ transform: [{ scale }] }}>
                     <Check habit={habit} done={done} size={42} iconSize={24} />
@@ -65,7 +71,7 @@ export default function HabitRow({ habit }) {
 
 const useStyles = createStyles(({ colors, fonts }) => ({
     row: {
-        height: 83,
+        height: 78,
         flexDirection: "row",
         alignItems: "center",
         borderTopWidth: 1,
@@ -100,10 +106,25 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         gap: 7,
     },
 
+    nameRow: {
+        flexDirection: "row",
+        alignItems: "baseline",
+        gap: 8,
+    },
+
+    // a long name gets shorter, not the goal
     name: {
+        flexShrink: 1,
         color: colors.text,
         fontFamily: fonts.semibold,
         fontSize: 18,
+        lineHeight: 22,
+    },
+
+    goal: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: 14,
     },
 
     // bigger than the circle, so it is easy to hit

@@ -4,12 +4,13 @@ import Bump from "../Bump";
 import Text from "../Text";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
-import { formatDate, getDoneDays, getLastWeeks, today } from "../../utils/dates";
+import { formatDate, getDoneDays, getLastWeeks, isPlanned, today } from "../../utils/dates";
 
 const WEEKS = 22;
 const WIDTH = 350;
 const HEIGHT = 104.5;
 const SIZE = 11.5;
+const TINY = 4.5; // nothing was planned
 const STEP_X = (WIDTH - SIZE) / (WEEKS - 1);
 const STEP_Y = 15.5;
 
@@ -27,23 +28,34 @@ export default function Weeks({ habits, title }) {
     const width = useWindowDimensions().width - 40;
     const scale = width / WIDTH;
     let todayBlock = null;
-    const days = habits.map((habit) => ({ created: formatDate(habit.created_at), done: getDoneDays(habit) }));
+    const isOne = habits.length === 1;
+    const days = habits.map((habit) => ({ habit, created: formatDate(habit.created_at), done: getDoneDays(habit) }));
     const paths = ["", "", "", ""];
+    let tiny = "";
 
     getLastWeeks(WEEKS).forEach((week, column) => {
         week.forEach((date, row) => {
             if (date > today()) return;
             const existing = days.filter((habit) => habit.created <= date);
-            const done = existing.filter((habit) => habit.done.has(date)).length;
-            const level = getLevel(done, existing.length);
+            // one habit alone is green also when it was done on a day off
+            const planned = existing.filter((day) => isPlanned(day.habit, date) || (isOne && day.done.has(date)));
+            const done = planned.filter((day) => day.done.has(date)).length;
+            const level = getLevel(done, planned.length);
+            const isOff = existing.length > 0 && planned.length === 0;
+            const size = isOff ? TINY : SIZE;
+            const space = (SIZE - size) / 2;
             if (date === today()) {
                 todayBlock = {
-                    left: column * STEP_X * scale,
-                    top: row * STEP_Y * scale,
-                    width: SIZE * scale,
-                    height: SIZE * scale,
-                    backgroundColor: colors.levels[level],
+                    left: (column * STEP_X + space) * scale,
+                    top: (row * STEP_Y + space) * scale,
+                    width: size * scale,
+                    height: size * scale,
+                    backgroundColor: isOff ? colors.missed : colors.levels[level],
                 };
+                return;
+            }
+            if (isOff) {
+                tiny += `M${(column * STEP_X + space).toFixed(1)} ${row * STEP_Y + space}h${TINY}v${TINY}h-${TINY}z`;
                 return;
             }
             const x = (column * STEP_X + 2).toFixed(1);
@@ -57,9 +69,10 @@ export default function Weeks({ habits, title }) {
             <Text style={s.title}>{title}</Text>
             <View>
                 <Svg width={width} height={HEIGHT * scale} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+                    <Path d={tiny} fill={colors.missed} />
                     {paths.map((d, level) => d && <Path key={level} d={d} fill={colors.levels[level]} />)}
                 </Svg>
-                <Bump habit={habits.length === 1 ? habits[0] : null} size={1.6} style={[s.today, todayBlock]} />
+                <Bump habit={isOne ? habits[0] : null} size={1.6} style={[s.today, todayBlock]} />
             </View>
         </>
     );

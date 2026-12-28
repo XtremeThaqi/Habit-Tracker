@@ -5,12 +5,13 @@ import Prompt, { toCommand } from "./Prompt";
 import TabBar from "./TabBar";
 import Weeks from "./Weeks";
 import Bump from "../Bump";
-import Button from "../Button";
 import Line from "../Line";
 import Screen from "../Screen";
 import Text from "../Text";
+import TodayButton from "../TodayButton";
 import { createStyles } from "../../utils/createStyles";
-import { formatDate, getBestStreak, getLastDays, getShortDate, getTime, inDays, today } from "../../utils/dates";
+import { formatDate, getBestStreak, getLastDays, getShortDate, getTime, inDays, isPlanned, today } from "../../utils/dates";
+import { getPlanText } from "../../utils/goals";
 
 function Stat({ value, label }) {
     const s = useStyles();
@@ -29,6 +30,7 @@ function LogRow({ habit, date }) {
     const checkOff = habit.completions?.find((c) => c.completed && c.date.startsWith(date));
     let status = "missed";
     if (checkOff) status = "done";
+    else if (!isPlanned(habit, date)) status = "off";
     else if (date === today()) status = "open";
 
     return (
@@ -40,9 +42,10 @@ function LogRow({ habit, date }) {
     );
 }
 
-export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
+export default function DetailsPage({ habit, onBack, onEdit }) {
     const s = useStyles();
     const { width } = useWindowDimensions();
+    const plan = getPlanText(habit);
     const created = formatDate(habit.created_at);
     const days = getLastDays(5).filter((date) => date >= created).reverse();
 
@@ -59,6 +62,7 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                 <Prompt command={`show ${toCommand(habit.name)}`} />
+                {plan && <Text style={s.plan}># {plan}</Text>}
 
                 <View style={s.top}>
                     <Bump habit={habit} size={1.07}>
@@ -82,12 +86,7 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
                 </View>
             </ScrollView>
 
-            <Button
-                style={s.button}
-                title={done ? "[x] done today, undo" : "Mark today as done"}
-                outline={done}
-                onPress={onToggle}
-            />
+            <TodayButton habit={habit} style={s.button} />
             <TabBar
                 active="index"
                 onPress={(name) => router.dismissTo(name === "index" ? "/(tabs)" : `/(tabs)/${name}`)}
@@ -126,6 +125,14 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     content: {
         paddingHorizontal: 20,
         paddingBottom: 12,
+    },
+
+    plan: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: 14,
+        lineHeight: 19,
+        marginTop: 6,
     },
 
     top: {

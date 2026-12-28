@@ -5,8 +5,10 @@ import Bump from "../Bump";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
+import TodayButton from "../TodayButton";
 import { createStyles } from "../../utils/createStyles";
 import { getBestStreak, getDoneDays } from "../../utils/dates";
+import { getPlanText } from "../../utils/goals";
 
 // a long name or a long word gets smaller letters
 function getNameSize(name) {
@@ -29,9 +31,10 @@ function Stat({ value, label, first, accent, habit }) {
     );
 }
 
-export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
+export default function DetailsPage({ habit, onBack, onEdit }) {
     const s = useStyles();
     const year = String(new Date().getFullYear());
+    const plan = getPlanText(habit);
     const thisYear = [...getDoneDays(habit)].filter((date) => date.startsWith(year)).length;
 
     return (
@@ -43,6 +46,7 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                 <Text style={[s.name, s[getNameSize(habit.name)]]} numberOfLines={2}>{habit.name}</Text>
+                {plan && <Text style={s.plan}>{plan}</Text>}
                 <View style={s.stats}>
                     <Stat value={habit.streak} label="Streak" first accent={habit.streak > 0} habit={habit} />
                     <Stat value={getBestStreak(habit)} label="Best" />
@@ -51,12 +55,7 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
                 <YearDots habit={habit} />
             </ScrollView>
 
-            <BottomButton
-                title={done ? "Done today" : "Mark today as done"}
-                icon={done ? "check" : null}
-                outline={!done}
-                onPress={onToggle}
-            />
+            <BottomButton><TodayButton habit={habit} /></BottomButton>
         </Screen>
     );
 }
@@ -97,6 +96,14 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         fontSize: 24,
         lineHeight: 28,
         letterSpacing: -1,
+    },
+
+    plan: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: 16,
+        lineHeight: 21,
+        marginBottom: 4,
     },
 
     stats: {

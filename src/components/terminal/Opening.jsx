@@ -8,7 +8,7 @@ import api from "../../api/api";
 import { useAuth } from "../../context/AuthContext";
 import { useHabits } from "../../context/HabitContext";
 import { createStyles } from "../../utils/createStyles";
-import { getLastCheckOff, getShortDay, getTime, isCompletedOnDate, today } from "../../utils/dates";
+import { getLastCheckOff, getShortDay, getTime, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
 import { DEFAULT_TIME, getDailyReminder } from "../../utils/notifications";
 
 const BLACK = 220; // all times are in ms
@@ -55,10 +55,12 @@ function Login({ time }) {
     const name = useFirstName();
     const { habits, loading, loadError } = useHabits();
     const last = getLastCheckOff(habits);
-    const open = habits.filter((habit) => !isCompletedOnDate(habit, today())).length;
+    const planned = habits.filter((habit) => isPlanned(habit));
+    const open = planned.filter((habit) => !isCompletedOnDate(habit, today())).length;
 
     let waiting = `${open} ${open === 1 ? "habit is" : "habits are"} waiting for you.`;
     if (open === 0) waiting = "All habits are done.";
+    if (planned.length === 0) waiting = "Nothing planned today.";
     if (habits.length === 0) waiting = "No habits yet.";
 
     return (
@@ -109,7 +111,7 @@ export default function Opening({ isFull, onEnd }) {
         if (awards) lines.push({ text: `awards: ${awards.filter((award) => award.unlocked_at).length} of ${awards.length} unlocked` });
         if (loadError) lines.push({ text: "network: offline", red: true });
         lines.push({ text: "init: starting services" });
-        return { log: addTimes(lines), services: getServices({ user: user && name, reminder, online: boot?.loaded }) };
+        return { log: addTimes(lines), services: getServices({ user: user && name, reminder, online: boot?.loaded, habits: boot?.loaded ? habits : [] }) };
     }, [boot, awards, reminder, loadError, name, user]);
 
     const logTime = habits.length && boot?.loaded ? 1250 : 400;

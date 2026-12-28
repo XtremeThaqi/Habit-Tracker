@@ -5,6 +5,7 @@ import Text from "../Text";
 import { useHabits, useOnCheck } from "../../context/HabitContext";
 import { createStyles } from "../../utils/createStyles";
 import { inDays } from "../../utils/dates";
+import { getCountText } from "../../utils/goals";
 
 // the last line of Habits. After a tap it types the command, and the answer shows above it
 export default function CommandLine() {
@@ -14,10 +15,14 @@ export default function CommandLine() {
     const [tick, type] = useTicks(34);
     const isTyping = tick !== Infinity;
 
-    useOnCheck(({ id, done }) => {
+    useOnCheck(({ id, done, added }) => {
         const habit = habits.find((habit) => habit.id === id);
-        const command = `${done ? "done" : "undo"} ${toCommand(habit.name)}`;
-        setLine({ command, answer: done ? `ok, ${inDays(habit.streak)} in a row` : "ok, open again" });
+        let command = "undo";
+        let answer = "ok, open again";
+        if (added) [command, answer] = ["log", getCountText(habit)];
+        if (done) [command, answer] = ["done", `ok, ${inDays(habit.streak)} in a row`];
+        command += ` ${toCommand(habit.name)}`;
+        setLine({ command, answer });
         type(command.length + 10); // the whole command stays for a moment
     });
 

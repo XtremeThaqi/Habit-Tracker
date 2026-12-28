@@ -1,4 +1,4 @@
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Bump from "../Bump";
@@ -6,14 +6,17 @@ import Check from "../Check";
 import Text from "../Text";
 import { useHabits } from "../../context/HabitContext";
 import { useLook } from "../../context/LookContext";
+import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { isCompletedOnDate, today } from "../../utils/dates";
+import { getCheckLabel, getRowText } from "../../utils/goals";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
     const { colors } = useLook().look;
     const s = useStyles();
     const done = isCompletedOnDate(habit, today());
+    const goal = getRowText(habit, useMinutesLeft(habit));
 
     const handleComplete = (event) => {
         event.stopPropagation();
@@ -27,16 +30,19 @@ export default function HabitRow({ habit }) {
                     {habit.streak}
                 </Text>
             </Bump>
-            <MaterialCommunityIcons name={habit.emoji} size={26} color={done ? colors.text : colors.muted} />
-            <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
+            <MaterialCommunityIcons name={habit.emoji} size={26} color={colors.text} />
+            <View style={s.info}>
+                <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
+                {goal && <Text style={s.goal}>{goal}</Text>}
+            </View>
 
             <Pressable
                 style={s.checkTouch}
                 onPress={handleComplete}
                 accessibilityRole="button"
-                accessibilityLabel={`${done ? "Undo" : "Complete"} ${habit.name}`}
+                accessibilityLabel={getCheckLabel(habit, done)}
             >
-                <Check habit={habit} done={done} size={34} iconSize={21} />
+                <Check habit={habit} done={done} size={36} iconSize={21} />
             </Pressable>
         </Pressable>
     );
@@ -44,7 +50,7 @@ export default function HabitRow({ habit }) {
 
 const useStyles = createStyles(({ colors, fonts }) => ({
     row: {
-        height: 71,
+        height: 61,
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
@@ -72,11 +78,21 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         letterSpacing: -0.8,
     },
 
-    name: {
+    info: {
         flex: 1,
+    },
+
+    name: {
         color: colors.text,
         fontFamily: fonts.semibold,
         fontSize: 18,
+    },
+
+    goal: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: 13,
+        lineHeight: 16,
     },
 
     // bigger than the circle, so it is easy to hit
@@ -85,7 +101,7 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         height: 48,
         alignItems: "center",
         justifyContent: "center",
-        marginLeft: -7,
-        marginRight: -7,
+        marginLeft: -6,
+        marginRight: -6,
     },
 }));

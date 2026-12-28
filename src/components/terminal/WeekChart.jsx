@@ -57,7 +57,7 @@ export default function WeekChart({ habits, grow }) {
             <View style={s.letters}>
                 {week.map((day) => (
                     <Text key={day.date} style={[s.letter, day.date === today() && s.today]}>
-                        {day.label}{day.date > today() ? "" : day.done}
+                        {day.label}{day.date > today() || day.total === 0 ? "" : day.done}
                     </Text>
                 ))}
             </View>

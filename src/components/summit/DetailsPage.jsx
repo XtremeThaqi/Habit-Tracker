@@ -6,8 +6,10 @@ import BottomButton from "../BottomButton";
 import Bump from "../Bump";
 import RoundButton from "../RoundButton";
 import Text from "../Text";
+import TodayButton from "../TodayButton";
 import { createStyles } from "../../utils/createStyles";
 import { milestones } from "../../utils/dates";
+import { getPlanText } from "../../utils/goals";
 
 // a long name or a long word gets smaller letters
 function getNameSize(name) {
@@ -28,11 +30,12 @@ function InfoRow({ label, value }) {
     );
 }
 
-export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
+export default function DetailsPage({ habit, onBack, onEdit }) {
     const s = useStyles();
     const { top } = useSafeAreaInsets();
     const { width } = useWindowDimensions();
     const { streak } = habit;
+    const plan = getPlanText(habit);
     const next = milestones.find((milestone) => milestone > streak);
     const left = next - streak;
 
@@ -47,19 +50,13 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
                         <RoundButton icon="chevron-left" label="Back" onPress={onBack} />
                         <RoundButton icon="pencil-outline" label="Edit habit" onPress={onEdit} />
                     </View>
-                    <Text style={[s.name, s[getNameSize(habit.name)], { top: top + 65 }]} numberOfLines={2}>
-                        {habit.name}
-                    </Text>
+                    <View style={[s.names, { top: top + 65 }]}>
+                        <Text style={[s.name, s[getNameSize(habit.name)]]} numberOfLines={2}>{habit.name}</Text>
+                        {plan && <Text style={s.plan} numberOfLines={1}>{plan}</Text>}
+                    </View>
                 </>
             }
-            footer={
-                <BottomButton
-                    title={done ? "Done today" : "Mark today as done"}
-                    icon={done ? "check" : null}
-                    outline={!done}
-                    onPress={onToggle}
-                />
-            }
+            footer={<BottomButton><TodayButton habit={habit} /></BottomButton>}
         >
             <View style={s.streak}>
                 <Bump habit={habit} size={1.12}>
@@ -94,10 +91,21 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         justifyContent: "space-between",
     },
 
-    name: {
+    names: {
         position: "absolute",
         left: 20,
         right: 20,
+    },
+
+    plan: {
+        color: colors.soft,
+        fontFamily: fonts.regular,
+        fontSize: 16,
+        lineHeight: 21,
+        marginTop: 2,
+    },
+
+    name: {
         color: colors.text,
         fontFamily: fonts.heavy,
         letterSpacing: -0.8,

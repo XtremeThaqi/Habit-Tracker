@@ -4,14 +4,14 @@ import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedVa
 import * as Haptics from "expo-haptics";
 import { useParts } from "./parts";
 import { useHabits } from "../context/HabitContext";
-import { getBestStreak, inDays } from "../utils/dates";
+import { getBestStreak, inDays, isPlanned } from "../utils/dates";
 
 const MAX_NAME = 60; // two lines
 
 // the full screen moment after the last habit of today. point = where the finger was
 export default function DayDone({ point, onClose }) {
     const { DayDone: Picture } = useParts();
-    const { habits } = useHabits();
+    const habits = useHabits().habits.filter((habit) => isPlanned(habit));
     const calm = useReducedMotion();
     const [ended, setEnded] = useState(calm);
     const opacity = useSharedValue(calm ? 0 : 1);

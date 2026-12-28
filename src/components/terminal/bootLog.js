@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { toCommand } from "./Prompt";
-import { formatDate, getDoneDays, getLastDays, getShortDate, months } from "../../utils/dates";
+import { formatDate, getDoneDays, getLastDays, getShortDate, isPlanned, months } from "../../utils/dates";
+import { getGoal, getType } from "../../utils/goals";
 
 const MAX_HISTORY = 150;
 const phone = Platform.OS === "ios" ? "iphone" : Platform.OS;
@@ -24,18 +25,19 @@ function getCalendar(habits) {
     return count === 1 ? `1 month mapped, ${name(now)}` : `${count} months mapped, ${name(first)} to ${name(now)}`;
 }
 
-// every habit on each of the last 27 days, "streak: 03 Dec study-c++    missed"
+// every habit on its days in the last 27 days, "streak: 03 Dec study-c++    missed"
 function getHistory(habits, nameLength) {
     const list = habits.map((habit) => ({
+        habit,
         name: toCommand(habit.name).slice(0, nameLength).padEnd(nameLength),
         created: formatDate(habit.created_at),
         done: getDoneDays(habit),
     }));
 
     return getLastDays(28).slice(0, 27).flatMap((day) =>
-        list.filter((habit) => habit.created <= day).map((habit) => {
-            const ok = habit.done.has(day);
-            return { text: `streak: ${getShortDate(day).padStart(6, "0")} ${habit.name} ${ok ? "ok" : "missed"}`, red: !ok };
+        list.filter(({ habit, created }) => created <= day && isPlanned(habit, day)).map(({ name, done }) => {
+            const ok = done.has(day);
+            return { text: `streak: ${getShortDate(day).padStart(6, "0")} ${name} ${ok ? "ok" : "missed"}`, red: !ok };
         })
     ).slice(-MAX_HISTORY);
 }
@@ -49,20 +51,22 @@ export function getHabitLines(habits, columns) {
     return [
         { text: `memory: ${checkOffs} check-offs available` },
         { text: `calendar: ${getCalendar(habits)}` },
-        ...habits.map((habit, i) => ({ text: `habit${i}: ${toCommand(habit.name)}` })),
+        ...habits.map((habit, i) => ({ text: `habit${i}: ${[toCommand(habit.name), getGoal(habit)].filter(Boolean).join(", ")}` })),
         { text: "streakfs: reading history" },
         ...getHistory(habits, Math.min(longest, columns - 33)), // 33 = the time, the date and "missed"
         { text: "streakfs: clean, 0 errors" },
     ];
 }
 
-export function getServices({ user, reminder, online }) {
+export function getServices({ user, reminder, online, habits }) {
     return [
         "Mounted /habits",
         "Mounted /streaks",
         "Started Calendar",
         "Started Streak counter",
         "Started Award keeper",
+        habits.some((habit) => getType(habit) === "metric") && "Started Counter",
+        habits.some((habit) => getType(habit) === "timer") && "Started Focus timer",
         reminder.on && `Started Reminders at ${reminder.time}`,
         user && `Loaded profile ${user.toLowerCase()}`,
         online && "Reached target Network",

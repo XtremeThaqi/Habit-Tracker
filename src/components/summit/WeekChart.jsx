@@ -14,7 +14,7 @@ const TOP = 38;
 const BOTTOM = 116;
 const easeOut = Easing.out(Easing.cubic);
 
-// the week is a line. Future days have only their letter
+// the week is a line. Future days and days with nothing planned have only their letter
 export default function WeekChart({ habits, grow }) {
     const { colors, fonts } = useLook().look;
     const s = useStyles();
@@ -24,11 +24,11 @@ export default function WeekChart({ habits, grow }) {
         x: FIRST_X + i * STEP,
         y: BOTTOM - 2 - (day.total ? day.done / day.total : 0) * (BOTTOM - 2 - TOP),
     }));
-    const past = week.filter((day) => day.date <= today());
+    const past = week.filter((day) => day.date <= today() && day.total > 0);
     const done = week.reduce((sum, day) => sum + day.done, 0);
     const total = week.reduce((sum, day) => sum + day.total, 0);
     const line = past.map(({ x, y }) => `${x} ${y}`).join("L");
-    const lastX = past[past.length - 1].x;
+    const lastX = past.length > 0 ? past[past.length - 1].x : 0;
     const size = { width, height: (width * 140) / 350, viewBox: "0 0 350 140" };
     const part = useDerivedValue(() => easeOut(grow.value));
 
@@ -57,8 +57,8 @@ export default function WeekChart({ habits, grow }) {
                 </Svg>
                 <Reveal part={part} from="left" style={s.line}>
                     <Svg {...size}>
-                        <Path d={`M0 ${BOTTOM}L${line}L${lastX + 18} ${BOTTOM}Z`} fill={colors.hill} />
-                        <Path d={`M${line}`} fill="none" stroke={colors.accent} strokeWidth={4} strokeLinejoin="round" />
+                        {line && <Path d={`M0 ${BOTTOM}L${line}L${lastX + 18} ${BOTTOM}Z`} fill={colors.hill} />}
+                        <Path d={line && `M${line}`} fill="none" stroke={colors.accent} strokeWidth={4} strokeLinejoin="round" />
                         {past.map((day) => (
                             <Fragment key={day.date}>
                                 <Circle

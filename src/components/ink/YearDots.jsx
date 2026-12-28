@@ -4,11 +4,12 @@ import Drop from "../Drop";
 import Text from "../Text";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
-import { formatDate, getDoneDays, months, today } from "../../utils/dates";
+import { formatDate, getDoneDays, isPlanned, months, today } from "../../utils/dates";
 
 const WIDTH = 350;
 const HEIGHT = 245;
 const SIZE = 8;
+const TINY = 3.2; // a day off
 
 const getX = (day) => 34 + (day - 1) * 10.4;
 const getY = (month) => 7 + month * 21;
@@ -26,7 +27,9 @@ export default function YearDots({ habit }) {
     const createdAt = new Date(habit.created_at);
     const created = formatDate(createdAt);
     const doneDays = getDoneDays(habit);
-    const paths = { weak: "", missed: "", done: "" };
+    const paths = { weak: "", missed: "", done: "", weakTiny: "", missedTiny: "" };
+    const isOff = (date) => date >= created && !doneDays.has(date) && !isPlanned(habit, date);
+    const todaySize = isOff(today()) ? TINY : SIZE;
 
     months.forEach((name, month) => {
         const dayCount = new Date(year, month + 1, 0).getDate();
@@ -36,6 +39,7 @@ export default function YearDots({ habit }) {
             let color = "missed";
             if (doneDays.has(date)) color = "done";
             else if (date > today() || date < created) color = "weak";
+            if (isOff(date)) color += "Tiny";
             paths[color] += `M${getX(day)} ${getY(month)}h0.01`;
         }
     });
@@ -68,8 +72,8 @@ export default function YearDots({ habit }) {
                             key={color}
                             d={paths[color]}
                             fill="none"
-                            stroke={colors[color]}
-                            strokeWidth={SIZE}
+                            stroke={colors[color.replace("Tiny", "")]}
+                            strokeWidth={color.endsWith("Tiny") ? TINY : SIZE}
                             strokeLinecap="round"
                         />
                     ))}
@@ -77,10 +81,10 @@ export default function YearDots({ habit }) {
                 <Drop
                     habit={habit}
                     style={[s.today, doneDays.has(today()) && s.todayDone, {
-                        left: (getX(now.getDate()) - SIZE / 2) * scale,
-                        top: (getY(now.getMonth()) - SIZE / 2) * scale,
-                        width: SIZE * scale,
-                        height: SIZE * scale,
+                        left: (getX(now.getDate()) - todaySize / 2) * scale,
+                        top: (getY(now.getMonth()) - todaySize / 2) * scale,
+                        width: todaySize * scale,
+                        height: todaySize * scale,
                     }]}
                 />
             </View>
