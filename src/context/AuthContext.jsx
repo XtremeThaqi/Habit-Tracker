@@ -55,29 +55,19 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const register = async (name, email, password, password_confirmation) => {
-        const response = await api.post("/register", {
-            name,
-            email,
-            password,
-            password_confirmation,
-        });
-        const userData = normalizeUser(response.data.user);
-        const authToken = response.data.token;
-        await saveAuthToken(authToken);
-        setToken(authToken);
-        setUser(userData);
-        return response.data;
+    const openSession = async (response) => {
+        await saveAuthToken(response.data.token);
+        setToken(response.data.token);
+        setUser(normalizeUser(response.data.user));
+    };
+
+    const register = async (name, email, password) => {
+        const values = { name, email, password, password_confirmation: password };
+        await openSession(await api.post("/register", values));
     };
 
     const login = async (email, password) => {
-        const response = await api.post("/login", { email, password });
-        const userData = normalizeUser(response.data.user);
-        const authToken = response.data.token;
-        await saveAuthToken(authToken);
-        setToken(authToken);
-        setUser(userData);
-        return response.data;
+        await openSession(await api.post("/login", { email, password }));
     };
 
     const updateAvatar = async (image) => {
@@ -92,11 +82,10 @@ export const AuthProvider = ({ children }) => {
                 headers: { "Content-Type": "multipart/form-data" },
                 timeout: 60000,
             });
-            const updatedUser = response.data.data;
-            setUser(updatedUser);
-            return updatedUser;
+            setUser(response.data.data);
         } catch (error) {
             console.log("Avatar upload error:", error.response?.data || error.message);
+            Alert.alert("Couldn't change the picture. Try again.");
         }
     };
 
@@ -104,15 +93,10 @@ export const AuthProvider = ({ children }) => {
         try {
             await api.delete("/profile");
             await clearSession();
-
             Alert.alert("Account Deleted", "Your account has been permanently removed.");
-
         } catch (error) {
             console.log("Delete account error:", error.response?.data || error.message);
-            Alert.alert(
-                "Error",
-                error.response?.data?.message || "Failed to delete account. Please try again later."
-            );
+            Alert.alert("Couldn't delete your account. Try again.");
         }
     };
 
