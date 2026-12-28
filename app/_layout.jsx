@@ -1,11 +1,20 @@
-import React, { useEffect, useRef } from "react";
-import { Stack, router } from "expo-router";
+import { useEffect } from "react";
+import { DefaultTheme, SplashScreen, Stack, ThemeProvider, router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import * as Notifications from "expo-notifications";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { SchibstedGrotesk_400Regular } from "@expo-google-fonts/schibsted-grotesk/400Regular";
+import { SchibstedGrotesk_500Medium } from "@expo-google-fonts/schibsted-grotesk/500Medium";
+import { SchibstedGrotesk_600SemiBold } from "@expo-google-fonts/schibsted-grotesk/600SemiBold";
+import { SchibstedGrotesk_700Bold } from "@expo-google-fonts/schibsted-grotesk/700Bold";
+import { LookProvider, useLook } from "../src/context/LookContext";
 import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
 import AchievementPopup from "../src/components/AchievementPopup";
-import * as Notifications from "expo-notifications";
-import { colors } from "../src/theme";
+
+SplashScreen.preventAutoHideAsync();
 
 Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -16,70 +25,78 @@ Notifications.setNotificationHandler({
     }),
 });
 
-function AppContent() {
+function App() {
+    const { look, lookReady } = useLook();
     const { token, loading } = useAuth();
     const { achievementPopup, setAchievementPopup } = useHabits();
-    const isMounted = useRef(true);
+    const [fontsLoaded, fontsError] = useFonts({
+        SchibstedGrotesk_400Regular,
+        SchibstedGrotesk_500Medium,
+        SchibstedGrotesk_600SemiBold,
+        SchibstedGrotesk_700Bold,
+        ...MaterialCommunityIcons.font,
+    });
+
+    // without the fonts the app opens with the font of the phone
+    const ready = lookReady && !loading && (fontsLoaded || !!fontsError);
 
     useEffect(() => {
-        const subscription = Notifications.addNotificationResponseReceivedListener(response => {
-            const data = response.notification.request.content.data;
-            if (data?.habitId) {
-                router.replace("/(tabs)");
-            }
-        });
+        if (ready) SplashScreen.hide();
+    }, [ready]);
 
+    useEffect(() => {
+        const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+            if (response.notification.request.content.data?.habitId) router.replace("/(tabs)");
+        });
         return () => subscription.remove();
     }, []);
 
-    if (loading) {
-        return null;
-    }
+    if (!ready) return null;
+
+    // the background between two screens
+    const theme = {
+        ...DefaultTheme,
+        dark: look.dark,
+        colors: { ...DefaultTheme.colors, background: look.colors.bg },
+    };
 
     return (
-        <>
-            <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Protected guard={!!token} redirectTo="login">
-                    <Stack.Screen name="(tabs)" />
-                    <Stack.Screen name="create" />
-                    <Stack.Screen name="details/[id]" />
-                    <Stack.Screen name="edit/[id]" />
-                    <Stack.Screen name="welcome" />
-                </Stack.Protected>
+        <GestureHandlerRootView style={{ flex: 1, backgroundColor: look.colors.bg }}>
+            <StatusBar style={look.dark ? "light" : "dark"} />
+            <ThemeProvider value={theme}>
+                <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Protected guard={!!token} redirectTo="login">
+                        <Stack.Screen name="(tabs)" />
+                        <Stack.Screen name="create" />
+                        <Stack.Screen name="details/[id]" />
+                        <Stack.Screen name="edit/[id]" />
+                    </Stack.Protected>
 
-                <Stack.Protected guard={!token} redirectTo="(tabs)">
-                    <Stack.Screen name="login" />
-                    <Stack.Screen name="register" />
-                </Stack.Protected>
-            </Stack>
+                    <Stack.Protected guard={!token} redirectTo="(tabs)">
+                        <Stack.Screen name="login" />
+                        <Stack.Screen name="register" />
+                    </Stack.Protected>
+                </Stack>
+            </ThemeProvider>
 
             {achievementPopup && (
                 <AchievementPopup
                     achievement={achievementPopup}
-                    onClose={() => {
-                        if (isMounted.current) {
-                            setAchievementPopup(null);
-                        }
-                    }}
+                    onClose={() => setAchievementPopup(null)}
                 />
             )}
-        </>
+        </GestureHandlerRootView>
     );
 }
 
 export default function RootLayout() {
     return (
-        <GestureHandlerRootView
-            style={{
-                flex: 1,
-                backgroundColor: colors.bg,
-            }}
-        >
+        <LookProvider>
             <AuthProvider>
                 <HabitProvider>
-                    <AppContent />
+                    <App />
                 </HabitProvider>
             </AuthProvider>
-        </GestureHandlerRootView>
+        </LookProvider>
     );
 }

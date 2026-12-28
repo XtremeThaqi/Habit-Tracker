@@ -1,16 +1,25 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { colors } from "../theme";
+import { useLook } from "../context/LookContext";
+import { createStyles } from "../utils/createStyles";
 
-export default function RoundButton({ icon, label, onPress, size = 24 }) {
+export default function RoundButton({ icon, label, onPress, dark }) {
+    const { colors } = useLook().look;
+    const s = useStyles();
+
     return (
-        <Pressable onPress={onPress} style={s.button} accessibilityRole="button" accessibilityLabel={label}>
-            <MaterialCommunityIcons name={icon} size={size} color={colors.text} />
+        <Pressable
+            onPress={onPress}
+            style={[s.button, dark && s.dark]}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+        >
+            <MaterialCommunityIcons name={icon} size={24} color={dark ? colors.onDone : colors.text} />
         </Pressable>
     );
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors }) => ({
     button: {
         width: 46,
         height: 46,
@@ -18,7 +27,9 @@ const s = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
     },
-});
+
+    dark: {
+        backgroundColor: colors.done,
+    },
+}));

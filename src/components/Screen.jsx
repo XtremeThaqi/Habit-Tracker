@@ -1,23 +1,15 @@
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StyleSheet } from "react-native";
-import { colors } from "../theme";
+import { createStyles } from "../utils/createStyles";
 
-export default function Screen({
-    children,
-    style,
-}) {
-    return (
-        <SafeAreaView
-            style={[s.screen, style]}
-        >
-            {children}
-        </SafeAreaView>
-    );
+// only the top, so the pages scroll behind the tab bar
+export default function Screen({ children }) {
+    const s = useStyles();
+    return <SafeAreaView edges={["top"]} style={s.screen}>{children}</SafeAreaView>;
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors }) => ({
     screen: {
         flex: 1,
         backgroundColor: colors.bg,
     },
-});
+}));

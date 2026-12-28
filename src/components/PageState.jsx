@@ -1,10 +1,15 @@
-import { View, Text, StyleSheet, Pressable, ActivityIndicator } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { router } from "expo-router";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { colors } from "../theme";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Button from "./Button";
+import { useLook } from "../context/LookContext";
+import { createStyles } from "../utils/createStyles";
 
 // what a tab shows instead of its page: loading, no connection or no habits
 export default function PageState({ loading, error, onRetry, name = "habits", emptyText }) {
+    const { colors } = useLook().look;
+    const s = useStyles();
+
     if (loading) {
         return (
             <View style={s.container}>
@@ -21,78 +26,46 @@ export default function PageState({ loading, error, onRetry, name = "habits", em
                 <Text style={s.text}>
                     Check your internet and try again. Your streaks are safe.
                 </Text>
-                <Pressable style={s.retryButton} onPress={onRetry} accessibilityRole="button">
-                    <Text style={s.retryText}>Try again</Text>
-                </Pressable>
+                <Button title="Try again" onPress={onRetry} />
             </View>
         );
     }
 
     return (
         <View style={s.container}>
-            <Ionicons name="calendar-outline" size={76} color={colors.muted} />
+            <MaterialCommunityIcons name="calendar-blank" size={64} color={colors.muted} />
             <Text style={s.title}>No habits yet</Text>
             <Text style={s.text}>{emptyText}</Text>
-            <Pressable style={s.addButton} onPress={() => router.push("/create")} accessibilityRole="button">
-                <Text style={s.addText}>Add First Habit</Text>
-            </Pressable>
+            <Button title="Add First Habit" onPress={() => router.push("/create")} />
         </View>
     );
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors, fonts }) => ({
     container: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 40,
-        marginTop: -80,
+        paddingBottom: 80, // the tab bar
     },
 
     title: {
         color: colors.text,
+        fontFamily: fonts.bold,
         fontSize: 24,
-        fontWeight: "800",
-        marginTop: 20,
-        marginBottom: 8,
         textAlign: "center",
+        marginTop: 16,
+        marginBottom: 8,
     },
 
     text: {
         color: colors.muted,
-        fontSize: 17,
-        textAlign: "center",
-        marginBottom: 30,
-        maxWidth: 240,
+        fontFamily: fonts.regular,
+        fontSize: 16,
         lineHeight: 22,
+        textAlign: "center",
+        maxWidth: 260,
+        marginBottom: 28,
     },
-
-    addButton: {
-        paddingHorizontal: 24,
-        paddingVertical: 16,
-        borderRadius: 26,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.card,
-        elevation: 6,
-    },
-
-    addText: {
-        color: "#FFFFFF",
-        fontSize: 16,
-        fontWeight: "700",
-    },
-
-    retryButton: {
-        paddingHorizontal: 28,
-        paddingVertical: 14,
-        borderRadius: 26,
-        backgroundColor: colors.orange,
-    },
-
-    retryText: {
-        color: colors.onOrange,
-        fontSize: 16,
-        fontWeight: "700",
-    },
-});
+}));
