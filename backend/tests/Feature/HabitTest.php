@@ -108,16 +108,20 @@ class HabitTest extends TestCase
     {
         $count = ['type' => 'metric', 'unit' => 'km'];
         $wrong = [
-            [...$count, 'target' => 0], [...$count, 'target' => 1000], $count,
+            [...$count, 'target' => 0], [...$count, 'target' => 100000], [...$count, 'target' => 1.5], $count,
             ['type' => 'metric', 'target' => 5], ['type' => 'metric', 'target' => 5, 'unit' => 'thirteen char'],
-            ['type' => 'timer', 'target' => 4], ['type' => 'timer', 'target' => 181], ['type' => 'timer'],
+            ['type' => 'timer', 'target' => 0], ['type' => 'timer', 'target' => 1000], ['type' => 'timer'],
         ];
         foreach ($wrong as $values) {
             $this->postJson('/api/habits', ['name' => 'Test', 'emoji' => 'book', ...$values])->assertUnprocessable();
         }
 
-        $this->create([...$count, 'target' => 999]);
-        $this->create(['type' => 'timer', 'target' => 180]);
+        foreach ([1, 99999] as $target) {
+            $this->create([...$count, 'target' => $target]);
+        }
+        foreach ([1, 999] as $target) {
+            $this->create(['type' => 'timer', 'target' => $target]);
+        }
         $this->patchJson('/api/habits/'.$this->create(), ['type' => 'timer'])->assertUnprocessable();
     }
 
@@ -237,7 +241,26 @@ class HabitTest extends TestCase
         $this->postJson("/api/habits/$id/complete")->assertOk()->assertJsonPath('completion', null);
     }
 
+    public function test_a_big_count_is_saved(): void
+    {
+        $url = '/api/habits/'.$this->createCount(99999).'/complete';
+
+        foreach ([6200 => false, 99999 => true] as $progress => $completed) {
+            $this->postJson($url, ['progress' => $progress])->assertOk()
+                ->assertJsonPath('completion.progress', $progress)
+                ->assertJsonPath('completion.completed', $completed);
+        }
+        $this->postJson($url, ['progress' => 100000])->assertUnprocessable();
+    }
+
     // timer
+
+    public function test_a_long_timer_is_saved(): void
+    {
+        $url = '/api/habits/'.$this->create(['type' => 'timer', 'target' => 999]).'/complete';
+        $this->postJson($url, ['elapsed_seconds' => 59940])->assertOk()->assertJsonPath('completion.elapsed_seconds', 59940);
+        $this->postJson($url, ['elapsed_seconds' => 59941])->assertUnprocessable();
+    }
 
     public function test_a_timer_is_done_and_undone(): void
     {

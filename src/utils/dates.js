@@ -1,3 +1,5 @@
+import { withComma } from "./numbers";
+
 export const months = [
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
@@ -126,7 +128,7 @@ export function getLastDays(count) {
 
 // "1 day" or "4 days"
 export function inDays(count) {
-    return `${count} ${count === 1 ? "day" : "days"}`;
+    return `${withComma(count)} ${count === 1 ? "day" : "days"}`;
 }
 
 // "27 Dec"

@@ -7,7 +7,7 @@ import {
     formatDate, getCompletion, getCurrentStreak, getDays, getDoneDays, getLastDays, isCompletedOnDate, isPlanned,
     milestones, today,
 } from "../utils/dates";
-import { getProgress, getType } from "../utils/goals";
+import { getProgress, getType, isTyped } from "../utils/goals";
 import { awards } from "../data/awards";
 import { syncReminders } from "../utils/notifications";
 import { openPage } from "../utils/pages";
@@ -40,6 +40,7 @@ export const HabitProvider = ({ children }) => {
     const [achievementPopup, setAchievementPopup] = useState(null);
     const [lastCheck, setLastCheck] = useState(null); // the last tap on a check, { id, done, added }
     const [dayDone, setDayDone] = useState(null); // see finishDay
+    const [countId, openCount] = useState(null); // the count in the sheet where the user types how much is done
     const saving = useRef({}); // the days that the server hasn't answered yet, see saveDay
     const sending = useRef(0); // how many habits are being added, changed or deleted on the server
     const lastTap = useRef(0); // the newest tap that finished the day
@@ -47,6 +48,10 @@ export const HabitProvider = ({ children }) => {
     latestHabits.current = habits;
     const latestToken = useRef(token);
     latestToken.current = token;
+    // the sheet closes when the habit is deleted or changed on another phone
+    const openedCount = habits.find((habit) => habit.id === countId && getType(habit) === "metric");
+    const isSheetOpen = useRef(false);
+    isSheetOpen.current = !!openedCount;
 
     const calculateLocalStats = (habit) => {
         const doneDays = getDoneDays(habit);
@@ -110,6 +115,7 @@ export const HabitProvider = ({ children }) => {
             setHabits([]);
             setLastCheck(null);
             setDayDone(null);
+            openCount(null);
             setLoadError(false);
             setLoading(false);
             return;
@@ -226,6 +232,7 @@ export const HabitProvider = ({ children }) => {
     // is saved. It is over when the user closes it
     const finishDay = async ({ date, point, tappedAt }) => {
         await wait(tappedAt + 1000 - Date.now());
+        while (isSheetOpen.current) await wait(100);
         await waitForSaving();
         if (lastTap.current !== tappedAt || !isDayDone(date, (habit) => isCompletedOnDate(habit, date))) return;
         await new Promise((resolve) => setDayDone({ date, point, onClose: resolve }));
@@ -305,21 +312,29 @@ export const HabitProvider = ({ children }) => {
         return { ...habit, completions: job.newest ? [...others, job.newest] : others };
     };
 
-    // step is 1 or -1
-    const changeCount = (id, step, event) => {
+    // number = how much is done today. More than the goal counts as the goal
+    const saveCount = (id, number, event) => {
         const date = today();
         const habit = getNewest(id, date);
         if (!habit) return;
-        const progress = getProgress(habit, date) + step;
-        if (progress < 0 || progress > habit.target) return;
+        const old = getProgress(habit, date);
+        const progress = Math.min(number, habit.target);
+        if (progress < 0 || progress === old) return;
 
+        const added = progress > old;
         const time = new Date().toISOString();
         const day = { date, progress, completed: progress === habit.target, created_at: time };
-        if (step > 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        return saveDay(habit, date, progress > 0 ? day : undefined, { event, added: step > 0 });
+        if (added) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        return saveDay(habit, date, progress > 0 ? day : undefined, { event, added });
     };
 
-    // a tap on the check: a check is done or undone, a count goes one up and a timer opens.
+    // step is 1 or -1
+    const changeCount = (id, step, event) => {
+        const habit = getNewest(id, today());
+        if (habit) return saveCount(id, getProgress(habit) + step, event);
+    };
+
+    // a tap on the check: a check is done or undone, a count goes one up or opens its sheet, and a timer opens.
     // event = the tap, the finished day grows from there
     const completeHabit = (id, event) => {
         const date = today();
@@ -328,6 +343,7 @@ export const HabitProvider = ({ children }) => {
         const type = getType(habit);
         const isDone = isCompletedOnDate(habit, date);
 
+        if (isTyped(habit)) return openCount(id);
         if (type === "metric") return changeCount(id, isDone ? -1 : 1, event);
         if (isDone) return saveDay(habit, date, undefined);
         if (type === "timer") return openPage(`/timer/${id}`);
@@ -396,6 +412,9 @@ export const HabitProvider = ({ children }) => {
             updateHabit,
             completeHabit,
             changeCount,
+            saveCount,
+            openedCount,
+            openCount,
             completeTimer,
             lastCheck,
             deleteHabit,

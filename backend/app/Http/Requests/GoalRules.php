@@ -9,11 +9,11 @@ trait GoalRules
     {
         return match ($type) {
             'metric' => [
-                'target' => [$first, 'integer', 'between:1,999'],
+                'target' => [$first, 'integer', 'between:1,99999'],
                 'unit' => [$first, 'string', 'max:12'],
             ],
             'timer' => [
-                'target' => [$first, 'integer', 'between:5,180'],
+                'target' => [$first, 'integer', 'between:1,999'],
                 'unit' => ['exclude'],
             ],
             default => [

@@ -10,18 +10,19 @@ import { useLook } from "../../context/LookContext";
 import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { isCompletedOnDate, today } from "../../utils/dates";
-import { getCheckLabel, getProgress, getType } from "../../utils/goals";
+import { getCheckLabel, getPercent, getProgress, getType, isBig } from "../../utils/goals";
 import { openPage } from "../../utils/pages";
 
 const BLOCKS = 21;
 const LEFT = 58; // for the check
 
-// "[ ]", "[6/8]", "[>]" or "[x]"
+// "[ ]", "[6/8]", "[62%]", "[>]" or "[x]"
 function CheckText({ habit, done }) {
     const s = useStyles();
     const type = getType(habit);
     let text = "[ ]";
     if (type === "metric") text = `[${getProgress(habit)}/${habit.target}]`;
+    if (isBig(habit)) text = `[${getPercent(habit)}]`;
     if (type === "timer") text = "[>]";
     if (done) text = "[x]";
     const size = Math.min(16, (LEFT - 8) / (text.length * 0.6)); // "[100/100]" gets smaller letters

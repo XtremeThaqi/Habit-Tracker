@@ -8,7 +8,7 @@ export default function TextField({ placeholder, ...props }) {
     return (
         <TextInput
             {...props}
-            placeholder={look.lowercase ? placeholder.toLowerCase() : placeholder}
+            placeholder={look.lowercase ? placeholder?.toLowerCase() : placeholder}
             placeholderTextColor={look.colors.muted}
             keyboardAppearance={look.dark ? "dark" : "light"}
         />

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Easing, useAnimatedReaction } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { withComma } from "../utils/numbers";
 
 const easeOut = Easing.out(Easing.cubic);
 
@@ -15,5 +16,5 @@ export default function CountUp({ value, grow }) {
         }
     );
 
-    return <>{Math.round(value * part)}</>;
+    return <>{withComma(Math.round(value * part))}</>;
 }

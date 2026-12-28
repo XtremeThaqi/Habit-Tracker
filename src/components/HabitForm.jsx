@@ -47,11 +47,17 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
     const isSaving = useRef(false); // the state is too slow for a fast double press
     const scroll = useRef(null);
     const goalY = useRef(0);
-    const isTyping = useRef(false); // an own word for the unit
+    const openFields = useRef(0); // the number of the goal or an own word for the unit
 
-    // when the keyboard is there the page is smaller, so the field of the own word moves up
+    // when the keyboard is there the page is smaller, so the field of the goal moves up
     const showField = () => {
-        if (isTyping.current) scroll.current?.scrollTo({ y: goalY.current });
+        if (openFields.current > 0) scroll.current?.scrollTo({ y: goalY.current });
+    };
+
+    // by is 1 when a field of the goal opens, and -1 when it closes
+    const changeFields = (by) => {
+        openFields.current += by;
+        if (Keyboard.isVisible()) showField(); // it was already open for the name
     };
 
     const changeName = (value) => {
@@ -133,10 +139,10 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
                                 onChange={setCount}
                                 unit={unit}
                                 onUnit={setUnit}
-                                onType={(value) => { isTyping.current = value; }}
+                                onType={changeFields}
                             />
                         )}
-                        {type === "timer" && <MinutesCard value={minutes} onChange={setMinutes} />}
+                        {type === "timer" && <MinutesCard value={minutes} onChange={setMinutes} onType={changeFields} />}
                     </View>
 
                     <View style={s.daysTop}>

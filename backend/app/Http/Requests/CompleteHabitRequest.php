@@ -32,14 +32,14 @@ class CompleteHabitRequest extends FormRequest
             "progress" => [
                 "nullable",
                 "integer",
-                "between:0,999",
+                "between:0,99999",
             ],
 
             // how long a timer was running
             "elapsed_seconds" => [
                 "nullable",
                 "integer",
-                "between:0,10800",
+                "between:0,59940",
             ],
 
             // when a timer was over, it can be saved later

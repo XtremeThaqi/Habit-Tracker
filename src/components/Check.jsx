@@ -8,7 +8,7 @@ import Text from "./Text";
 import { useOnCheck } from "../context/HabitContext";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
-import { getProgress, getType } from "../utils/goals";
+import { getPercent, getProgress, getType, isBig } from "../utils/goals";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -16,11 +16,12 @@ const LENGTH = 22.8; // of the line
 const RING = 4;
 const easeOut = Easing.out(Easing.quad);
 
-// how much of a count is done, with the number in it
+// how much of a count is done, with the number or "62%" in it
 function Ring({ habit, size }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const progress = getProgress(habit);
+    const text = isBig(habit) ? getPercent(habit) : progress;
     const part = useSharedValue(progress / habit.target);
     const circle = { cx: size / 2, cy: size / 2, r: (size - RING) / 2, fill: "none", strokeWidth: RING };
     const length = 2 * Math.PI * circle.r;
@@ -48,7 +49,7 @@ function Ring({ habit, size }) {
                 />
             </Svg>
             <Bump habit={habit} count>
-                <Text style={[s.number, progress > 99 && s.longNumber]} allowFontScaling={false}>{progress}</Text>
+                <Text style={[s.number, (isBig(habit) || progress > 99) && s.longNumber]} allowFontScaling={false}>{text}</Text>
             </Bump>
         </>
     );

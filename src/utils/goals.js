@@ -1,4 +1,5 @@
 import { getCompletion, getDays, getDaysText, today } from "./dates";
+import { withComma } from "./numbers";
 
 export const units = ["times", "glasses", "pages", "km"];
 const one = { times: "time", glasses: "glass", pages: "page" };
@@ -15,14 +16,34 @@ export function getProgress(habit, date = today()) {
     return completion?.completed ? habit.target : completion?.progress || 0;
 }
 
+// a goal over 20 is too much for single taps, so the circle opens the sheet where the user types the number
+export function isTyped(habit) {
+    return getType(habit) === "metric" && habit.target > 20;
+}
+
+// from 1,000 on there is no space for the unit, and the circle shows "62%"
+export function isBig(habit) {
+    return getType(habit) === "metric" && habit.target >= 1000;
+}
+
+// rounded down, so it is never 100% before the goal
+export function getPercent(habit) {
+    return `${Math.floor((getProgress(habit) * 100) / habit.target)}%`;
+}
+
 // "8 glasses", "1 glass"
 function getUnit({ target, unit }) {
     return target === 1 ? one[unit] || unit : unit;
 }
 
+// "of 8 glasses"
+export function getOfGoal(habit) {
+    return `of ${withComma(habit.target)} ${getUnit(habit)}`;
+}
+
 // "6 of 8 glasses"
-export function getCountText(habit, progress = getProgress(habit)) {
-    return `${progress} of ${habit.target} ${getUnit(habit)}`;
+export function getCountText(habit) {
+    return `${withComma(getProgress(habit))} ${getOfGoal(habit)}`;
 }
 
 export function inMinutes(count) {
@@ -32,19 +53,21 @@ export function inMinutes(count) {
 // "8 glasses", "25 minutes" or null for a check
 export function getGoal(habit) {
     const type = getType(habit);
-    if (type === "metric") return `${habit.target} ${getUnit(habit)}`;
+    if (type === "metric") return `${withComma(habit.target)} ${getUnit(habit)}`;
     if (type === "timer") return inMinutes(habit.target);
     return null;
 }
 
-// next to the name in Habits: "6 of 8 glasses", "25 minutes", "12 minutes left" or null for a check
+// next to the name in Habits: "6 of 8 glasses", "6,200 of 10,000", "25 minutes", "12 minutes left" or null for a check
 export function getRowText(habit, minutesLeft) {
     if (minutesLeft) return `${inMinutes(minutesLeft)} left`;
+    if (isBig(habit)) return `${withComma(getProgress(habit))} of ${withComma(habit.target)}`;
     return getType(habit) === "metric" ? getCountText(habit) : getGoal(habit);
 }
 
 // what a tap on the check does, for VoiceOver
 export function getCheckLabel(habit, done) {
+    if (isTyped(habit)) return `Type how much for ${habit.name}`;
     if (done) return `Undo ${habit.name}`;
     return `${{ check: "Complete", metric: "Add one to", timer: "Start" }[getType(habit)]} ${habit.name}`;
 }

@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import { toCommand } from "./Prompt";
 import { formatDate, getDoneDays, getLastDays, getShortDate, isPlanned, months } from "../../utils/dates";
 import { getGoal, getType } from "../../utils/goals";
+import { withComma } from "../../utils/numbers";
 
 const MAX_HISTORY = 150;
 const phone = Platform.OS === "ios" ? "iphone" : Platform.OS;
@@ -49,7 +50,7 @@ export function getHabitLines(habits, columns) {
     const checkOffs = habits.reduce((sum, habit) => sum + habit.total, 0);
     const longest = Math.max(...habits.map((habit) => toCommand(habit.name).length));
     return [
-        { text: `memory: ${checkOffs} check-offs available` },
+        { text: `memory: ${withComma(checkOffs)} check-offs available` },
         { text: `calendar: ${getCalendar(habits)}` },
         ...habits.map((habit, i) => ({ text: `habit${i}: ${[toCommand(habit.name), getGoal(habit)].filter(Boolean).join(", ")}` })),
         { text: "streakfs: reading history" },

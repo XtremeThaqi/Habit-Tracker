@@ -23,6 +23,7 @@ import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
 import { TimerProvider } from "../src/context/TimerContext";
 import AchievementPopup from "../src/components/AchievementPopup";
+import CountSheet from "../src/components/CountSheet";
 import DayDone from "../src/components/DayDone";
 import LookChange from "../src/components/LookChange";
 import Opening from "../src/components/Opening";
@@ -42,7 +43,7 @@ Notifications.setNotificationHandler({
 function App() {
     const { look, lookReady, opening, setOpening, change } = useLook();
     const { token, loading, profileLoading } = useAuth();
-    const { achievementPopup, setAchievementPopup, dayDone } = useHabits();
+    const { achievementPopup, setAchievementPopup, dayDone, openedCount, openCount } = useHabits();
     const [fontsLoaded, fontsError] = useFonts({
         SchibstedGrotesk_400Regular,
         SchibstedGrotesk_500Medium,
@@ -118,9 +119,11 @@ function App() {
                 </Stack>
             </ThemeProvider>
 
+            {openedCount && <CountSheet habit={openedCount} onClose={() => openCount(null)} />}
+
             {dayDone?.onClose && <DayDone {...dayDone} />}
 
-            {achievementPopup && !dayDone && (
+            {achievementPopup && !dayDone && !openedCount && (
                 <AchievementPopup
                     achievement={achievementPopup}
                     onClose={() => setAchievementPopup(null)}

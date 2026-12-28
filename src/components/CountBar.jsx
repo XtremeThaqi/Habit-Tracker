@@ -7,11 +7,13 @@ import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 import { getCountText, getProgress } from "../utils/goals";
 
-// - and + with "6 of 8 glasses" between them. onStep gets 1 or -1 and the tap
-export default function CountBar({ habit, onStep, style }) {
+// - and + with "6 of 8 glasses" between them. onStep gets 1 or -1 and the tap, onType is a tap on the middle
+export default function CountBar({ habit, onStep, onType, style }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const progress = getProgress(habit);
+    const text = getCountText(habit);
+    const size = Math.min(17, 315 / text.length); // "6,200 of 10,000 steps" gets smaller letters
     const part = useSharedValue(progress / habit.target);
     const fillStyle = useAnimatedStyle(() => ({ width: `${part.value * 100}%` }));
 
@@ -29,10 +31,10 @@ export default function CountBar({ habit, onStep, style }) {
             >
                 <MaterialCommunityIcons name="minus" size={26} color={colors.text} />
             </Pressable>
-            <View style={s.middle}>
+            <Pressable style={s.middle} onPress={onType} accessibilityRole="button" accessibilityHint="Type how much">
                 <Animated.View style={[s.fill, fillStyle]} />
-                <Text style={s.text} numberOfLines={1}>{getCountText(habit)}</Text>
-            </View>
+                <Text style={[s.text, { fontSize: size }]} numberOfLines={1}>{text}</Text>
+            </Pressable>
             <Pressable
                 style={[s.button, s.plus]}
                 onPress={(event) => onStep(1, event)}
@@ -85,6 +87,5 @@ const useStyles = createStyles(({ colors, fonts, sizes, card, buttonRadius }) =>
     text: {
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 17,
     },
 }));

@@ -9,7 +9,7 @@ import { getProgress, getType, inMinutes } from "../utils/goals";
 // the button at the bottom of Details. A count has - and +
 export default function TodayButton({ habit, style }) {
     const { textSwitch } = useLook().look;
-    const { completeHabit, changeCount } = useHabits();
+    const { completeHabit, changeCount, openCount } = useHabits();
     const minutesLeft = useMinutesLeft(habit);
     const type = getType(habit);
     const done = isCompletedOnDate(habit, today());
@@ -17,7 +17,14 @@ export default function TodayButton({ habit, style }) {
 
     // on a day off the first glass comes from the button
     if (type === "metric" && (!isOff || getProgress(habit) > 0)) {
-        return <CountBar habit={habit} style={style} onStep={(step, event) => changeCount(habit.id, step, event)} />;
+        return (
+            <CountBar
+                habit={habit}
+                style={style}
+                onStep={(step, event) => changeCount(habit.id, step, event)}
+                onType={() => openCount(habit.id)}
+            />
+        );
     }
 
     let title = "Mark today as done";

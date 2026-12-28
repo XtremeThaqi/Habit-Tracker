@@ -10,6 +10,7 @@ import TodayButton from "../TodayButton";
 import { createStyles } from "../../utils/createStyles";
 import { milestones } from "../../utils/dates";
 import { getPlanText } from "../../utils/goals";
+import { withComma } from "../../utils/numbers";
 
 // a long name or a long word gets smaller letters
 function getNameSize(name) {
@@ -71,7 +72,7 @@ export default function DetailsPage({ habit, onBack, onEdit }) {
             </View>
 
             <InfoRow label="Last 30 days" value={`${habit.completion_percentage}%`} />
-            <InfoRow label="All check-offs" value={habit.total} />
+            <InfoRow label="All check-offs" value={withComma(habit.total)} />
             <InfoRow label="Reminder" value={habit.reminder_time || "Off"} />
         </ScrollPage>
     );

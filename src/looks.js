@@ -29,6 +29,7 @@ export const looks = {
         sizes: {
             auth: 38,
             number: 34,
+            typed: 64, // how much of a count is done
             progress: 34,
             input: 20,
             award: 20,
@@ -133,6 +134,7 @@ export const looks = {
         sizes: {
             auth: 30,
             number: 30,
+            typed: 56,
             progress: 24,
             input: 20,
             award: 17,
@@ -222,6 +224,7 @@ export const looks = {
         sizes: {
             auth: 38,
             number: 34,
+            typed: 64,
             progress: 34,
             input: 20,
             award: 20,
