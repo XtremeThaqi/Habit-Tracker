@@ -3,6 +3,7 @@ import { useDerivedValue } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import Reveal from "../Reveal";
 import Text from "../Text";
+import WeekHeader from "../WeekHeader";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { getCurrentWeek, today } from "../../utils/dates";
@@ -19,8 +20,6 @@ export default function WeekChart({ habits, grow }) {
     const s = useStyles();
     const width = useWindowDimensions().width - 40;
     const week = getCurrentWeek(habits);
-    const done = week.reduce((sum, day) => sum + day.done, 0);
-    const total = week.reduce((sum, day) => sum + day.total, 0);
     const count = Math.min(8, habits.length);
     const block = (HEIGHT - (count - 1) * GAP) / count;
     const paths = { all: "", on: "" };
@@ -42,10 +41,7 @@ export default function WeekChart({ habits, grow }) {
 
     return (
         <>
-            <View style={s.header}>
-                <Text style={s.title}>This week</Text>
-                <Text style={s.sum}>{done} of {total} done</Text>
-            </View>
+            <WeekHeader week={week} habits={habits} />
 
             <View>
                 <Svg {...size}><Path d={paths.all} fill={colors.faint} /></Svg>
@@ -66,25 +62,6 @@ export default function WeekChart({ habits, grow }) {
 }
 
 const useStyles = createStyles(({ colors, fonts }) => ({
-    header: {
-        flexDirection: "row",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        marginBottom: 14,
-    },
-
-    title: {
-        color: colors.text,
-        fontFamily: fonts.regular,
-        fontSize: 15,
-    },
-
-    sum: {
-        color: colors.muted,
-        fontFamily: fonts.regular,
-        fontSize: 15,
-    },
-
     filled: {
         position: "absolute",
         top: 0,

@@ -4,7 +4,7 @@ import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
-export default function Button({ title, icon, onPress, disabled, loading, outline, style }) {
+export default function Button({ title, icon, iconColor, onPress, disabled, loading, outline, style }) {
     const { colors } = useLook().look;
     const s = useStyles();
 
@@ -20,7 +20,7 @@ export default function Button({ title, icon, onPress, disabled, loading, outlin
                 <ActivityIndicator color={colors.onDone} />
             ) : (
                 <>
-                    {icon && <MaterialCommunityIcons name={icon} size={22} color={colors.buttonIcon} />}
+                    {icon && <MaterialCommunityIcons name={icon} size={22} color={iconColor || colors.buttonIcon} />}
                     <Text style={[s.text, outline && s.outlineText, disabled && s.disabledText]}>{title}</Text>
                 </>
             )}

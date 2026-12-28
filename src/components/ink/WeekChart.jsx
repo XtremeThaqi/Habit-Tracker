@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import Animated, { Easing, useAnimatedStyle } from "react-native-reanimated";
 import Text from "../Text";
+import WeekHeader from "../WeekHeader";
 import { createStyles } from "../../utils/createStyles";
 import { getCurrentWeek, today } from "../../utils/dates";
 import { getPart } from "../../utils/motion";
@@ -26,15 +27,10 @@ function Bar({ day, index, grow }) {
 export default function WeekChart({ habits, grow }) {
     const s = useStyles();
     const week = getCurrentWeek(habits);
-    const done = week.reduce((sum, day) => sum + day.done, 0);
-    const total = week.reduce((sum, day) => sum + day.total, 0);
 
     return (
         <>
-            <View style={s.header}>
-                <Text style={s.title}>This week</Text>
-                <Text style={s.sum}>{done} of {total} done</Text>
-            </View>
+            <WeekHeader week={week} habits={habits} />
 
             <View style={s.week}>
                 {week.map((day, i) => {
@@ -58,25 +54,6 @@ export default function WeekChart({ habits, grow }) {
 }
 
 const useStyles = createStyles(({ colors, fonts }) => ({
-    header: {
-        flexDirection: "row",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        marginBottom: 14,
-    },
-
-    title: {
-        color: colors.text,
-        fontFamily: fonts.bold,
-        fontSize: 17,
-    },
-
-    sum: {
-        color: colors.muted,
-        fontFamily: fonts.regular,
-        fontSize: 15,
-    },
-
     week: {
         height: 128,
         flexDirection: "row",

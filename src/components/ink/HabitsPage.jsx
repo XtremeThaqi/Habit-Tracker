@@ -4,11 +4,11 @@ import RestRow from "../RestRow";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
+import { numbers } from "../../data/numbers";
 import { createStyles } from "../../utils/createStyles";
 import { getTodayLabel, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
 import { openPage } from "../../utils/pages";
 
-const numbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const sizes = { 3: 148, 4: 112, 5: 92 }; // "3/5", "3/12" and "10/12"
 
 // the big number of today. habits = the planned ones

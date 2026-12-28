@@ -4,6 +4,7 @@ import { Easing, useDerivedValue } from "react-native-reanimated";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 import Reveal from "../Reveal";
 import Text from "../Text";
+import WeekHeader from "../WeekHeader";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { getCurrentWeek, today } from "../../utils/dates";
@@ -25,8 +26,6 @@ export default function WeekChart({ habits, grow }) {
         y: BOTTOM - 2 - (day.total ? day.done / day.total : 0) * (BOTTOM - 2 - TOP),
     }));
     const past = week.filter((day) => day.date <= today() && day.total > 0);
-    const done = week.reduce((sum, day) => sum + day.done, 0);
-    const total = week.reduce((sum, day) => sum + day.total, 0);
     const line = past.map(({ x, y }) => `${x} ${y}`).join("L");
     const lastX = past.length > 0 ? past[past.length - 1].x : 0;
     const size = { width, height: (width * 140) / 350, viewBox: "0 0 350 140" };
@@ -34,10 +33,7 @@ export default function WeekChart({ habits, grow }) {
 
     return (
         <>
-            <View style={s.header}>
-                <Text style={s.title}>This week</Text>
-                <Text style={s.sum}>{done} of {total} done</Text>
-            </View>
+            <WeekHeader week={week} habits={habits} />
 
             <View>
                 <Svg {...size}>
@@ -88,26 +84,7 @@ export default function WeekChart({ habits, grow }) {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
-    header: {
-        flexDirection: "row",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        marginBottom: 14,
-    },
-
-    title: {
-        color: colors.text,
-        fontFamily: fonts.bold,
-        fontSize: 17,
-    },
-
-    sum: {
-        color: colors.muted,
-        fontFamily: fonts.regular,
-        fontSize: 15,
-    },
-
+const useStyles = createStyles(() => ({
     line: {
         position: "absolute",
         top: 0,

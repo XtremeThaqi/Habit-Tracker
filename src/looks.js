@@ -58,6 +58,7 @@ export const looks = {
             done: "#0C0C0E",
             onDone: "#FFFFFF",
             danger: "#C42B0C",
+            link: "#C42B0C", // the accent colour is too light for small text
             ring: "#8B8F99", // empty check
             noStreak: "#A9ACB4",
             missed: "#C2C5CC", // dots of the year
@@ -73,6 +74,16 @@ export const looks = {
             thumbOff: "#FFFFFF",
             overlay: "rgba(12, 12, 14, 0.4)",
             shadow: "#0C0C0E",
+        },
+        // the pages of Your week
+        week: {
+            name: 58, // font size of the strongest habit
+            count: 94, // and of "29/35" on the card
+            barOpacity: 1,
+            cardBarOpacity: 1,
+            card: { borderRadius: 30, backgroundColor: "#0C0C0E" },
+            cardText: "#FFFFFF",
+            cardBar: "#FFFFFF",
         },
         // the tab bar follows the light or dark mode of the phone
         tabBar: {
@@ -151,6 +162,7 @@ export const looks = {
             done: "#6CF2A4",
             onDone: "#06120B",
             danger: "#FF8A7A",
+            link: "#6CF2A4",
             ring: "#24352B",
             missed: "#24352B",
             weak: "#111A15",
@@ -167,6 +179,15 @@ export const looks = {
             tabBar: "#101814",
             overlay: "rgba(0, 0, 0, 0.6)",
             shadow: "#000000",
+        },
+        week: {
+            name: 42,
+            count: 76,
+            barOpacity: 0.45,
+            cardBarOpacity: 0.4,
+            card: { backgroundColor: "#0F1713", borderWidth: 1, borderColor: "#24352B" },
+            cardText: "#E6F3EB",
+            cardBar: "#6CF2A4",
         },
     },
 
@@ -229,6 +250,7 @@ export const looks = {
             done: "#FFD04A",
             onDone: "#1C1500",
             danger: "#FF9A85",
+            link: "#FFD04A",
             ring: "#4C7F77",
             noStreak: "#7FA59B",
             missed: "#2C5C57",
@@ -247,6 +269,15 @@ export const looks = {
             thumbOff: "#9CC0B6",
             overlay: "rgba(0, 0, 0, 0.55)",
             shadow: "#000000",
+        },
+        week: {
+            name: 58,
+            count: 94,
+            barOpacity: 0.45,
+            cardBarOpacity: 0.4,
+            card: { borderRadius: 30, backgroundColor: "#143533" },
+            cardText: "#EFF7F0",
+            cardBar: "#FFD04A",
         },
         tabBar: {
             dark: {

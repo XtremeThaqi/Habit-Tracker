@@ -83,21 +83,34 @@ export function getTodayLabel() {
   return `${dayNames[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
 }
 
-// Monday to Sunday of this week.
+// planned on this day, and the habit was already there
+export function wasPlanned(habit, date) {
+  return formatDate(habit.created_at) <= date && isPlanned(habit, date);
+}
+
 // total = habits that were planned that day, done = how many of them were done. Both are 0 for future days
-export function getCurrentWeek(habits) {
-  const now = new Date();
-  const mondayOffset = (now.getDay() + 6) % 7;
-  return weekLetters.map((label, i) => {
-    const date = formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i));
-    const planned = date > today() ? [] : habits.filter((habit) => formatDate(habit.created_at) <= date && isPlanned(habit, date));
+export function getWeek(habits, dates) {
+  return dates.map((date, i) => {
+    const planned = date > today() ? [] : habits.filter((habit) => wasPlanned(habit, date));
     return {
-      label,
+      label: weekLetters[i],
       date,
       total: planned.length,
       done: planned.filter((habit) => isCompletedOnDate(habit, date)).length,
     };
   });
+}
+
+export function getCurrentWeek(habits) {
+  return getWeek(habits, getLastWeeks(1)[0]);
+}
+
+// all days of a week together
+export function countWeek(week) {
+  return {
+    done: week.reduce((sum, day) => sum + day.done, 0),
+    total: week.reduce((sum, day) => sum + day.total, 0),
+  };
 }
 
 // today is the last one
@@ -150,9 +163,9 @@ export function getLastWeeks(count) {
   );
 }
 
-// the streak after each day, from the first check-off to today.
+// the streak after each day, from the first check-off to the end.
 // A day off changes nothing, and today breaks nothing while it is open
-function getStreaks(habit) {
+export function getStreaks(habit, end = today()) {
   const doneDays = getDoneDays(habit);
   const [first] = [...doneDays].sort();
   const streaks = [];
@@ -160,7 +173,7 @@ function getStreaks(habit) {
 
   let streak = 0;
   const date = new Date(`${first}T12:00`);
-  while (formatDate(date) <= today()) {
+  while (formatDate(date) <= end) {
     const day = formatDate(date);
     if (isPlanned(habit, day)) {
       if (doneDays.has(day)) streak++;

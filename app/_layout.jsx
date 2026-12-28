@@ -108,6 +108,7 @@ function App() {
                         <Stack.Screen name="details/[id]" />
                         <Stack.Screen name="edit/[id]" />
                         <Stack.Screen name="timer/[id]" options={{ animation: "slide_from_bottom" }} />
+                        <Stack.Screen name="week" options={{ animation: "fade" }} />
                     </Stack.Protected>
 
                     <Stack.Protected guard={!token} redirectTo="(tabs)">
