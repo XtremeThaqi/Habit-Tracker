@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
@@ -165,16 +164,12 @@ export const HabitProvider = ({ children }) => {
         return planned.length > 0 && planned.every(isDone);
     };
 
-    // shows the finished day once per day, a second after the tap and when everything is saved.
-    // it is over when the user closes it
+    // shows the finished day every time the last habit gets done, a second after the tap and when everything
+    // is saved. It is over when the user closes it
     const finishDay = async ({ date, point, tappedAt }) => {
         await wait(tappedAt + 1000 - Date.now());
         await waitForSaving();
-        const key = `@habit_day_done_${user?.id}`;
         if (lastTap.current !== tappedAt || !isDayDone(date, (habit) => isCompletedOnDate(habit, date))) return;
-        if ((await AsyncStorage.getItem(key)) === date) return;
-
-        await AsyncStorage.setItem(key, date);
         await new Promise((resolve) => setDayDone({ point, onClose: resolve }));
     };
 

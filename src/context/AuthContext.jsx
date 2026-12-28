@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { saveAuthToken, clearAuthToken, getAuthToken } from "../api/api";
+import { useLook } from "./LookContext";
 import { cancelAllReminders } from "../utils/notifications";
+import { getLoginOpening } from "../utils/opening";
 import { Alert } from "react-native";
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
+    const { setOpening } = useLook();
     const [user, setUser] = useState(null);
     const [token, setToken] = useState(null);
     const [loading, setLoading] = useState(true); // until the saved token is read
@@ -53,8 +56,10 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // the opening and the token change together, so Habits can't be seen before it
     const openSession = async (response) => {
         await saveAuthToken(response.data.token);
+        setOpening(await getLoginOpening());
         setToken(response.data.token);
         setUser(normalizeUser(response.data.user));
     };
