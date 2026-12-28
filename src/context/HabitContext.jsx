@@ -24,12 +24,12 @@ function isSame(habit, a, b) {
     return !a?.completed === !b?.completed && sameNumber;
 }
 
-// what the server needs: the new number of a count, the time of a timer, or nothing for a check
+// what the server needs: the new number of a count, the time of a timer, or if a check is done
 function getBody(habit, day) {
     const type = getType(habit);
     if (type === "metric") return { progress: day?.progress || 0 };
-    if (type === "timer" && day) return { elapsed_seconds: day.elapsed_seconds, done_at: day.created_at };
-    return {};
+    if (type === "check") return { completed: !!day?.completed };
+    return day ? { elapsed_seconds: day.elapsed_seconds, done_at: day.created_at } : {};
 }
 
 export const HabitProvider = ({ children }) => {
@@ -44,6 +44,8 @@ export const HabitProvider = ({ children }) => {
     const lastTap = useRef(0); // the newest tap that finished the day
     const latestHabits = useRef(habits);
     latestHabits.current = habits;
+    const latestToken = useRef(token);
+    latestToken.current = token;
 
     const calculateLocalStats = (habit) => {
         const doneDays = getDoneDays(habit);
@@ -62,15 +64,17 @@ export const HabitProvider = ({ children }) => {
     const withStats = (habit) => ({ ...habit, ...calculateLocalStats(habit) });
 
     const fetchHabits = async () => {
+        const isOld = () => latestToken.current !== token; // the user logged out before the answer came
         try {
             const response = await api.get("/habits");
+            if (isOld()) return;
             setHabits((response.data.data || []).map(withStats));
             setLoadError(false);
         } catch (error) {
             console.log("Fetch habits error:", error.response?.data || error.message);
-            setLoadError(true);
+            if (!isOld()) setLoadError(true);
         } finally {
-            setLoading(false);
+            if (!isOld()) setLoading(false);
         }
     };
 
@@ -94,6 +98,17 @@ export const HabitProvider = ({ children }) => {
         setLoading(true);
         fetchHabits();
     }, [authLoading, token]);
+
+    // the app can stay open over midnight, then everything is drawn again for the new day
+    useEffect(() => {
+        let day = today();
+        const interval = setInterval(() => {
+            if (day === today()) return;
+            day = today();
+            setHabits(prev => prev.map(withStats));
+        }, 1000);
+        return () => clearInterval(interval);
+    }, []);
 
     // runs after loading and when a habit is added, deleted, renamed or gets a new time or new days,
     // but not on a check-off
@@ -170,7 +185,7 @@ export const HabitProvider = ({ children }) => {
         await wait(tappedAt + 1000 - Date.now());
         await waitForSaving();
         if (lastTap.current !== tappedAt || !isDayDone(date, (habit) => isCompletedOnDate(habit, date))) return;
-        await new Promise((resolve) => setDayDone({ point, onClose: resolve }));
+        await new Promise((resolve) => setDayDone({ date, point, onClose: resolve }));
     };
 
     // from now on the popups wait if this is the last habit of today, see app/_layout
@@ -291,10 +306,12 @@ export const HabitProvider = ({ children }) => {
         const index = habits.findIndex((habit) => habit.id === id);
         const habit = habits[index];
         setHabits((prev) => prev.filter((habit) => habit.id !== id));
+        await waitForSaving();
         try {
             await api.delete(`/habits/${id}`);
         } catch (error) {
             console.log("Delete error:", error.response?.data || error.message);
+            if (error.response?.status === 404) return; // it was already deleted on another phone
             setHabits((prev) => [...prev.slice(0, index), habit, ...prev.slice(index)]); // put it back
             showSaveError();
         }
@@ -306,6 +323,7 @@ export const HabitProvider = ({ children }) => {
         const oldHabit = habits.find((habit) => habit.id === id);
 
         replaceHabit(withStats({ ...oldHabit, completions: [] }));
+        await waitForSaving(); // or the last tap comes to the server after the reset
         try {
             await api.delete(`/habits/${id}/reset`);
         } catch (error) {

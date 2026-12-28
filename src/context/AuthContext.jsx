@@ -26,6 +26,19 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
+    // the server doesn't know this login anymore, for example when the account was deleted on another phone.
+    // the answer can also belong to an older login
+    useEffect(() => {
+        const interceptor = api.interceptors.response.use(null, async (error) => {
+            if (error.response?.status === 401) {
+                const sent = error.config.headers.Authorization;
+                if (sent === `Bearer ${await getAuthToken()}`) await clearSession();
+            }
+            throw error;
+        });
+        return () => api.interceptors.response.eject(interceptor);
+    }, []);
+
     useEffect(() => {
         checkAuth();
     }, []);
@@ -49,10 +62,6 @@ export const AuthProvider = ({ children }) => {
             setUser(normalizeUser(response));
         } catch (error) {
             console.log("Profile error:", error.response?.data || error.message);
-            // only log out when the server refuses the token, not when it is offline
-            if (error.response?.status === 401) {
-                await clearSession();
-            }
         }
     };
 

@@ -37,7 +37,7 @@ function getHistory(habits, nameLength) {
     return getLastDays(28).slice(0, 27).flatMap((day) =>
         list.filter(({ habit, created }) => created <= day && isPlanned(habit, day)).map(({ name, done }) => {
             const ok = done.has(day);
-            return { text: `streak: ${getShortDate(day).padStart(6, "0")} ${name} ${ok ? "ok" : "missed"}`, red: !ok };
+            return { text: `streak: ${getShortDate(`${day}T12:00`).padStart(6, "0")} ${name} ${ok ? "ok" : "missed"}`, red: !ok };
         })
     ).slice(-MAX_HISTORY);
 }

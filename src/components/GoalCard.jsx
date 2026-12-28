@@ -62,16 +62,19 @@ export function CountCard({ value, onChange, unit, onUnit, onType }) {
     const [isTyping, setIsTyping] = useState(false);
     const ownUnit = units.includes(unit) ? "" : unit;
 
+    useEffect(() => {
+        onType(isTyping);
+        return () => onType(false);
+    }, [isTyping]);
+
     const type = () => {
         setIsTyping(true);
         if (!ownUnit) onUnit("");
-        onType(true);
     };
 
     const stopTyping = () => {
         setIsTyping(false);
         onUnit((unit) => unit.trim() || units[0]);
-        onType(false);
     };
 
     const pick = (item) => {

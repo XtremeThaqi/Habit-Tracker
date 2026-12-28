@@ -8,10 +8,11 @@ import { getBestStreak, inDays, isPlanned } from "../utils/dates";
 
 const MAX_NAME = 60; // two lines
 
-// the full screen moment after the last habit of today. point = where the finger was
-export default function DayDone({ point, onClose }) {
+// the full screen moment after the last habit of today. point = where the finger was.
+// date = the day that is finished, it can stay open over midnight
+export default function DayDone({ date, point, onClose }) {
     const { DayDone: Picture } = useParts();
-    const habits = useHabits().habits.filter((habit) => isPlanned(habit));
+    const habits = useHabits().habits.filter((habit) => isPlanned(habit, date));
     const calm = useReducedMotion();
     const [ended, setEnded] = useState(calm);
     const opacity = useSharedValue(calm ? 0 : 1);

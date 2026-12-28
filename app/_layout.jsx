@@ -83,7 +83,7 @@ function App() {
 
     useEffect(() => {
         const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-            if (response.notification.request.content.data?.habitId) router.replace("/(tabs)");
+            if (response.notification.request.content.data?.habitId) router.dismissTo("/(tabs)");
         });
         return () => subscription.remove();
     }, []);

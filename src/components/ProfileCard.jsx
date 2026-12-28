@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Text from "./Text";
@@ -15,7 +15,10 @@ export default function ProfileCard() {
 
     const pickImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) return;
+        if (!permission.granted) {
+            Alert.alert("Allow photos in your phone settings.");
+            return;
+        }
 
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ["images"],
@@ -40,7 +43,7 @@ export default function ProfileCard() {
         >
             <View style={s.avatar}>
                 {user?.avatar && <Image source={{ uri: user.avatar }} style={s.image} />}
-                {user && !user.avatar && <Text style={s.letter}>{user.name[0].toUpperCase()}</Text>}
+                {user && !user.avatar && <Text style={s.letter}>{[...user.name][0].toUpperCase()}</Text>}
                 {!user && <MaterialCommunityIcons name="account" size={34} color={colors.selectedText} />}
             </View>
 

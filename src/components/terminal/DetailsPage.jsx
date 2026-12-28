@@ -35,7 +35,7 @@ function LogRow({ habit, date }) {
 
     return (
         <View style={s.logRow}>
-            <Text style={[s.log, s.logDate]}>{getShortDate(date)}</Text>
+            <Text style={[s.log, s.logDate]}>{getShortDate(`${date}T12:00`)}</Text>
             <Text style={[s.log, s.logTime]}>{checkOff?.created_at ? getTime(checkOff.created_at) : "--:--"}</Text>
             <Text style={[s.log, s[status]]}>{status}</Text>
         </View>
