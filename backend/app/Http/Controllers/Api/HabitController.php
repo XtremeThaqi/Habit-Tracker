@@ -7,6 +7,7 @@ use App\Http\Requests\StoreHabitRequest;
 use App\Http\Requests\UpdateHabitRequest;
 use App\Http\Resources\HabitResource;
 use App\Models\Habit;
+use App\Services\AchievementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -31,9 +32,12 @@ class HabitController extends Controller
     ): HabitResource {
         $habit = $request->user()
             ->habits()
-            ->create(
+            ->make(
                 $request->validated()
             );
+
+        $habit->changeDays($request->validated("days") ?? range(1, 7));
+        $habit->save();
 
         $habit->load(
             "completions"
@@ -70,9 +74,25 @@ class HabitController extends Controller
                 $habit->id
             );
 
-        $habit->update(
+        $habit->fill(
             $request->validated()
         );
+
+        if ($request->has("days")) {
+            $habit->changeDays($request->validated("days"));
+        }
+
+        $newGoal = $habit->kind() === "metric" && ! $habit->isDirty("type") && $habit->isDirty("target");
+        $habit->save();
+
+        // only today is checked again, the old days stay as they are
+        if ($newGoal) {
+            $today = $habit->completions()
+                ->whereDate("date", now(AchievementService::TIMEZONE)->toDateString())
+                ->whereNotNull("progress")
+                ->first();
+            $today?->setCompleted($today->progress >= $habit->target);
+        }
 
         $habit->load(
             "completions"
@@ -110,8 +130,6 @@ class HabitController extends Controller
 
         $habit->completions()
             ->delete();
-
-        $habit->recalculateStats();
 
         $habit->load(
             "completions"

@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreHabitRequest extends FormRequest
 {
+    use GoalRules;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -35,9 +37,7 @@ class StoreHabitRequest extends FormRequest
 
     public function rules(): array
     {
-        $type = $this->input('type');
-
-        $rules = [
+        return [
 
             "name" => [
                 "required",
@@ -72,23 +72,10 @@ class StoreHabitRequest extends FormRequest
 
             // habit type
             'type' => ['required','in:check,metric,timer'],
+
+            ...$this->goalRules($this->input('type'), 'required'),
+            ...$this->dayRules(),
         ];
-
-        // conditional rules based on type
-        if ($type === 'metric') {
-            $rules['target'] = ['required','integer','min:1'];
-            $rules['unit'] = ['required','string','max:64'];
-        } elseif ($type === 'timer') {
-            // target is minutes for timer
-            $rules['target'] = ['required','integer','min:1'];
-            $rules['unit'] = ['nullable'];
-        } else {
-            // check
-            $rules['target'] = ['nullable'];
-            $rules['unit'] = ['nullable'];
-        }
-
-        return $rules;
     }
 
 

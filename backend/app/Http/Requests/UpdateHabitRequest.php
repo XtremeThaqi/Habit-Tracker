@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateHabitRequest extends FormRequest
 {
+    use GoalRules;
+
     public function authorize(): bool
     {
         return true;
@@ -15,7 +17,7 @@ class UpdateHabitRequest extends FormRequest
     {
         $type = $this->input('type') ?? $this->route('habit')?->type;
 
-        $rules = [
+        return [
             "name" => [
                 "sometimes",
                 "required",
@@ -49,19 +51,10 @@ class UpdateHabitRequest extends FormRequest
             ],
 
             'type' => ['sometimes','in:check,metric,timer'],
+
+            // a new type needs a new goal
+            ...$this->goalRules($type, $this->has('type') ? 'required' : 'sometimes'),
+            ...$this->dayRules(),
         ];
-
-        if ($type === 'metric') {
-            $rules['target'] = ['sometimes','required','integer','min:1'];
-            $rules['unit'] = ['sometimes','required','string','max:64'];
-        } elseif ($type === 'timer') {
-            $rules['target'] = ['sometimes','required','integer','min:1'];
-            $rules['unit'] = ['sometimes','nullable'];
-        } else {
-            $rules['target'] = ['sometimes','nullable'];
-            $rules['unit'] = ['sometimes','nullable'];
-        }
-
-        return $rules;
     }
 }

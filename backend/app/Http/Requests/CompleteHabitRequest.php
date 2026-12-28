@@ -14,20 +14,31 @@ class CompleteHabitRequest extends FormRequest
 
     public function rules(): array
     {
-        $habit = $this->route('habit');
-
-        $rules = [
+        return [
             "date" => [
                 "nullable",
                 "date_format:Y-m-d",
             ],
+
+            // the new number of a count
+            "progress" => [
+                "nullable",
+                "integer",
+                "between:0,999",
+            ],
+
+            // how long a timer was running
+            "elapsed_seconds" => [
+                "nullable",
+                "integer",
+                "between:0,10800",
+            ],
+
+            // when a timer was over, it can be saved later
+            "done_at" => [
+                "nullable",
+                "date",
+            ],
         ];
-
-        // Accept progress and elapsed_seconds as optional for backward compatibility.
-        // The controller will treat completions as simple check toggles regardless of stored habit type.
-        $rules['progress'] = ['nullable','integer','min:0'];
-        $rules['elapsed_seconds'] = ['nullable','integer','min:0'];
-
-        return $rules;
     }
 }

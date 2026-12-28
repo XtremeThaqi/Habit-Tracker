@@ -46,12 +46,4 @@ class User extends Authenticatable
             UserAchievement::class
         );
     }
-
-    public function totalCompletions(): int
-    {
-        return $this->habits()
-            ->sum(
-                "total_completions"
-            );
-    }
 }

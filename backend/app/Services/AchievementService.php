@@ -61,74 +61,66 @@ class AchievementService
             ->values();
     }
 
-    // the best and the current number for each type of award. Days are saved as keys: '2026-12-28' => ...
+    // the best and the current number for each type of award
     private function countFor(User $user): array
     {
-        $habits = $user->habits()->with('completions')->get()->map(fn (Habit $habit) => [
-            'created' => $habit->created_at->timezone(self::TIMEZONE)->toDateString(),
-            'days' => $habit->completions->where('completed', true)
-                ->map(fn ($completion) => $completion->date->toDateString())
-                ->sort()->flip(),
+        $habits = $user->habits()->with('completions')->get();
+        $done = $habits->mapWithKeys(fn (Habit $habit) => [$habit->id => $this->doneDays($habit)]);
+        $created = $habits->mapWithKeys(fn (Habit $habit) => [
+            $habit->id => $habit->created_at->timezone(self::TIMEZONE)->toDateString(),
         ]);
 
-        $total = $habits->sum(fn (array $habit) => $habit['days']->count());
-        $perfectDays = $this->perfectDays($habits);
+        $streaks = $habits->map(fn (Habit $habit) => $this->countRuns(
+            $done[$habit->id],
+            fn (string $day) => $habit->isPlannedOn($day) ? $done[$habit->id]->has($day) : null
+        ));
+
+        // a perfect day is one when every habit that already existed and is planned was done
+        $perfect = $this->countRuns(
+            $done->collapse(),
+            function (string $day) use ($habits, $created, $done) {
+                $planned = $habits->filter(fn (Habit $habit) => $created[$habit->id] <= $day && $habit->isPlannedOn($day));
+
+                return $planned->isEmpty() ? null : $planned->every(fn (Habit $habit) => $done[$habit->id]->has($day));
+            }
+        );
+
+        $total = $done->sum(fn (Collection $days) => $days->count());
 
         return [
-            [
-                'total' => $total,
-                'streak' => $habits->max(fn (array $habit) => $this->longestRun($habit['days'])) ?? 0,
-                'perfect' => $this->longestRun($perfectDays),
-            ],
-            [
-                'total' => $total,
-                'streak' => $habits->max(fn (array $habit) => $this->currentRun($habit['days'])) ?? 0,
-                'perfect' => $this->currentRun($perfectDays),
-            ],
+            ['total' => $total, 'streak' => $streaks->max('best') ?? 0, 'perfect' => $perfect['best']],
+            ['total' => $total, 'streak' => $streaks->max('current') ?? 0, 'perfect' => $perfect['current']],
         ];
     }
 
-    // days when every habit that already existed was done
-    private function perfectDays(Collection $habits): Collection
+    // the days are the keys: '2026-12-28' => ...
+    private function doneDays(Habit $habit): Collection
     {
-        return $habits->pluck('days')->collapse()->sortKeys()
-            ->filter(function ($value, string $day) use ($habits) {
-                $existing = $habits->filter(fn (array $habit) => $habit['created'] <= $day);
-
-                return $existing->isNotEmpty() && $existing->every(fn (array $habit) => $habit['days']->has($day));
-            });
+        return $habit->completions->where('completed', true)
+            ->mapWithKeys(fn ($completion) => [$completion->date->toDateString() => true]);
     }
 
-    private function longestRun(Collection $days): int
+    // goes from the first check-off to today. $isDone says true, false, or null for a day off.
+    // A day off is skipped, and today breaks nothing while it is open
+    private function countRuns(Collection $doneDays, callable $isDone): array
     {
-        $longest = 0;
+        $best = 0;
         $run = 0;
-        $previous = null;
+        $today = now(self::TIMEZONE)->toDateString();
+        $first = $doneDays->keys()->min() ?? $today;
 
-        foreach ($days->keys() as $day) {
-            $isNext = $previous && Carbon::parse($previous)->addDay()->toDateString() === $day;
-            $run = $isNext ? $run + 1 : 1;
-            $longest = max($longest, $run);
-            $previous = $day;
+        for ($date = Carbon::parse($first); $date->toDateString() <= $today; $date->addDay()) {
+            $day = $date->toDateString();
+            $done = $isDone($day);
+
+            if ($done) {
+                $run++;
+            } elseif ($done === false && $day !== $today) {
+                $run = 0;
+            }
+            $best = max($best, $run);
         }
 
-        return $longest;
-    }
-
-    // the run until today, or until yesterday if today isn't finished
-    private function currentRun(Collection $days): int
-    {
-        $day = Carbon::today(self::TIMEZONE);
-        if (! $days->has($day->toDateString())) {
-            $day->subDay();
-        }
-
-        $run = 0;
-        while ($days->has($day->toDateString())) {
-            $run++;
-            $day->subDay();
-        }
-
-        return $run;
+        return ['best' => $best, 'current' => $run];
     }
 }

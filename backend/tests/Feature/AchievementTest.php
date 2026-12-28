@@ -42,6 +42,13 @@ class AchievementTest extends TestCase
         return $habit;
     }
 
+    // the days it is for, 1 = Monday. Today is a Monday
+    private function plan(Habit $habit, array $days, string $from = '2026-01-01'): void
+    {
+        $habit->schedule = [...($habit->schedule ?? []), ['from' => $from, 'days' => $days]];
+        $habit->save();
+    }
+
     private function award(string $id): array
     {
         return collect($this->getJson('/api/achievements')->assertOk()->json('data'))->firstWhere('id', $id);
@@ -136,5 +143,72 @@ class AchievementTest extends TestCase
 
         $this->habit('2026-09-01', [0]);
         $this->assertNotNull($this->award('hundred')['unlocked_at']);
+    }
+
+    public function test_a_day_off_does_not_break_a_streak_or_add_to_it(): void
+    {
+        // Monday, Wednesday and Friday since the 14th, and once on a Saturday
+        $habit = $this->habit('2026-12-01', [3, 5, 7, 10, 12, 14, 2]);
+        $this->plan($habit, [1, 3, 5]);
+        $this->assertSame(6, $this->award('streak15')['progress']); // today is open
+        $this->assertSame(7, $this->award('hundred')['progress']);
+
+        $habit->completions()->whereDate('date', '2026-12-23')->delete();
+        $this->assertSame(1, $this->award('streak15')['progress']);
+    }
+
+    public function test_today_off_keeps_the_streak(): void
+    {
+        $habit = $this->habit('2026-12-01', [0, 1, 2, 8, 9]);
+        $this->plan($habit, [6, 7]);
+
+        $this->assertSame(4, $this->award('streak15')['progress']);
+    }
+
+    public function test_new_days_do_not_change_an_old_streak(): void
+    {
+        $habit = $this->habit('2026-11-01', range(1, 14));
+        $this->plan($habit, [2], '2026-12-28');
+
+        $this->assertSame(14, $this->award('streak15')['progress']);
+        $this->assertNull($this->award('streak15')['unlocked_at']);
+    }
+
+    public function test_a_check_on_a_day_off_does_not_unlock_a_streak(): void
+    {
+        $habit = $this->habit('2026-11-01', range(1, 14));
+        $this->plan($habit, [2], '2026-12-28');
+
+        $this->postJson("/api/habits/{$habit->id}/complete", ['date' => '2026-12-28'])->assertOk();
+        $this->assertNull($this->award('streak15')['unlocked_at']);
+        $this->assertSame(15, $this->award('hundred')['progress']);
+    }
+
+    public function test_perfect_days_need_only_the_planned_habits(): void
+    {
+        $this->habit('2026-12-01', range(0, 6));
+        $weekend = $this->habit('2026-12-01', [1, 2]);
+        $this->plan($weekend, [6, 7]);
+
+        $this->assertNotNull($this->award('perfectWeek')['unlocked_at']);
+    }
+
+    public function test_a_day_with_nothing_planned_is_skipped(): void
+    {
+        // the last three Mondays, Wednesdays and Fridays
+        $habit = $this->habit('2026-12-01', [0, 3, 5, 7, 10, 12]);
+        $this->plan($habit, [1, 3, 5]);
+        $this->assertSame(6, $this->award('perfectWeek')['progress']);
+
+        $habit->completions()->create(['date' => '2026-12-27', 'completed' => true]);
+        $this->assertSame(6, $this->award('perfectWeek')['progress']);
+    }
+
+    public function test_a_started_count_is_not_a_check_off(): void
+    {
+        $habit = $this->habit('2026-12-01', []);
+        $habit->completions()->create(['date' => '2026-12-28', 'completed' => false, 'progress' => 3]);
+
+        $this->assertSame(0, $this->award('first')['progress']);
     }
 }
