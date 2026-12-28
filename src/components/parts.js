@@ -3,7 +3,7 @@ import * as terminal from "./terminal";
 import * as summit from "./summit";
 import { useLook } from "../context/LookContext";
 
-// each look draws these in its own way. Only screens and AuthForm, HabitForm and HabitMissing use this,
+// each look draws these in its own way. Only screens, AuthForm, HabitForm, HabitMissing and DayDone use this,
 // never the parts themselves
 const parts = { ink, terminal, summit };
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
@@ -8,6 +9,8 @@ import { awards } from "../data/awards";
 import { syncReminders } from "../utils/notifications";
 
 const HabitContext = createContext();
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const showSaveError = () => Alert.alert("Couldn't save. Check your connection.");
 
@@ -18,6 +21,11 @@ export const HabitProvider = ({ children }) => {
     const [loadError, setLoadError] = useState(false);
     const [achievementPopup, setAchievementPopup] = useState(null);
     const [lastCheck, setLastCheck] = useState(null); // the last tap on a check, { id, done }
+    const [dayDone, setDayDone] = useState(null); // see finishDay
+    const saving = useRef(0); // how many checks the server hasn't answered yet
+    const lastTap = useRef(0); // the newest tap that finished the day
+    const latestHabits = useRef(habits);
+    latestHabits.current = habits;
 
     const calculateLocalStats = ({ completions, created_at }) => {
         const dates = new Set(
@@ -62,6 +70,7 @@ export const HabitProvider = ({ children }) => {
         if (!token) {
             setHabits([]);
             setLastCheck(null);
+            setDayDone(null);
             setLoadError(false);
             setLoading(false);
             return;
@@ -115,19 +124,34 @@ export const HabitProvider = ({ children }) => {
         );
     };
 
-    const showMilestone = (habit, date) => {
+    const getMilestone = (habit, date) => {
         const streak = getCurrentStreak({
             completions: [...(habit.completions || []), { date, completed: true }],
         });
-        if (!milestones.includes(streak)) return;
-        setAchievementPopup({
+        if (!milestones.includes(streak)) return null;
+        return {
             icon: "medal",
             title: `${streak}-Day Streak!`,
             text: `You've completed ${habit.name} ${streak} days in a row!`,
-        });
+        };
     };
 
-    const completeHabit = async (id) => {
+    // shows the finished day once per day, a second after the tap and when everything is saved.
+    // it is over when the user closes it
+    const finishDay = async (date, point, tappedAt) => {
+        await wait(tappedAt + 1000 - Date.now());
+        while (saving.current > 0) await wait(100);
+        const isDone = latestHabits.current.every((habit) => isCompletedOnDate(habit, date));
+        const key = `@habit_day_done_${user?.id}`;
+        if (lastTap.current !== tappedAt || !latestHabits.current.length || !isDone) return;
+        if ((await AsyncStorage.getItem(key)) === date) return;
+
+        await AsyncStorage.setItem(key, date);
+        await new Promise((resolve) => setDayDone({ point, onClose: resolve }));
+    };
+
+    // event = the tap, the finished day grows from there
+    const completeHabit = async (id, event) => {
         const habit = habits.find((habit) => habit.id === id);
         if (!habit) {
             return;
@@ -138,21 +162,37 @@ export const HabitProvider = ({ children }) => {
         const oldTime = habit.completions?.find((c) => c.completed && c.date.startsWith(date))?.created_at;
         toggleDay(id, date);
         setLastCheck({ id, done: !wasDone });
+
+        // from now on the popups wait, see app/_layout
+        const isLast = !wasDone && habits.every((h) => h.id === id || isCompletedOnDate(h, date));
+        const { pageX: x = 195, pageY: y = 600 } = event.nativeEvent; // VoiceOver has no finger
+        const tappedAt = Date.now();
+        if (isLast) {
+            lastTap.current = tappedAt;
+            setDayDone({});
+        }
+
+        let popup = null;
+        let saved = false;
+        saving.current++;
         if (!wasDone) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         try {
             const response = await api.post(`/habits/${id}/complete`, { date });
             const award = response.data?.unlocked_achievements?.[0];
-            if (award) {
-                setAchievementPopup({ title: award.title, ...awards[award.id] });
-            } else if (!wasDone) {
-                showMilestone(habit, date);
-            }
+            if (award) popup = { title: award.title, ...awards[award.id] };
+            else if (!wasDone) popup = getMilestone(habit, date);
+            saved = true;
         } catch (error) {
             console.log("Complete error:", error.response?.data || error.message);
             toggleDay(id, date, oldTime); // put it back
             setLastCheck(null);
             showSaveError();
         }
+        saving.current--;
+
+        if (isLast && saved) await finishDay(date, { x, y }, tappedAt);
+        if (isLast && lastTap.current === tappedAt) setDayDone(null);
+        if (popup) setAchievementPopup(popup);
     };
 
     const deleteHabit = async (id) => {
@@ -208,6 +248,7 @@ export const HabitProvider = ({ children }) => {
             clearHabits,
             achievementPopup,
             setAchievementPopup,
+            dayDone,
         }}>
             {children}
         </HabitContext.Provider>

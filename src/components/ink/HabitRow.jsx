@@ -25,8 +25,8 @@ export default function HabitRow({ habit }) {
     };
 
     const handleComplete = (event) => {
-        event?.stopPropagation?.();
-        completeHabit(habit.id);
+        event.stopPropagation();
+        completeHabit(habit.id, event);
     };
 
     return (

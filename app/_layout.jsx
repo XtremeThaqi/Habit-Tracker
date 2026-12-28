@@ -22,6 +22,7 @@ import { LookProvider, useLook } from "../src/context/LookContext";
 import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
 import AchievementPopup from "../src/components/AchievementPopup";
+import DayDone from "../src/components/DayDone";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,7 +38,7 @@ Notifications.setNotificationHandler({
 function App() {
     const { look, lookReady } = useLook();
     const { token, loading } = useAuth();
-    const { achievementPopup, setAchievementPopup } = useHabits();
+    const { achievementPopup, setAchievementPopup, dayDone } = useHabits();
     const [fontsLoaded, fontsError] = useFonts({
         SchibstedGrotesk_400Regular,
         SchibstedGrotesk_500Medium,
@@ -97,7 +98,9 @@ function App() {
                 </Stack>
             </ThemeProvider>
 
-            {achievementPopup && (
+            {dayDone?.onClose && <DayDone {...dayDone} />}
+
+            {achievementPopup && !dayDone && (
                 <AchievementPopup
                     achievement={achievementPopup}
                     onClose={() => setAchievementPopup(null)}

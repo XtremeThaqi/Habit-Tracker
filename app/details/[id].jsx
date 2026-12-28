@@ -23,7 +23,7 @@ export default function HabitDetails() {
             done={isCompletedOnDate(habit, today())}
             onBack={goBack}
             onEdit={() => router.push(`/edit/${habit.id}`)}
-            onToggle={() => completeHabit(habit.id)}
+            onToggle={(event) => completeHabit(habit.id, event)}
         />
     );
 }

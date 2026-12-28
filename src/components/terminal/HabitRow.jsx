@@ -37,8 +37,8 @@ export default function HabitRow({ habit }) {
     const done = isCompletedOnDate(habit, today());
 
     const handleComplete = (event) => {
-        event?.stopPropagation?.();
-        completeHabit(habit.id);
+        event.stopPropagation();
+        completeHabit(habit.id, event);
     };
 
     return (
