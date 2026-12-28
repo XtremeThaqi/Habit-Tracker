@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Text from "./Text";
+import TextField from "./TextField";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
@@ -14,10 +16,9 @@ export default function Input({ label, password, onLayout, ...props }) {
         <View onLayout={onLayout}>
             <Text style={s.label}>{label}</Text>
             <View style={s.box}>
-                <TextInput
+                <TextField
                     {...props}
                     accessibilityLabel={label}
-                    placeholderTextColor={colors.muted}
                     autoCorrect={false}
                     secureTextEntry={password && !visible}
                     style={s.input}
@@ -41,7 +42,7 @@ export default function Input({ label, password, onLayout, ...props }) {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, radius }) => ({
+const useStyles = createStyles(({ colors, fonts, radius, card }) => ({
     label: {
         color: colors.text,
         fontFamily: fonts.semibold,
@@ -53,10 +54,9 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     box: {
         height: 58,
         flexDirection: "row",
-        borderRadius: radius,
+        ...card,
         borderWidth: 1,
         borderColor: colors.line,
-        backgroundColor: colors.card,
     },
 
     input: {

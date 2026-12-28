@@ -1,8 +1,9 @@
-import { Text, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import Svg, { Path, Text as SvgText } from "react-native-svg";
-import { useLook } from "../context/LookContext";
-import { createStyles } from "../utils/createStyles";
-import { formatDate, getDoneDays, months, today } from "../utils/dates";
+import Text from "../Text";
+import { useLook } from "../../context/LookContext";
+import { createStyles } from "../../utils/createStyles";
+import { formatDate, getDoneDays, months, today } from "../../utils/dates";
 
 const WIDTH = 350;
 const HEIGHT = 245;

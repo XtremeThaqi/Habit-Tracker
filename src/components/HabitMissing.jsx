@@ -1,7 +1,9 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import Screen from "./Screen";
 import Button from "./Button";
+import Text from "./Text";
+import { useParts } from "./parts";
 import { useHabits } from "../context/HabitContext";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
@@ -11,9 +13,10 @@ export default function HabitMissing() {
     const { loading } = useHabits();
     const { colors } = useLook().look;
     const s = useStyles();
+    const { PageTop } = useParts();
 
     return (
-        <Screen>
+        <Screen top={<PageTop command="show" />}>
             <View style={s.center}>
                 {loading ? (
                     <ActivityIndicator size="large" color={colors.muted} />

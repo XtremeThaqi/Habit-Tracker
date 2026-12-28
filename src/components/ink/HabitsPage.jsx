@@ -1,12 +1,16 @@
-import { Text, View, useWindowDimensions } from "react-native";
-import { createStyles } from "../utils/createStyles";
-import { isCompletedOnDate, today } from "../utils/dates";
+import { ScrollView, View, useWindowDimensions } from "react-native";
+import { router } from "expo-router";
+import RoundButton from "../RoundButton";
+import Screen from "../Screen";
+import Text from "../Text";
+import { createStyles } from "../../utils/createStyles";
+import { getTodayLabel, isCompletedOnDate, today } from "../../utils/dates";
 
 const numbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const sizes = { 3: 148, 4: 112, 5: 92 }; // "3/5", "3/12" and "10/12"
 
 // the big number of today
-export default function HabitsTop({ habits }) {
+function Today({ habits }) {
     const s = useStyles();
     const { width } = useWindowDimensions();
     const left = habits.filter((habit) => !isCompletedOnDate(habit, today()));
@@ -42,7 +46,47 @@ export default function HabitsTop({ habits }) {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+// children = the rows, or what shows when there are no habits
+export default function HabitsPage({ habits, children }) {
+    const s = useStyles();
+
+    return (
+        <Screen>
+            <View style={s.header}>
+                <Text style={s.date}>{getTodayLabel()}</Text>
+                <RoundButton icon="plus" label="New habit" dark onPress={() => router.push("/create")} />
+            </View>
+
+            {habits.length === 0 ? children : (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                    <Today habits={habits} />
+                    {children}
+                </ScrollView>
+            )}
+        </Screen>
+    );
+}
+
+const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 20,
+        paddingTop: 10,
+    },
+
+    date: {
+        color: colors.text,
+        fontFamily: fonts.semibold,
+        fontSize: 17,
+    },
+
+    content: {
+        paddingHorizontal: 20,
+        paddingBottom: tabSpace,
+    },
+
     row: {
         flexDirection: "row",
         alignItems: "flex-end",

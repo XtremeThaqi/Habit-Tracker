@@ -19,14 +19,14 @@ export default function RoundButton({ icon, label, onPress, dark }) {
     );
 }
 
-const useStyles = createStyles(({ colors }) => ({
+const useStyles = createStyles(({ colors, round }) => ({
     button: {
         width: 46,
         height: 46,
         borderRadius: 23,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.card,
+        ...round,
     },
 
     dark: {

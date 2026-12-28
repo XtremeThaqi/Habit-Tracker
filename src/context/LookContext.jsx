@@ -16,9 +16,9 @@ export function LookProvider({ children }) {
             .catch(() => setName("ink"));
     }, []);
 
-    // the keyboard, the alerts and the time picker follow the look too
+    // Ink follows the phone, so its tab bar can be light or dark. The other looks are always dark
     useEffect(() => {
-        if (Platform.OS !== "web") Appearance.setColorScheme(look.dark ? "dark" : "light");
+        if (Platform.OS !== "web") Appearance.setColorScheme(look.dark ? "dark" : "auto");
     }, [look.dark]);
 
     const setLook = (newName) => {

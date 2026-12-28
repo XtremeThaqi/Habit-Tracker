@@ -1,6 +1,7 @@
-import { Text, View } from "react-native";
-import { createStyles } from "../utils/createStyles";
-import { getCurrentWeek, today } from "../utils/dates";
+import { View } from "react-native";
+import Text from "../Text";
+import { createStyles } from "../../utils/createStyles";
+import { getCurrentWeek, today } from "../../utils/dates";
 
 const BAR_HEIGHT = 70;
 

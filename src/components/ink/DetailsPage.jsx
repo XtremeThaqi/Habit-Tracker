@@ -1,6 +1,11 @@
-import { Text, View } from "react-native";
-import { createStyles } from "../utils/createStyles";
-import { getBestStreak, getDoneDays } from "../utils/dates";
+import { ScrollView, View } from "react-native";
+import YearDots from "./YearDots";
+import BottomButton from "../BottomButton";
+import RoundButton from "../RoundButton";
+import Screen from "../Screen";
+import Text from "../Text";
+import { createStyles } from "../../utils/createStyles";
+import { getBestStreak, getDoneDays } from "../../utils/dates";
 
 // a long name or a long word gets smaller letters
 function getNameSize(name) {
@@ -21,24 +26,51 @@ function Stat({ value, label, first, accent }) {
     );
 }
 
-export default function DetailsTop({ habit }) {
+export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
     const s = useStyles();
     const year = String(new Date().getFullYear());
     const thisYear = [...getDoneDays(habit)].filter((date) => date.startsWith(year)).length;
 
     return (
-        <>
-            <Text style={[s.name, s[getNameSize(habit.name)]]} numberOfLines={2}>{habit.name}</Text>
-            <View style={s.stats}>
-                <Stat value={habit.streak} label="Streak" first accent={habit.streak > 0} />
-                <Stat value={getBestStreak(habit)} label="Best" />
-                <Stat value={thisYear} label="This year" />
+        <Screen>
+            <View style={s.header}>
+                <RoundButton icon="chevron-left" label="Back" onPress={onBack} />
+                <RoundButton icon="pencil-outline" label="Edit habit" onPress={onEdit} />
             </View>
-        </>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                <Text style={[s.name, s[getNameSize(habit.name)]]} numberOfLines={2}>{habit.name}</Text>
+                <View style={s.stats}>
+                    <Stat value={habit.streak} label="Streak" first accent={habit.streak > 0} />
+                    <Stat value={getBestStreak(habit)} label="Best" />
+                    <Stat value={thisYear} label="This year" />
+                </View>
+                <YearDots habit={habit} />
+            </ScrollView>
+
+            <BottomButton
+                title={done ? "Done today" : "Mark today as done"}
+                icon={done ? "check" : null}
+                outline={!done}
+                onPress={onToggle}
+            />
+        </Screen>
     );
 }
 
 const useStyles = createStyles(({ colors, fonts }) => ({
+    header: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        paddingHorizontal: 20,
+        paddingTop: 10,
+    },
+
+    content: {
+        paddingHorizontal: 20,
+        paddingBottom: 12,
+    },
+
     name: {
         color: colors.text,
         fontFamily: fonts.bold,

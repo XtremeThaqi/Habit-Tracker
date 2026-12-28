@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { View, Text } from "react-native";
+import { View } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
@@ -68,7 +69,7 @@ export default function AchievementPopup({ achievement, onClose }) {
         <GestureDetector gesture={pan}>
             <Animated.View style={[s.box, popupStyle]}>
                 <View style={s.icon}>
-                    <MaterialCommunityIcons name={achievement.icon} size={28} color={colors.onDone} />
+                    <MaterialCommunityIcons name={achievement.icon} size={28} color={colors.selectedText} />
                 </View>
                 <View style={s.text}>
                     <Text style={s.title} numberOfLines={1}>
@@ -86,8 +87,9 @@ export default function AchievementPopup({ achievement, onClose }) {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, radius }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, card, circle, dotRadius }) => ({
     box: {
+        ...card,
         position: "absolute",
         top: 55,
         left: 20,
@@ -97,8 +99,6 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
         alignItems: "center",
         gap: 14,
         padding: 16,
-        borderRadius: radius,
-        backgroundColor: colors.card,
         zIndex: 999,
         elevation: 15,
         shadowColor: colors.shadow,
@@ -110,10 +110,10 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     icon: {
         width: 52,
         height: 52,
-        borderRadius: 26,
+        borderRadius: circle,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.done,
+        backgroundColor: colors.selected,
     },
 
     text: {
@@ -124,7 +124,7 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     title: {
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 17,
+        fontSize: sizes.row,
     },
 
     sub: {
@@ -137,7 +137,7 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
 
     timer: {
         height: 4,
-        borderRadius: 2,
+        borderRadius: Math.min(dotRadius, 2),
         backgroundColor: colors.faint,
         marginTop: 10,
         overflow: "hidden",
@@ -145,7 +145,7 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
 
     fill: {
         height: "100%",
-        borderRadius: 2,
+        borderRadius: Math.min(dotRadius, 2),
         backgroundColor: colors.accent,
     },
 }));

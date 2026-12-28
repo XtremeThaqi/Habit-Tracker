@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, useWindowDimensions } from "react-native";
+import { View, Pressable, ScrollView, KeyboardAvoidingView, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Screen from "./Screen";
-import RoundButton from "./RoundButton";
 import BottomButton from "./BottomButton";
 import TimePicker from "./TimePicker";
 import Row from "./Row";
 import Toggle from "./Toggle";
-import { Heading } from "./Titles";
+import Heading from "./Heading";
+import Text from "./Text";
+import TextField from "./TextField";
+import { useParts } from "./parts";
 import { ICON_CATEGORIES, suggestIcon } from "../data/icons";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
@@ -23,9 +25,10 @@ function findCategory(icon) {
 }
 
 // used by New habit and Edit habit. onSave returns false when saving fails
-export default function HabitForm({ title, buttonText, errorText, habit, onSave, children }) {
+export default function HabitForm({ title, command, buttonText, errorText, habit, onSave, children }) {
     const { colors } = useLook().look;
     const s = useStyles();
+    const { PageTop } = useParts();
     const { width } = useWindowDimensions();
     const [name, setName] = useState(habit?.name || "");
     const [icon, setIcon] = useState(habit?.emoji || FIRST_ICON);
@@ -91,13 +94,7 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
 
     return (
         <KeyboardAvoidingView behavior="padding" style={s.keyboard}>
-            <Screen>
-                <View style={s.header}>
-                    <RoundButton icon="close" label="Close" onPress={close} />
-                    <Text style={s.title}>{title}</Text>
-                    <View style={s.headerSpace} />
-                </View>
-
+            <Screen top={<PageTop title={title} command={command} onClose={close} />}>
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={s.content}
@@ -106,11 +103,10 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
                 >
                     <View style={s.nameCard}>
                         <MaterialCommunityIcons name={icon} size={30} color={colors.accent} />
-                        <TextInput
+                        <TextField
                             value={name}
                             onChangeText={changeName}
                             placeholder="Habit name"
-                            placeholderTextColor={colors.muted}
                             maxLength={60}
                             autoFocus={!habit}
                             style={s.input}
@@ -135,7 +131,7 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
                                     chipX.current[item] = event.nativeEvent.layout.x;
                                     if (item === category) showChip();
                                 }}
-                                style={[s.chip, category === item && s.selected]}
+                                style={[s.chip, category === item && s.chipActive]}
                             >
                                 <Text style={[s.chipText, category === item && s.chipTextActive]}>{item}</Text>
                             </Pressable>
@@ -151,12 +147,12 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
                                     onPress={() => pickIcon(item.name)}
                                     accessibilityRole="button"
                                     accessibilityLabel={item.name}
-                                    style={[s.icon, { width: iconWidth }, selected && s.selected]}
+                                    style={[s.icon, { width: iconWidth }, selected && s.iconActive]}
                                 >
                                     <MaterialCommunityIcons
                                         name={item.name}
                                         size={27}
-                                        color={selected ? colors.onDone : colors.text}
+                                        color={selected ? colors.selectedText : colors.text}
                                     />
                                 </Pressable>
                             );
@@ -188,33 +184,15 @@ export default function HabitForm({ title, buttonText, errorText, habit, onSave,
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, radius }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, radius, card, field, formTop, buttonRadius }) => ({
     keyboard: {
         flex: 1,
-        backgroundColor: colors.bg,
-    },
-
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 20,
-        paddingTop: 10,
-    },
-
-    headerSpace: {
-        width: 46,
-    },
-
-    title: {
-        color: colors.text,
-        fontFamily: fonts.bold,
-        fontSize: 18,
+        backgroundColor: colors.sheet,
     },
 
     content: {
         paddingHorizontal: 20,
-        paddingTop: 14,
+        paddingTop: formTop,
         paddingBottom: 12,
     },
 
@@ -223,10 +201,8 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
         flexDirection: "row",
         alignItems: "center",
         paddingLeft: 16,
-        borderRadius: radius,
-        borderWidth: 2,
-        borderColor: colors.text,
-        backgroundColor: colors.card,
+        ...card,
+        ...field,
     },
 
     input: {
@@ -235,7 +211,7 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
         height: "100%",
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 20,
+        fontSize: sizes.input,
         paddingHorizontal: 14,
         outlineStyle: "none", // web only
     },
@@ -265,16 +241,21 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     chip: {
         height: 42,
         justifyContent: "center",
-        paddingHorizontal: 16,
-        borderRadius: 21,
+        paddingHorizontal: sizes.chipSpace,
+        ...card,
+        borderRadius: Math.min(buttonRadius, 21),
         borderWidth: 1,
         borderColor: colors.line,
-        backgroundColor: colors.card,
+    },
+
+    chipActive: {
+        backgroundColor: colors.done,
+        borderColor: colors.done,
     },
 
     chipText: {
         color: colors.text,
-        fontFamily: fonts.semibold,
+        fontFamily: fonts.chip,
         fontSize: 15,
     },
 
@@ -293,19 +274,18 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
         height: 56,
         alignItems: "center",
         justifyContent: "center",
+        ...card,
         borderRadius: Math.min(radius, 18),
-        backgroundColor: colors.card,
     },
 
-    // the chosen category and icon
-    selected: {
-        backgroundColor: colors.done,
-        borderColor: colors.done,
+    iconActive: {
+        backgroundColor: colors.selected,
+        borderWidth: sizes.selectedLine,
+        borderColor: colors.selectedLine,
     },
 
     reminder: {
-        borderRadius: radius,
-        backgroundColor: colors.card,
+        ...card,
         marginTop: 18,
     },
 }));

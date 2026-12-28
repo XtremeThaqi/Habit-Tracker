@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { ActivityIndicator, Pressable } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
@@ -19,7 +20,7 @@ export default function Button({ title, icon, onPress, disabled, loading, outlin
                 <ActivityIndicator color={colors.onDone} />
             ) : (
                 <>
-                    {icon && <MaterialCommunityIcons name={icon} size={22} color={colors.accent} />}
+                    {icon && <MaterialCommunityIcons name={icon} size={22} color={colors.buttonIcon} />}
                     <Text style={[s.text, outline && s.outlineText, disabled && s.disabledText]}>{title}</Text>
                 </>
             )}
@@ -27,22 +28,22 @@ export default function Button({ title, icon, onPress, disabled, loading, outlin
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, buttonRadius }) => ({
     button: {
-        height: 58,
+        height: sizes.button,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
         paddingHorizontal: 28,
-        borderRadius: 29,
+        borderRadius: buttonRadius,
         backgroundColor: colors.done,
     },
 
     outline: {
-        backgroundColor: colors.card,
+        backgroundColor: colors.outlineFill,
         borderWidth: 2,
-        borderColor: colors.text,
+        borderColor: colors.outline,
     },
 
     disabled: {
@@ -56,7 +57,7 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     },
 
     outlineText: {
-        color: colors.text,
+        color: colors.outline,
     },
 
     disabledText: {

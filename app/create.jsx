@@ -14,6 +14,7 @@ export default function Create() {
     return (
         <HabitForm
             title="New habit"
+            command="add"
             buttonText="Create habit"
             errorText="Unable to create habit. Please try again."
             onSave={save}

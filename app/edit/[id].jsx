@@ -61,6 +61,7 @@ export default function EditHabit() {
     return (
         <HabitForm
             title="Edit habit"
+            command="edit"
             buttonText="Save"
             errorText="Unable to save changes. Please try again."
             habit={habit}
@@ -74,10 +75,9 @@ export default function EditHabit() {
     );
 }
 
-const useStyles = createStyles(({ colors, radius }) => ({
+const useStyles = createStyles(({ card }) => ({
     card: {
-        borderRadius: radius,
-        backgroundColor: colors.card,
+        ...card,
         marginTop: 14,
     },
 }));

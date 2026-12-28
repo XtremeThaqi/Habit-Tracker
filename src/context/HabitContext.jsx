@@ -100,13 +100,13 @@ export const HabitProvider = ({ children }) => {
         }
     };
 
-    const toggleDay = (id, date) => {
+    const toggleDay = (id, date, created_at = new Date().toISOString()) => {
         setHabits(prev =>
             prev.map(habit => {
                 if (habit.id !== id) return habit;
                 const completions = isCompletedOnDate(habit, date)
                     ? habit.completions.filter(c => !(c.completed && c.date.startsWith(date)))
-                    : [...(habit.completions || []), { id: Date.now(), date, completed: true }];
+                    : [...(habit.completions || []), { id: Date.now(), date, completed: true, created_at }];
                 return withStats({ ...habit, completions });
             })
         );
@@ -132,6 +132,7 @@ export const HabitProvider = ({ children }) => {
 
         const date = today();
         const wasDone = isCompletedOnDate(habit, date);
+        const oldTime = habit.completions?.find((c) => c.completed && c.date.startsWith(date))?.created_at;
         toggleDay(id, date);
         try {
             const response = await api.post(`/habits/${id}/complete`, { date });
@@ -143,7 +144,7 @@ export const HabitProvider = ({ children }) => {
             }
         } catch (error) {
             console.log("Complete error:", error.response?.data || error.message);
-            toggleDay(id, date); // put it back
+            toggleDay(id, date, oldTime); // put it back
             showSaveError();
         }
     };

@@ -5,13 +5,15 @@ import Screen from "../../src/components/Screen";
 import ProfileCard from "../../src/components/ProfileCard";
 import ReminderCard from "../../src/components/ReminderCard";
 import Row from "../../src/components/Row";
-import { Heading, PageTitle } from "../../src/components/Titles";
+import Heading from "../../src/components/Heading";
+import { useParts } from "../../src/components/parts";
 import { useAuth } from "../../src/context/AuthContext";
 import { useHabits } from "../../src/context/HabitContext";
 import { createStyles } from "../../src/utils/createStyles";
 
 export default function You() {
     const s = useStyles();
+    const { PageTop } = useParts();
     const { clearHabits } = useHabits();
     const { user, token, loadProfile, logout, deleteAccount } = useAuth();
 
@@ -57,13 +59,11 @@ export default function You() {
     };
 
     return (
-        <Screen>
-            <PageTitle>You</PageTitle>
-
+        <Screen top={<PageTop title="You" command="you" />}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                 <ProfileCard />
 
-                <Heading>Reminder</Heading>
+                <Heading style={s.reminderHeading}>Reminder</Heading>
                 <ReminderCard />
 
                 <View style={s.card}>
@@ -76,15 +76,19 @@ export default function You() {
     );
 }
 
-const useStyles = createStyles(({ colors, radius }) => ({
+const useStyles = createStyles(({ card, contentTop, tabSpace }) => ({
     content: {
         paddingHorizontal: 20,
-        paddingBottom: 110, // space for the floating tab bar
+        paddingTop: contentTop,
+        paddingBottom: tabSpace,
+    },
+
+    reminderHeading: {
+        marginTop: 16,
     },
 
     card: {
-        borderRadius: radius,
-        backgroundColor: colors.card,
+        ...card,
         marginTop: 12,
     },
 }));

@@ -28,8 +28,7 @@ export default function Login() {
 
     return (
         <AuthForm
-            logoSize={128}
-            top={40}
+            command="login"
             title="Welcome back"
             text="Log in to see your habits."
             fields={fields}

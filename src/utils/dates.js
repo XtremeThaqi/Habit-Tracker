@@ -67,16 +67,63 @@ export function getLastDays(count) {
   return days;
 }
 
-export function getCurrentStreak(habit) {
-  const doneDays = getDoneDays(habit);
-  const date = new Date();
-  if (!doneDays.has(formatDate(date))) date.setDate(date.getDate() - 1);
+// "27 Dec"
+export function getShortDate(date) {
+  const d = new Date(date);
+  return `${d.getDate()} ${months[d.getMonth()].slice(0, 3)}`;
+}
+
+// "Sun 27 Dec 2026"
+export function getShortToday() {
+  const now = new Date();
+  return `${dayNames[now.getDay()].slice(0, 3)} ${getShortDate(now)} ${now.getFullYear()}`;
+}
+
+// "21:34" in the time of the phone
+export function getTime(date) {
+  const d = new Date(date);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+// each week is Monday to Sunday, and this week is the last one
+export function getLastWeeks(count) {
+  const now = new Date();
+  const mondayOffset = (now.getDay() + 6) % 7;
+  return Array.from({ length: count }, (_, week) =>
+    weekLetters.map((letter, day) => formatDate(new Date(
+      now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset - (count - 1 - week) * 7 + day
+    )))
+  );
+}
+
+// the days in a row that end on this date
+function countBack(doneDays, date) {
   let streak = 0;
   while (doneDays.has(formatDate(date))) {
     streak++;
     date.setDate(date.getDate() - 1);
   }
   return streak;
+}
+
+export function getCurrentStreak(habit) {
+  const doneDays = getDoneDays(habit);
+  const date = new Date();
+  if (!doneDays.has(formatDate(date))) date.setDate(date.getDate() - 1);
+  return countBack(doneDays, date);
+}
+
+// the streak on each of the last days. Today still has the streak of yesterday until it is done
+export function getDailyStreaks(habit, count) {
+  const doneDays = getDoneDays(habit);
+  const before = new Date();
+  before.setDate(before.getDate() - count);
+  let streak = countBack(doneDays, before);
+  return getLastDays(count).map((day) => {
+    if (doneDays.has(day)) streak++;
+    else if (day !== today()) streak = 0;
+    return streak;
+  });
 }
 
 export function getBestStreak(habit) {

@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
@@ -28,7 +29,7 @@ export default function Row({ icon, title, text, value, onPress, disabled, dange
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes }) => ({
     row: {
         flexDirection: "row",
         alignItems: "center",
@@ -59,11 +60,12 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     title: {
         color: colors.text,
         fontFamily: fonts.semibold,
-        fontSize: 17,
+        fontSize: sizes.row,
     },
 
     bold: {
-        fontFamily: fonts.bold,
+        fontFamily: fonts.heading,
+        fontSize: 17,
     },
 
     danger: {
@@ -80,6 +82,6 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     value: {
         color: colors.muted,
         fontFamily: fonts.semibold,
-        fontSize: 17,
+        fontSize: sizes.row,
     },
 }));

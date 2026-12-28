@@ -56,9 +56,4 @@ export default function ReminderCard() {
     );
 }
 
-const useStyles = createStyles(({ colors, radius }) => ({
-    card: {
-        borderRadius: radius,
-        backgroundColor: colors.card,
-    },
-}));
+const useStyles = createStyles(({ card }) => ({ card }));

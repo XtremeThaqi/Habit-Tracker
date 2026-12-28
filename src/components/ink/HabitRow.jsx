@@ -1,12 +1,13 @@
 import { useRef } from "react";
-import { Animated, Pressable, Text, View } from "react-native";
+import { Animated, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { DayDots } from "./Dots";
-import { useHabits } from "../context/HabitContext";
-import { useLook } from "../context/LookContext";
-import { createStyles } from "../utils/createStyles";
-import { getLastDays, isCompletedOnDate, today } from "../utils/dates";
+import Text from "../Text";
+import { DayDots } from "../Dots";
+import { useHabits } from "../../context/HabitContext";
+import { useLook } from "../../context/LookContext";
+import { createStyles } from "../../utils/createStyles";
+import { getLastDays, isCompletedOnDate, today } from "../../utils/dates";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();

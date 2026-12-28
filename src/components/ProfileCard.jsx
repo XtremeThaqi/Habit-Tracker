@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Text from "./Text";
 import { useAuth } from "../context/AuthContext";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
@@ -40,7 +41,7 @@ export default function ProfileCard() {
             <View style={s.avatar}>
                 {user?.avatar && <Image source={{ uri: user.avatar }} style={s.image} />}
                 {user && !user.avatar && <Text style={s.letter}>{user.name[0].toUpperCase()}</Text>}
-                {!user && <MaterialCommunityIcons name="account" size={34} color={colors.onDone} />}
+                {!user && <MaterialCommunityIcons name="account" size={34} color={colors.selectedText} />}
             </View>
 
             <View style={s.info}>
@@ -57,7 +58,7 @@ export default function ProfileCard() {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+const useStyles = createStyles(({ colors, fonts, circle }) => ({
     row: {
         flexDirection: "row",
         alignItems: "center",
@@ -67,10 +68,10 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     avatar: {
         width: 62,
         height: 62,
-        borderRadius: 31,
+        borderRadius: circle,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.done,
+        backgroundColor: colors.selected,
         overflow: "hidden",
     },
 
@@ -80,7 +81,7 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     },
 
     letter: {
-        color: colors.onDone,
+        color: colors.selectedText,
         fontFamily: fonts.bold,
         fontSize: 28,
     },

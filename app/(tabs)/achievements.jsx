@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Screen from "../../src/components/Screen";
 import PageState from "../../src/components/PageState";
 import Dots from "../../src/components/Dots";
-import { Heading, PageTitle } from "../../src/components/Titles";
+import Heading from "../../src/components/Heading";
+import Text from "../../src/components/Text";
+import { useParts } from "../../src/components/parts";
 import api from "../../src/api/api";
 import { awards as details } from "../../src/data/awards";
 import { useLook } from "../../src/context/LookContext";
@@ -18,11 +20,11 @@ function AwardIcon({ id, size, earned }) {
     const s = useStyles();
 
     return (
-        <View style={[s.circle, { width: size, height: size, borderRadius: size / 2 }, earned && s.circleEarned]}>
+        <View style={[s.circle, { width: size, height: size }, earned && s.circleEarned]}>
             <MaterialCommunityIcons
                 name={details[id].icon}
                 size={size * 0.54}
-                color={earned ? colors.onDone : colors.muted}
+                color={earned ? colors.selectedText : colors.muted}
             />
         </View>
     );
@@ -53,6 +55,7 @@ function NextAward({ award }) {
 
 export default function Awards() {
     const s = useStyles();
+    const { PageTop } = useParts();
     const { width } = useWindowDimensions();
     const [awards, setAwards] = useState(null);
     const [error, setError] = useState(false);
@@ -76,9 +79,7 @@ export default function Awards() {
     const tileWidth = Math.floor((width - 40 - GAP * 2) / 3);
 
     return (
-        <Screen>
-            <PageTitle>Awards</PageTitle>
-
+        <Screen top={<PageTop title="Awards" command="awards" />}>
             {!awards ? (
                 <PageState loading={!error} error={error} onRetry={load} name="awards" />
             ) : (
@@ -108,7 +109,7 @@ export default function Awards() {
                                         <AwardIcon id={award.id} size={40} />
                                         <View style={s.info}>
                                             <Text style={s.lockedTitle}>{award.title}</Text>
-                                            <Text style={s.text}>{details[award.id].text}</Text>
+                                            <Text style={s.lockedText}>{details[award.id].text}</Text>
                                         </View>
                                         <Text style={s.lockedProgress}>{award.progress}/{award.goal}</Text>
                                     </View>
@@ -122,25 +123,24 @@ export default function Awards() {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, radius }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, card, circle, contentTop, tabSpace }) => ({
     content: {
         paddingHorizontal: 20,
-        paddingBottom: 110, // space for the floating tab bar
+        paddingTop: contentTop,
+        paddingBottom: tabSpace
     },
 
-    card: {
-        backgroundColor: colors.card,
-        borderRadius: radius,
-    },
+    card,
 
     circle: {
         alignItems: "center",
         justifyContent: "center",
+        borderRadius: circle,
         backgroundColor: colors.faint,
     },
 
     circleEarned: {
-        backgroundColor: colors.done,
+        backgroundColor: colors.selected,
     },
 
     info: {
@@ -168,14 +168,14 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     nextTitle: {
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 20,
+        fontSize: sizes.award,
         lineHeight: 26,
     },
 
     nextProgress: {
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 34,
+        fontSize: sizes.progress,
         letterSpacing: -1,
     },
 
@@ -198,14 +198,14 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     tile: {
         minHeight: 168,
         alignItems: "center",
-        paddingHorizontal: 6,
+        paddingHorizontal: sizes.tileSpace,
         paddingVertical: 16,
     },
 
     tileTitle: {
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 15,
+        fontSize: sizes.name,
         lineHeight: 19,
         textAlign: "center",
         marginTop: 10,
@@ -237,8 +237,15 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
     lockedTitle: {
         color: colors.text,
         fontFamily: fonts.bold,
-        fontSize: 17,
+        fontSize: sizes.row,
         lineHeight: 21,
+    },
+
+    lockedText: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: sizes.small,
+        lineHeight: 18,
     },
 
     lockedProgress: {

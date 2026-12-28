@@ -38,8 +38,7 @@ export default function Register() {
 
     return (
         <AuthForm
-            logoSize={96}
-            top={16}
+            command="register"
             title="Create account"
             text="Start with one small habit."
             fields={fields}

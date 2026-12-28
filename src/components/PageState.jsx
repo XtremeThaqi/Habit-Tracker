@@ -1,7 +1,8 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Button from "./Button";
+import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
@@ -41,13 +42,13 @@ export default function PageState({ loading, error, onRetry, name = "habits", em
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
     container: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 40,
-        paddingBottom: 80, // the tab bar
+        paddingBottom: tabSpace - 30
     },
 
     title: {

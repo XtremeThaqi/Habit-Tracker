@@ -1,24 +1,25 @@
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import Screen from "../../src/components/Screen";
 import PageState from "../../src/components/PageState";
-import WeekChart from "../../src/components/WeekChart";
+import Heading from "../../src/components/Heading";
+import Line from "../../src/components/Line";
+import Text from "../../src/components/Text";
 import { DayDots } from "../../src/components/Dots";
-import { Heading, PageTitle } from "../../src/components/Titles";
+import { useParts } from "../../src/components/parts";
 import { useHabits } from "../../src/context/HabitContext";
 import { createStyles } from "../../src/utils/createStyles";
 import { getBestStreak, getLastDays } from "../../src/utils/dates";
 
 export default function Statistics() {
     const s = useStyles();
+    const { PageTop, WeekChart } = useParts();
     const { habits, loading, loadError, retryLoading } = useHabits();
     const days = getLastDays(30);
     const best = Math.max(0, ...habits.map(getBestStreak));
     const total = habits.reduce((sum, habit) => sum + habit.total, 0);
 
     return (
-        <Screen>
-            <PageTitle>Stats</PageTitle>
-
+        <Screen top={<PageTop title="Stats" command="stats" />}>
             {habits.length === 0 ? (
                 <PageState
                     loading={loading}
@@ -33,6 +34,7 @@ export default function Statistics() {
                     <Heading style={s.heading}>Last 30 days</Heading>
                     {habits.map((habit) => (
                         <View key={habit.id} style={s.habit}>
+                            <Line />
                             <View style={s.habitTop}>
                                 <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
                                 <Text style={s.percent}>{habit.completion_percentage}%</Text>
@@ -51,10 +53,11 @@ export default function Statistics() {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, contentTop, tabSpace }) => ({
     content: {
         paddingHorizontal: 20,
-        paddingBottom: 110, // space for the floating tab bar
+        paddingTop: contentTop,
+        paddingBottom: tabSpace
     },
 
     heading: {
@@ -63,10 +66,8 @@ const useStyles = createStyles(({ colors, fonts }) => ({
 
     habit: {
         height: 50,
-        paddingTop: 7,
+        paddingTop: 8,
         gap: 5,
-        borderTopWidth: 1,
-        borderTopColor: colors.line,
     },
 
     habitTop: {
@@ -79,14 +80,14 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         flex: 1,
         color: colors.text,
         fontFamily: fonts.semibold,
-        fontSize: 15,
+        fontSize: sizes.name,
         lineHeight: 19,
     },
 
     percent: {
         color: colors.muted,
         fontFamily: fonts.regular,
-        fontSize: 15,
+        fontSize: sizes.name,
         lineHeight: 19,
     },
 
@@ -99,8 +100,8 @@ const useStyles = createStyles(({ colors, fonts }) => ({
 
     total: {
         color: colors.text,
-        fontFamily: fonts.bold,
-        fontSize: 34,
+        fontFamily: fonts.heavy,
+        fontSize: sizes.number,
         letterSpacing: -1,
     },
 
