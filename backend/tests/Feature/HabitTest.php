@@ -130,6 +130,40 @@ class HabitTest extends TestCase
         $this->postJson("/api/habits/$id/complete")->assertOk()->assertJsonPath('completion', null);
     }
 
+    public function test_a_check_sent_twice_stays_as_it_is(): void
+    {
+        $id = $this->create();
+        foreach ([true, true, false, false] as $completed) {
+            $this->postJson("/api/habits/$id/complete", ['completed' => $completed])->assertOk();
+            $this->assertDatabaseCount('habit_completions', $completed ? 1 : 0);
+        }
+    }
+
+    public function test_wrong_values_are_refused(): void
+    {
+        foreach ([['emoji' => ''], ['emoji' => null], ['name' => ['Test']]] as $values) {
+            $this->postJson('/api/habits', ['name' => 'Test', 'emoji' => 'book', ...$values])->assertUnprocessable();
+        }
+
+        $id = $this->create();
+        $this->patchJson("/api/habits/$id", ['emoji' => ''])->assertUnprocessable();
+        $this->patchJson("/api/habits/$id", ['name' => 'New name'])->assertOk()->assertJsonPath('data.emoji', 'book');
+    }
+
+    public function test_only_days_of_the_last_year_can_be_checked(): void
+    {
+        $url = '/api/habits/'.$this->create(['type' => 'timer', 'target' => 25]).'/complete';
+        foreach (['0001-01-01', '2025-12-01', '2026-12-30', '9999-12-31'] as $date) {
+            $this->postJson($url, ['date' => $date, 'elapsed_seconds' => 60])->assertUnprocessable();
+        }
+        $this->postJson($url, ['elapsed_seconds' => 60, 'done_at' => '1900-01-01'])->assertUnprocessable();
+
+        // the 29th has already started in Asia
+        foreach (['2026-12-29', self::TODAY, '2026-01-05'] as $date) {
+            $this->postJson($url, ['date' => $date, 'elapsed_seconds' => 60])->assertOk();
+        }
+    }
+
     // count
 
     public function test_a_count_goes_up_down_and_to_zero(): void

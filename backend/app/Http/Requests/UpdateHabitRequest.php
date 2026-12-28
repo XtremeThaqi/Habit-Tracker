@@ -27,7 +27,7 @@ class UpdateHabitRequest extends FormRequest
 
             "emoji" => [
                 "sometimes",
-                "nullable",
+                "required",
                 "string",
                 "max:32",
             ],

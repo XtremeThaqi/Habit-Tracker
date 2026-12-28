@@ -18,6 +18,14 @@ class CompleteHabitRequest extends FormRequest
             "date" => [
                 "nullable",
                 "date_format:Y-m-d",
+                "after:-1 year",
+                "before_or_equal:tomorrow", // it can be tomorrow already where the phone is
+            ],
+
+            // a check: done or not. Without it a check changes to the opposite
+            "completed" => [
+                "nullable",
+                "boolean",
             ],
 
             // the new number of a count
@@ -38,6 +46,7 @@ class CompleteHabitRequest extends FormRequest
             "done_at" => [
                 "nullable",
                 "date",
+                "after:-1 year",
             ],
         ];
     }

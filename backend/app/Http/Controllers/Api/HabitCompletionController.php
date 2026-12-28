@@ -33,7 +33,8 @@ class HabitCompletionController extends Controller
 
         $date = $validated["date"] ?? now(AchievementService::TIMEZONE)->toDateString();
 
-        $completion = DB::transaction(fn () => $this->saveDay($habit, $date, $validated));
+        // tries again when another phone saves the same day at the same time
+        $completion = DB::transaction(fn () => $this->saveDay($habit, $date, $validated), 2);
 
         // Unlock achievements after change
         $unlocked = $achievementService->unlockFor($request->user());
@@ -66,7 +67,8 @@ class HabitCompletionController extends Controller
         // a timer without its time is undone
         $isTimer = $habit->kind() === 'timer';
         $seconds = $values['elapsed_seconds'] ?? null;
-        if ($isTimer ? $seconds === null : $day->completed) {
+        $isDone = $isTimer ? $seconds !== null : ($values['completed'] ?? ! $day->completed);
+        if (! $isDone) {
             $day->delete();
 
             return null;

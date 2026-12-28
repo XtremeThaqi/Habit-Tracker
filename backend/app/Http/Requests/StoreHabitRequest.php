@@ -16,8 +16,6 @@ class StoreHabitRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            "name" => trim($this->name),
-            "emoji" => $this->emoji ?: null,
             "type" => $this->type ?: "check",
         ]);
     }
@@ -32,7 +30,7 @@ class StoreHabitRequest extends FormRequest
             ],
 
             "emoji" => [
-                "nullable",
+                "required",
                 "string",
                 "max:32",
             ],

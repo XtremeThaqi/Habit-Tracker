@@ -34,6 +34,19 @@ class AccountTest extends TestCase
         $this->assertSame(1, $other->tokens()->count());
     }
 
+    public function test_many_tries_to_log_in_are_stopped(): void
+    {
+        $values = ['email' => User::factory()->create()->email, 'password' => 'wrong'];
+        foreach (range(1, 10) as $try) {
+            $this->postJson('/api/login', $values)->assertUnprocessable();
+        }
+
+        $this->postJson('/api/login', $values)->assertTooManyRequests();
+        $this->postJson('/api/register')->assertTooManyRequests();
+        $this->travel(61)->seconds();
+        $this->postJson('/api/login', [...$values, 'password' => 'password'])->assertOk();
+    }
+
     public function test_habits_send_the_time_of_a_check_off(): void
     {
         $this->freezeSecond();

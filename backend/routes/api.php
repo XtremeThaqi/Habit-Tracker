@@ -6,8 +6,11 @@ use App\Http\Controllers\Api\HabitCompletionController;
 use App\Http\Controllers\Api\HabitController;
 use Illuminate\Support\Facades\Route;
 
-Route::post("/register", [AuthController::class, "register"]);
-Route::post("/login", [AuthController::class, "login"]);
+// 10 tries in a minute, so nobody can guess a password
+Route::middleware("throttle:10,1")->group(function (): void {
+    Route::post("/register", [AuthController::class, "register"]);
+    Route::post("/login", [AuthController::class, "login"]);
+});
 
 Route::middleware("auth:sanctum")->group(function (): void {
     Route::post("/logout", [AuthController::class, "logout"]);
