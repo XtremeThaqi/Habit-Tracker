@@ -1,6 +1,7 @@
 import { ScrollView, View } from "react-native";
 import YearDots from "./YearDots";
 import BottomButton from "../BottomButton";
+import Bump from "../Bump";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
@@ -15,12 +16,14 @@ function getNameSize(name) {
     return "bigName";
 }
 
-function Stat({ value, label, first, accent }) {
+// with a habit the number jumps when the habit is done
+function Stat({ value, label, first, accent, habit }) {
     const s = useStyles();
+    const number = <Text style={[s.value, accent && s.accent]} allowFontScaling={false}>{value}</Text>;
 
     return (
         <View style={[s.stat, first && s.firstStat]}>
-            <Text style={[s.value, accent && s.accent]} allowFontScaling={false}>{value}</Text>
+            {habit ? <Bump habit={habit} style={s.bump}>{number}</Bump> : number}
             <Text style={s.label}>{label}</Text>
         </View>
     );
@@ -41,7 +44,7 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                 <Text style={[s.name, s[getNameSize(habit.name)]]} numberOfLines={2}>{habit.name}</Text>
                 <View style={s.stats}>
-                    <Stat value={habit.streak} label="Streak" first accent={habit.streak > 0} />
+                    <Stat value={habit.streak} label="Streak" first accent={habit.streak > 0} habit={habit} />
                     <Stat value={getBestStreak(habit)} label="Best" />
                     <Stat value={thisYear} label="This year" />
                 </View>
@@ -115,6 +118,10 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     firstStat: {
         paddingLeft: 0,
         borderLeftWidth: 0,
+    },
+
+    bump: {
+        alignSelf: "flex-start",
     },
 
     value: {

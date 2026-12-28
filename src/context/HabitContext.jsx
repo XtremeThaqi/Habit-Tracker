@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
+import * as Haptics from "expo-haptics";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
 import { today, formatDate, getCurrentStreak, getLastDays, isCompletedOnDate, milestones } from "../utils/dates";
@@ -16,6 +17,7 @@ export const HabitProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [achievementPopup, setAchievementPopup] = useState(null);
+    const [lastCheck, setLastCheck] = useState(null); // the last tap on a check, { id, done }
 
     const calculateLocalStats = ({ completions, created_at }) => {
         const dates = new Set(
@@ -59,6 +61,7 @@ export const HabitProvider = ({ children }) => {
         if (authLoading) return;
         if (!token) {
             setHabits([]);
+            setLastCheck(null);
             setLoadError(false);
             setLoading(false);
             return;
@@ -134,6 +137,8 @@ export const HabitProvider = ({ children }) => {
         const wasDone = isCompletedOnDate(habit, date);
         const oldTime = habit.completions?.find((c) => c.completed && c.date.startsWith(date))?.created_at;
         toggleDay(id, date);
+        setLastCheck({ id, done: !wasDone });
+        if (!wasDone) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         try {
             const response = await api.post(`/habits/${id}/complete`, { date });
             const award = response.data?.unlocked_achievements?.[0];
@@ -145,6 +150,7 @@ export const HabitProvider = ({ children }) => {
         } catch (error) {
             console.log("Complete error:", error.response?.data || error.message);
             toggleDay(id, date, oldTime); // put it back
+            setLastCheck(null);
             showSaveError();
         }
     };
@@ -196,6 +202,7 @@ export const HabitProvider = ({ children }) => {
             addHabit,
             updateHabit,
             completeHabit,
+            lastCheck,
             deleteHabit,
             resetHabit,
             clearHabits,
@@ -208,3 +215,15 @@ export const HabitProvider = ({ children }) => {
 };
 
 export const useHabits = () => useContext(HabitContext);
+
+// runs after a tap on a check, but not when a page opens or loads again
+export function useOnCheck(play) {
+    const { lastCheck } = useHabits();
+    const seen = useRef(lastCheck);
+
+    useLayoutEffect(() => {
+        if (seen.current === lastCheck) return;
+        seen.current = lastCheck;
+        if (lastCheck) play(lastCheck);
+    }, [lastCheck]);
+}

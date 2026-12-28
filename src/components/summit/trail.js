@@ -21,6 +21,13 @@ curves.forEach(([x0, y0, x1, y1, x2, y2, x3, y3]) => {
 
 const total = points[points.length - 1].length;
 
+export const trailLength = total;
+
+// the same points as lists, for the dot that walks
+export const trailParts = points.map((point) => point.length / total);
+export const trailX = points.map((point) => point.x);
+export const trailY = points.map((point) => point.y);
+
 // part 0 is the start and 1 is the summit
 export function getPoint(part) {
     const length = part * total;

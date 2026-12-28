@@ -1,5 +1,6 @@
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
+import BigNumber from "./BigNumber";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
@@ -17,13 +18,6 @@ function Today({ habits }) {
     const done = habits.length - left.length;
 
     const size = (sizes[`${done}/${habits.length}`.length] || 72) * Math.min(1, width / 390);
-    const big = {
-        fontSize: size,
-        letterSpacing: size * -0.068,
-        marginLeft: size * -0.054,
-        marginVertical: size * -0.165,
-        paddingRight: size * 0.06, // iOS cuts the last number without this
-    };
 
     let title = `${numbers[left.length] || left.length} left.`;
     let text = "Keep going.";
@@ -35,9 +29,7 @@ function Today({ habits }) {
 
     return (
         <View style={s.row}>
-            <Text style={[s.big, big]} allowFontScaling={false}>
-                {done}<Text style={s.slash}>/</Text>{habits.length}
-            </Text>
+            <BigNumber done={done} count={habits.length} size={size} />
             <View style={s.side}>
                 <Text style={s.text}>{title}</Text>
                 <Text style={s.text} numberOfLines={2}>{text}</Text>
@@ -92,15 +84,6 @@ const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
         alignItems: "flex-end",
         marginTop: 6,
         marginBottom: 18,
-    },
-
-    big: {
-        color: colors.text,
-        fontFamily: fonts.bold,
-    },
-
-    slash: {
-        color: colors.accent,
     },
 
     side: {

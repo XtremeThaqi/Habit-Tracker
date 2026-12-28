@@ -1,5 +1,6 @@
-import { useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import Bump from "../Bump";
 import Text from "../Text";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
@@ -19,11 +20,13 @@ function getLevel(done, total) {
     return done / total < 0.5 ? 1 : 2;
 }
 
-// one column per week. All days of a colour are one path
+// one column per week. All days of a colour are one path, only today is a View because it jumps
 export default function Weeks({ habits, title }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const width = useWindowDimensions().width - 40;
+    const scale = width / WIDTH;
+    let todayBlock = null;
     const days = habits.map((habit) => ({ created: formatDate(habit.created_at), done: getDoneDays(habit) }));
     const paths = ["", "", "", ""];
 
@@ -32,8 +35,19 @@ export default function Weeks({ habits, title }) {
             if (date > today()) return;
             const existing = days.filter((habit) => habit.created <= date);
             const done = existing.filter((habit) => habit.done.has(date)).length;
+            const level = getLevel(done, existing.length);
+            if (date === today()) {
+                todayBlock = {
+                    left: column * STEP_X * scale,
+                    top: row * STEP_Y * scale,
+                    width: SIZE * scale,
+                    height: SIZE * scale,
+                    backgroundColor: colors.levels[level],
+                };
+                return;
+            }
             const x = (column * STEP_X + 2).toFixed(1);
-            paths[getLevel(done, existing.length)] +=
+            paths[level] +=
                 `M${x} ${row * STEP_Y}h7.5q2 0 2 2v7.5q0 2 -2 2h-7.5q-2 0 -2 -2v-7.5q0 -2 2 -2z`;
         });
     });
@@ -41,9 +55,12 @@ export default function Weeks({ habits, title }) {
     return (
         <>
             <Text style={s.title}>{title}</Text>
-            <Svg width={width} height={(width * HEIGHT) / WIDTH} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-                {paths.map((d, level) => d && <Path key={level} d={d} fill={colors.levels[level]} />)}
-            </Svg>
+            <View>
+                <Svg width={width} height={HEIGHT * scale} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+                    {paths.map((d, level) => d && <Path key={level} d={d} fill={colors.levels[level]} />)}
+                </Svg>
+                <Bump habit={habits.length === 1 ? habits[0] : null} size={1.6} style={[s.today, todayBlock]} />
+            </View>
         </>
     );
 }
@@ -55,5 +72,10 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         fontSize: 14,
         lineHeight: 18,
         marginBottom: 12,
+    },
+
+    today: {
+        position: "absolute",
+        borderRadius: 2,
     },
 }));

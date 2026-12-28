@@ -1,6 +1,8 @@
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Bump from "../Bump";
+import Check from "../Check";
 import Text from "../Text";
 import { useHabits } from "../../context/HabitContext";
 import { useLook } from "../../context/LookContext";
@@ -20,9 +22,11 @@ export default function HabitRow({ habit }) {
 
     return (
         <Pressable style={s.row} onPress={() => router.push(`/details/${habit.id}`)}>
-            <Text style={[s.streak, done && s.doneStreak, habit.streak > 99 && s.longStreak]} allowFontScaling={false}>
-                {habit.streak}
-            </Text>
+            <Bump habit={habit}>
+                <Text style={[s.streak, done && s.doneStreak, habit.streak > 99 && s.longStreak]} allowFontScaling={false}>
+                    {habit.streak}
+                </Text>
+            </Bump>
             <MaterialCommunityIcons name={habit.emoji} size={26} color={done ? colors.text : colors.muted} />
             <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
 
@@ -32,9 +36,7 @@ export default function HabitRow({ habit }) {
                 accessibilityRole="button"
                 accessibilityLabel={`${done ? "Undo" : "Complete"} ${habit.name}`}
             >
-                <View style={[s.check, done && s.checkDone]}>
-                    {done && <MaterialCommunityIcons name="check" size={21} color={colors.onDone} />}
-                </View>
+                <Check habit={habit} done={done} size={34} iconSize={21} />
             </Pressable>
         </Pressable>
     );
@@ -85,20 +87,5 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         justifyContent: "center",
         marginLeft: -7,
         marginRight: -7,
-    },
-
-    check: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        borderWidth: 2,
-        borderColor: colors.ring,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-
-    checkDone: {
-        backgroundColor: colors.done,
-        borderColor: colors.done,
     },
 }));

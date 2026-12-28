@@ -1,19 +1,38 @@
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { toCommand } from "./Prompt";
+import useTicks from "./useTicks";
+import Bump from "../Bump";
 import Dots from "../Dots";
 import Line from "../Line";
 import Text from "../Text";
-import { useHabits } from "../../context/HabitContext";
+import { useHabits, useOnCheck } from "../../context/HabitContext";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { isCompletedOnDate, today } from "../../utils/dates";
 
 const BLOCKS = 21;
 
+// one block per day of the streak. After a tap they fill one after another
+function Blocks({ habit }) {
+    const { colors } = useLook().look;
+    const [tick, fill] = useTicks(28);
+    const count = Math.min(habit.streak, BLOCKS, tick);
+
+    useOnCheck(({ id, done }) => {
+        if (done && id === habit.id) fill(Math.min(habit.streak, BLOCKS));
+    });
+
+    return (
+        <Dots
+            colors={Array.from({ length: BLOCKS }, (_, i) => (i < count ? colors.accent : colors.faint))}
+            height={8}
+        />
+    );
+}
+
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
-    const { colors } = useLook().look;
     const s = useStyles();
     const done = isCompletedOnDate(habit, today());
 
@@ -27,12 +46,11 @@ export default function HabitRow({ habit }) {
             <Line />
             <View style={s.top}>
                 <Text style={[s.name, done && s.doneName]} numberOfLines={1}>{toCommand(habit.name)}</Text>
-                <Text style={[s.streak, habit.streak > 0 && s.green]}>{habit.streak}d</Text>
+                <Bump habit={habit}>
+                    <Text style={[s.streak, habit.streak > 0 && s.green]}>{habit.streak}d</Text>
+                </Bump>
             </View>
-            <Dots
-                colors={Array.from({ length: BLOCKS }, (_, i) => (i < habit.streak ? colors.accent : colors.faint))}
-                height={8}
-            />
+            <Blocks habit={habit} />
 
             <Pressable
                 style={s.check}
@@ -40,7 +58,9 @@ export default function HabitRow({ habit }) {
                 accessibilityRole="button"
                 accessibilityLabel={`${done ? "Undo" : "Complete"} ${habit.name}`}
             >
-                <Text style={[s.checkText, done && s.green]}>{done ? "[x]" : "[ ]"}</Text>
+                <Bump habit={habit} style={s.checkBox}>
+                    <Text style={[s.checkText, done && s.green]}>{done ? "[x]" : "[ ]"}</Text>
+                </Bump>
             </Pressable>
         </Pressable>
     );
@@ -91,6 +111,10 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         width: 60,
         paddingTop: 13,
         paddingLeft: 20,
+    },
+
+    checkBox: {
+        alignSelf: "flex-start",
     },
 
     checkText: {

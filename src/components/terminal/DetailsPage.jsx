@@ -4,14 +4,13 @@ import PixelNumber from "./PixelNumber";
 import Prompt, { toCommand } from "./Prompt";
 import TabBar from "./TabBar";
 import Weeks from "./Weeks";
+import Bump from "../Bump";
 import Button from "../Button";
 import Line from "../Line";
 import Screen from "../Screen";
 import Text from "../Text";
 import { createStyles } from "../../utils/createStyles";
-import { formatDate, getBestStreak, getLastDays, getShortDate, getTime, today } from "../../utils/dates";
-
-const inDays = (count) => `${count} ${count === 1 ? "day" : "days"}`;
+import { formatDate, getBestStreak, getLastDays, getShortDate, getTime, inDays, today } from "../../utils/dates";
 
 function Stat({ value, label }) {
     const s = useStyles();
@@ -62,7 +61,9 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
                 <Prompt command={`show ${toCommand(habit.name)}`} />
 
                 <View style={s.top}>
-                    <PixelNumber value={habit.streak} maxWidth={width - 40 - 140} />
+                    <Bump habit={habit} size={1.07}>
+                        <PixelNumber value={habit.streak} maxWidth={width - 40 - 140} />
+                    </Bump>
                     <View style={s.stats}>
                         <Stat value={inDays(habit.streak)} label="Streak" />
                         <Stat value={inDays(getBestStreak(habit))} label="Best" />

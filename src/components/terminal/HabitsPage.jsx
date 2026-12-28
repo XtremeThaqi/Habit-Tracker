@@ -1,12 +1,28 @@
 import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
+import CommandLine from "./CommandLine";
 import Prompt from "./Prompt";
+import useTicks from "./useTicks";
 import Weeks from "./Weeks";
 import Line from "../Line";
 import Screen from "../Screen";
 import Text from "../Text";
+import { useOnCheck } from "../../context/HabitContext";
 import { createStyles } from "../../utils/createStyles";
 import { getShortToday, isCompletedOnDate, today } from "../../utils/dates";
+
+// "3/5". The first number changes a few times before it stops
+function BigNumber({ done, count }) {
+    const s = useStyles();
+    const [tick, play] = useTicks(55);
+    const shown = tick === Infinity ? done : Math.floor(Math.random() * (count + 1));
+
+    useOnCheck((check) => {
+        if (check.done) play(6);
+    });
+
+    return <Text style={s.number} allowFontScaling={false}>{shown}/{count}</Text>;
+}
 
 export default function HabitsPage({ habits, children }) {
     const s = useStyles();
@@ -19,7 +35,7 @@ export default function HabitsPage({ habits, children }) {
             {habits.length === 0 ? children : (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                     <View style={s.top}>
-                        <Text style={s.number} allowFontScaling={false}>{done}/{habits.length}</Text>
+                        <BigNumber done={done} count={habits.length} />
                         <Text style={s.date}>{getShortToday()}{"\n"}{tasks}</Text>
                     </View>
                     {children}
@@ -34,7 +50,7 @@ export default function HabitsPage({ habits, children }) {
                         accessibilityRole="button"
                         accessibilityLabel="New habit"
                     >
-                        <Prompt command="add" cursor />
+                        <CommandLine />
                     </Pressable>
                 </ScrollView>
             )}

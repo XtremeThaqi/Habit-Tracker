@@ -1,17 +1,16 @@
 import { useRef } from "react";
 import { Animated, Pressable, View } from "react-native";
 import { router } from "expo-router";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Bump from "../Bump";
+import Check from "../Check";
 import Text from "../Text";
 import { DayDots } from "../Dots";
 import { useHabits } from "../../context/HabitContext";
-import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { getLastDays, isCompletedOnDate, today } from "../../utils/dates";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
-    const { colors } = useLook().look;
     const s = useStyles();
     const scale = useRef(new Animated.Value(1)).current;
     const done = isCompletedOnDate(habit, today());
@@ -32,16 +31,20 @@ export default function HabitRow({ habit }) {
 
     return (
         <Pressable style={s.row} onPress={() => router.push(`/details/${habit.id}`)}>
-            <Text
-                style={[s.streak, habit.streak === 0 && s.noStreak, habit.streak > 99 && s.longStreak]}
-                allowFontScaling={false}
-            >
-                {habit.streak}
-            </Text>
+            <View style={s.left}>
+                <Bump habit={habit}>
+                    <Text
+                        style={[s.streak, habit.streak === 0 && s.noStreak, habit.streak > 99 && s.longStreak]}
+                        allowFontScaling={false}
+                    >
+                        {habit.streak}
+                    </Text>
+                </Bump>
+            </View>
 
             <View style={s.info}>
                 <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
-                <DayDots habit={habit} days={getLastDays(21)} size={6} />
+                <DayDots habit={habit} days={getLastDays(21)} size={6} drop />
             </View>
 
             <Pressable
@@ -52,8 +55,8 @@ export default function HabitRow({ habit }) {
                 accessibilityRole="button"
                 accessibilityLabel={`${done ? "Undo" : "Complete"} ${habit.name}`}
             >
-                <Animated.View style={[s.check, done && s.checkDone, { transform: [{ scale }] }]}>
-                    {done && <MaterialCommunityIcons name="check" size={24} color={colors.onDone} />}
+                <Animated.View style={{ transform: [{ scale }] }}>
+                    <Check habit={habit} done={done} size={42} iconSize={24} />
                 </Animated.View>
             </Pressable>
         </Pressable>
@@ -69,12 +72,17 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         borderTopColor: colors.line,
     },
 
-    streak: {
+    left: {
         width: 62,
+        alignItems: "flex-start",
+    },
+
+    streak: {
         color: colors.text,
         fontFamily: fonts.bold,
         fontSize: 38,
         letterSpacing: -2,
+        paddingRight: 4, // iOS cuts the last number without this
     },
 
     noStreak: {
@@ -105,20 +113,5 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         alignItems: "center",
         justifyContent: "center",
         marginRight: -3,
-    },
-
-    check: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        borderWidth: 2,
-        borderColor: colors.ring,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-
-    checkDone: {
-        backgroundColor: colors.done,
-        borderColor: colors.done,
     },
 }));

@@ -1,5 +1,6 @@
-import { useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
+import Bump from "../Bump";
 import { useLook } from "../../context/LookContext";
 import { getDailyStreaks } from "../../utils/dates";
 
@@ -7,11 +8,13 @@ export const MOUNTAIN_HEIGHT = 230; // from the flag of the highest day to the s
 const LAST_X = 361;
 const TOP = 68;
 const BOTTOM = 210;
+const flagPlace = { position: "absolute", transformOrigin: "bottom right" };
 
 // the streak of each of the last 30 days. next = the next milestone
 export default function Mountain({ habit, next }) {
     const { colors, fonts } = useLook().look;
     const { width } = useWindowDimensions();
+    const scale = width / 390;
     const streaks = getDailyStreaks(habit, 30);
     const best = Math.max(...streaks);
     const bestDay = streaks.lastIndexOf(best);
@@ -37,43 +40,48 @@ export default function Mountain({ habit, next }) {
     if (showNext && bestY + 5 > nextY && bestY - 14 < nextY) bestY = nextY - 7;
 
     return (
-        <Svg width={width} height={(MOUNTAIN_HEIGHT + 28) * (width / 390)} viewBox={`0 0 390 ${MOUNTAIN_HEIGHT + 28}`}>
-            {showNext && (
-                <>
-                    <Path d={`M0 ${nextY}H390`} stroke={colors.missed} strokeDasharray="3 7" />
+        <View>
+            <Svg width={width} height={(MOUNTAIN_HEIGHT + 28) * scale} viewBox={`0 0 390 ${MOUNTAIN_HEIGHT + 28}`}>
+                {showNext && (
+                    <>
+                        <Path d={`M0 ${nextY}H390`} stroke={colors.missed} strokeDasharray="3 7" />
+                        <SvgText
+                            x={Math.max(20, getX(nextDay))}
+                            y={nextY - 8}
+                            fill={colors.muted}
+                            fontFamily={fonts.regular}
+                            fontSize={14}
+                        >
+                            {next} days
+                        </SvgText>
+                    </>
+                )}
+
+                <Path d={`M0 ${MOUNTAIN_HEIGHT + 28}L${line}V${MOUNTAIN_HEIGHT + 28}Z`} fill={colors.hill} />
+                <Path d={`M${line}`} fill="none" stroke={colors.accent} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
+
+                {best > 0 && (
                     <SvgText
-                        x={Math.max(20, getX(nextDay))}
-                        y={nextY - 8}
-                        fill={colors.muted}
-                        fontFamily={fonts.regular}
-                        fontSize={14}
+                        x={bestX}
+                        y={bestY}
+                        textAnchor={bestIsToday ? "end" : "middle"}
+                        fill={colors.text}
+                        fontFamily={fonts.bold}
+                        fontSize={15}
                     >
-                        {next} days
+                        Best, {best}
                     </SvgText>
-                </>
-            )}
-
-            <Path d={`M0 ${MOUNTAIN_HEIGHT + 28}L${line}V${MOUNTAIN_HEIGHT + 28}Z`} fill={colors.hill} />
-            <Path d={`M${line}`} fill="none" stroke={colors.accent} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
-
-            <Path d={`M${LAST_X} ${todayY}v-46`} stroke={colors.text} strokeWidth={3} />
-            <Path d={`M${LAST_X} ${todayY - 46}l-30 11l30 11Z`} fill={colors.accent} />
-
-            {best > 0 && (
-                <SvgText
-                    x={bestX}
-                    y={bestY}
-                    textAnchor={bestIsToday ? "end" : "middle"}
-                    fill={colors.text}
-                    fontFamily={fonts.bold}
-                    fontSize={15}
-                >
-                    Best, {best}
-                </SvgText>
-            )}
-            {best > 0 && !bestIsToday && (
-                <Circle cx={getX(bestDay)} cy={getY(best)} r={7} fill={colors.bg} stroke={colors.accent} strokeWidth={3} />
-            )}
-        </Svg>
+                )}
+                {best > 0 && !bestIsToday && (
+                    <Circle cx={getX(bestDay)} cy={getY(best)} r={7} fill={colors.bg} stroke={colors.accent} strokeWidth={3} />
+                )}
+            </Svg>
+            <Bump habit={habit} style={[flagPlace, { left: (LAST_X - 31) * scale, top: (todayY - 47) * scale }]}>
+                <Svg width={34 * scale} height={48 * scale} viewBox={`${LAST_X - 31} ${todayY - 47} 34 48`}>
+                    <Path d={`M${LAST_X} ${todayY}v-46`} stroke={colors.text} strokeWidth={3} />
+                    <Path d={`M${LAST_X} ${todayY - 46}l-30 11l30 11Z`} fill={colors.accent} />
+                </Svg>
+            </Bump>
+        </View>
     );
 }

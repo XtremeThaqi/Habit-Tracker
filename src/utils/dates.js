@@ -67,6 +67,11 @@ export function getLastDays(count) {
   return days;
 }
 
+// "1 day" or "4 days"
+export function inDays(count) {
+  return `${count} ${count === 1 ? "day" : "days"}`;
+}
+
 // "27 Dec"
 export function getShortDate(date) {
   const d = new Date(date);

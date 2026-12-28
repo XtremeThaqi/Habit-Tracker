@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Mountain, { MOUNTAIN_HEIGHT } from "./Mountain";
 import ScrollPage from "./ScrollPage";
 import BottomButton from "../BottomButton";
+import Bump from "../Bump";
 import RoundButton from "../RoundButton";
 import Text from "../Text";
 import { createStyles } from "../../utils/createStyles";
@@ -61,7 +62,9 @@ export default function DetailsPage({ habit, done, onBack, onEdit, onToggle }) {
             }
         >
             <View style={s.streak}>
-                <Text style={[s.number, streak === 0 && s.zero, streak > 99 && s.longNumber]} allowFontScaling={false}>{streak}</Text>
+                <Bump habit={habit} size={1.12}>
+                    <Text style={[s.number, streak === 0 && s.zero, streak > 99 && s.longNumber]} allowFontScaling={false}>{streak}</Text>
+                </Bump>
                 <View style={s.info}>
                     <Text style={s.climbing}>
                         {streak === 0 ? "Start climbing today." : `${streak === 1 ? "day" : "days"} of climbing`}
