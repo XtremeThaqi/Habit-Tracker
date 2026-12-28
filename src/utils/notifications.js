@@ -6,7 +6,8 @@ const isWeb = Platform.OS === "web";
 const CHANNEL = "reminders";
 const DAILY_ID = "daily-reminder";
 const DAILY_KEY = "@habit_reminder_enabled";
-export const DAILY_TIME = "20:00";
+const DAILY_TIME_KEY = "@habit_reminder_time";
+export const DEFAULT_TIME = "20:00";
 
 // jobs run one after another, so an old sync can't finish after a newer one
 let queue = Promise.resolve();
@@ -38,8 +39,9 @@ function schedule(id, time, content) {
   });
 }
 
-function scheduleDaily() {
-  return schedule(DAILY_ID, DAILY_TIME, {
+async function scheduleDaily() {
+  const { time } = await getDailyReminder();
+  return schedule(DAILY_ID, time, {
     title: "Habit",
     body: "Don't forget your habits today.",
   });
@@ -54,8 +56,10 @@ export async function askForPermission() {
   return granted;
 }
 
-export async function isDailyReminderOn() {
-  return (await AsyncStorage.getItem(DAILY_KEY)) === "true";
+export async function getDailyReminder() {
+  const on = (await AsyncStorage.getItem(DAILY_KEY)) === "true";
+  const time = (await AsyncStorage.getItem(DAILY_TIME_KEY)) || DEFAULT_TIME;
+  return { on, time };
 }
 
 export async function setDailyReminder(on) {
@@ -66,6 +70,13 @@ export async function setDailyReminder(on) {
   );
 }
 
+// it has the same id as before, so the phone replaces the old time
+export async function setDailyTime(time) {
+  await AsyncStorage.setItem(DAILY_TIME_KEY, time);
+  if (isWeb) return;
+  await addToQueue(scheduleDaily);
+}
+
 export function syncReminders(habits) {
   if (isWeb) return;
   return addToQueue(async () => {
@@ -74,7 +85,7 @@ export function syncReminders(habits) {
 
     await createChannel();
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (await isDailyReminderOn()) await scheduleDaily();
+    if ((await getDailyReminder()).on) await scheduleDaily();
 
     for (const habit of habits) {
       if (!habit.reminder_time) continue;
