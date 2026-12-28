@@ -1,3 +1,4 @@
+import { Children, useLayoutEffect } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import CommandLine from "./CommandLine";
@@ -8,6 +9,7 @@ import Line from "../Line";
 import Screen from "../Screen";
 import Text from "../Text";
 import { useOnCheck } from "../../context/HabitContext";
+import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { getShortToday, isCompletedOnDate, today } from "../../utils/dates";
 
@@ -26,9 +28,17 @@ function BigNumber({ done, count }) {
 
 export default function HabitsPage({ habits, children }) {
     const s = useStyles();
+    const { opening, setOpening } = useLook();
+    const [printed, print] = useTicks(90); // the rows after the boot
     const done = habits.filter((habit) => isCompletedOnDate(habit, today())).length;
     const open = habits.length - done;
     const tasks = open === 0 ? "All done" : `${open} ${open === 1 ? "task" : "tasks"} open`;
+
+    useLayoutEffect(() => {
+        if (opening !== "rows") return;
+        print(habits.length);
+        setOpening(null);
+    }, [opening]);
 
     return (
         <Screen top={<View style={s.prompt}><Prompt command="today" /></View>}>
@@ -38,7 +48,9 @@ export default function HabitsPage({ habits, children }) {
                         <BigNumber done={done} count={habits.length} />
                         <Text style={s.date}>{getShortToday()}{"\n"}{tasks}</Text>
                     </View>
-                    {children}
+                    {Children.map(children, (row, i) => (
+                        <View style={{ opacity: i <= printed ? 1 : 0 }}>{row}</View>
+                    ))}
 
                     <View style={s.weeks}>
                         <Line />

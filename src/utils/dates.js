@@ -33,6 +33,12 @@ export function getDoneDays(habit) {
   );
 }
 
+// when the user checked something for the last time, or null
+export function getLastCheckOff(habits) {
+  const times = habits.flatMap((habit) => (habit.completions || []).filter((c) => c.completed).map((c) => new Date(c.created_at)));
+  return times.length ? times.reduce((last, time) => (time > last ? time : last)) : null;
+}
+
 // "Sunday, 27 December"
 export function getTodayLabel() {
   const now = new Date();
@@ -78,10 +84,15 @@ export function getShortDate(date) {
   return `${d.getDate()} ${months[d.getMonth()].slice(0, 3)}`;
 }
 
+// "Sun 27 Dec"
+export function getShortDay(date) {
+  return `${dayNames[new Date(date).getDay()].slice(0, 3)} ${getShortDate(date)}`;
+}
+
 // "Sun 27 Dec 2026"
 export function getShortToday() {
   const now = new Date();
-  return `${dayNames[now.getDay()].slice(0, 3)} ${getShortDate(now)} ${now.getFullYear()}`;
+  return `${getShortDay(now)} ${now.getFullYear()}`;
 }
 
 // "21:34" in the time of the phone

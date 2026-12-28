@@ -23,12 +23,17 @@ export function Cursor() {
     return <Animated.View style={[s.cursor, blink]} />;
 }
 
+export function useFirstName() {
+    const { user, profileLoading } = useAuth();
+    if (!user && profileLoading) return ""; // it comes in a moment
+    const name = user?.name?.trim().split(/\s+/)[0] || "me";
+    return [...name.normalize("NFC")].slice(0, 12).join("");
+}
+
 // erblin@habit ~ $ stats
 export default function Prompt({ command, cursor }) {
-    const { user } = useAuth();
     const s = useStyles();
-    const firstName = user?.name?.trim().split(/\s+/)[0] || "me";
-    const name = [...firstName.normalize("NFC")].slice(0, 12).join("");
+    const name = useFirstName();
 
     return (
         <View style={s.row}>

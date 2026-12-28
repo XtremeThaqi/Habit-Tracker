@@ -46,8 +46,6 @@ export const HabitProvider = ({ children }) => {
     const withStats = (habit) => ({ ...habit, ...calculateLocalStats(habit) });
 
     const fetchHabits = async () => {
-        // the profile is missing if the app was opened offline
-        if (!user) loadProfile();
         try {
             const response = await api.get("/habits");
             setHabits((response.data.data || []).map(withStats));
@@ -61,6 +59,8 @@ export const HabitProvider = ({ children }) => {
     };
 
     const retryLoading = () => {
+        // the profile is missing if the app was opened offline
+        if (!user) loadProfile();
         setLoading(true);
         fetchHabits();
     };

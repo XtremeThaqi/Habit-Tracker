@@ -8,7 +8,8 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [token, setToken] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true); // until the saved token is read
+    const [profileLoading, setProfileLoading] = useState(true); // until the server answered at the start
 
     const normalizeUser = (response) => {
         if (!response) return null;
@@ -27,19 +28,16 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const checkAuth = async () => {
+        let savedToken = null;
         try {
-            const savedToken = await getAuthToken();
-            if (!savedToken) {
-                setLoading(false);
-                return;
-            }
-            setToken(savedToken);
-            await loadProfile();
+            savedToken = await getAuthToken();
         } catch (error) {
             console.log("Auth restore error:", error.message);
-        } finally {
-            setLoading(false);
         }
+        setToken(savedToken);
+        setLoading(false); // now the habits load too
+        if (savedToken) await loadProfile();
+        setProfileLoading(false);
     };
 
     const loadProfile = async () => {
@@ -124,6 +122,7 @@ export const AuthProvider = ({ children }) => {
                 user,
                 token,
                 loading,
+                profileLoading,
                 loadProfile,
                 register,
                 login,

@@ -98,6 +98,13 @@ export function syncReminders(habits) {
   });
 }
 
+// true when a tap on a reminder started the app
+export function wasOpenedFromReminder() {
+  if (isWeb || !Notifications.getLastNotificationResponse()) return false;
+  Notifications.clearLastNotificationResponse();
+  return true;
+}
+
 export function cancelAllReminders() {
   if (isWeb) return;
   return addToQueue(() => Notifications.cancelAllScheduledNotificationsAsync());

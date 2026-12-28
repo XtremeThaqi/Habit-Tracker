@@ -35,7 +35,7 @@ function SummitPreview() {
 const previews = { ink: InkPreview, terminal: TerminalPreview, summit: SummitPreview };
 
 export default function LookPicker() {
-    const { look, setLook } = useLook();
+    const { look, changeLook } = useLook();
     const s = useStyles();
 
     return (
@@ -47,7 +47,7 @@ export default function LookPicker() {
                     <Pressable
                         key={name}
                         style={s.look}
-                        onPress={() => setLook(name)}
+                        onPress={(event) => changeLook(name, event)}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: chosen }}
                         accessibilityLabel={title}

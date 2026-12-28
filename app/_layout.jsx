@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { DefaultTheme, SplashScreen, Stack, ThemeProvider, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -23,6 +23,9 @@ import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
 import AchievementPopup from "../src/components/AchievementPopup";
 import DayDone from "../src/components/DayDone";
+import LookChange from "../src/components/LookChange";
+import Opening from "../src/components/Opening";
+import { getOpening } from "../src/utils/opening";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,8 +39,8 @@ Notifications.setNotificationHandler({
 });
 
 function App() {
-    const { look, lookReady } = useLook();
-    const { token, loading } = useAuth();
+    const { look, lookReady, opening, setOpening, change } = useLook();
+    const { token, loading, profileLoading } = useAuth();
     const { achievementPopup, setAchievementPopup, dayDone } = useHabits();
     const [fontsLoaded, fontsError] = useFonts({
         SchibstedGrotesk_400Regular,
@@ -56,11 +59,25 @@ function App() {
         ...MaterialCommunityIcons.font,
     });
 
-    // without the fonts the app opens with the font of the phone
-    const ready = lookReady && !loading && (fontsLoaded || !!fontsError);
+    const [chosen, setChosen] = useState(false); // if there is an opening
+    const [started, setStarted] = useState(false);
 
     useEffect(() => {
-        if (ready) SplashScreen.hide();
+        if (!lookReady || loading) return;
+        getOpening(look, token).then((opening) => {
+            setOpening(opening);
+            setChosen(true);
+        });
+    }, [lookReady, loading]);
+
+    // an opening starts at once and the app loads behind it, without one the splash stays until the name is there.
+    // without the fonts the app opens with the font of the phone
+    const ready = chosen && (opening || !profileLoading) && (fontsLoaded || !!fontsError);
+
+    useEffect(() => {
+        if (!ready) return;
+        setStarted(true);
+        SplashScreen.hide();
     }, [ready]);
 
     useEffect(() => {
@@ -70,7 +87,7 @@ function App() {
         return () => subscription.remove();
     }, []);
 
-    if (!ready) return null;
+    if (!ready && !started) return null;
 
     // the background between two screens
     const theme = {
@@ -106,6 +123,9 @@ function App() {
                     onClose={() => setAchievementPopup(null)}
                 />
             )}
+
+            {token && (opening === "full" || opening === "short") && <Opening key={look.name} />}
+            {change && <LookChange key={change.id} name={change.name} x={change.x} y={change.y} />}
         </GestureHandlerRootView>
     );
 }
