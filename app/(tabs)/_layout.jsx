@@ -8,8 +8,11 @@ export default function TabsLayout() {
     return (
         <Tabs
             screenOptions={{ headerShown: false }}
-            tabBar={({ state, navigation }) => (
-                <TabBar active={state.routes[state.index].name} onPress={(name) => navigation.navigate(name)} />
+            tabBar={({ state, navigateToTab }) => (
+                <TabBar
+                    active={state.routes[state.index].name}
+                    onPress={(name) => navigateToTab(state.routes.find((route) => route.name === name).key)}
+                />
             )}
         >
             {tabs.map(({ name, title }) => <Tabs.Screen key={name} name={name} options={{ title }} />)}
