@@ -133,6 +133,7 @@ class AuthController extends Controller
         if ($user->avatar) {
             Storage::disk("public")->delete($user->avatar);
         }
+        $user->tokens()->delete();
         $user->delete();
 
         return response()->json([

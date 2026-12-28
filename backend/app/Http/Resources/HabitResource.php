@@ -82,6 +82,9 @@ class HabitResource extends JsonResource
                                     "elapsed_seconds" =>
                                     $completion->elapsed_seconds ?? null,
 
+                                    "created_at" =>
+                                    $completion->created_at?->toISOString(),
+
                                 ];
                             }
                         );
