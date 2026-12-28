@@ -21,21 +21,22 @@ import { Archivo_800ExtraBold } from "@expo-google-fonts/archivo/800ExtraBold";
 import { LookProvider, useLook } from "../src/context/LookContext";
 import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { HabitProvider, useHabits } from "../src/context/HabitContext";
+import { TimerProvider } from "../src/context/TimerContext";
 import AchievementPopup from "../src/components/AchievementPopup";
 import DayDone from "../src/components/DayDone";
 import LookChange from "../src/components/LookChange";
 import Opening from "../src/components/Opening";
+import { TIMER_ID } from "../src/utils/notifications";
 import { getOpening } from "../src/utils/opening";
 
 SplashScreen.preventAutoHideAsync();
 
 Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-    }),
+    // the end of a timer doesn't show while the app is open
+    handleNotification: async ({ request }) => {
+        const show = request.identifier !== TIMER_ID;
+        return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
+    },
 });
 
 function App() {
@@ -106,6 +107,7 @@ function App() {
                         <Stack.Screen name="create" />
                         <Stack.Screen name="details/[id]" />
                         <Stack.Screen name="edit/[id]" />
+                        <Stack.Screen name="timer/[id]" options={{ animation: "slide_from_bottom" }} />
                     </Stack.Protected>
 
                     <Stack.Protected guard={!token} redirectTo="(tabs)">
@@ -135,7 +137,9 @@ export default function RootLayout() {
         <LookProvider>
             <AuthProvider>
                 <HabitProvider>
-                    <App />
+                    <TimerProvider>
+                        <App />
+                    </TimerProvider>
                 </HabitProvider>
             </AuthProvider>
         </LookProvider>

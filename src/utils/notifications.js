@@ -1,10 +1,13 @@
 import { Alert, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { getDays } from "./dates";
+import { inMinutes } from "./goals";
 
 const isWeb = Platform.OS === "web";
 const CHANNEL = "reminders";
 const DAILY_ID = "daily-reminder";
+export const TIMER_ID = "timer";
 const DAILY_KEY = "@habit_reminder_enabled";
 const DAILY_TIME_KEY = "@habit_reminder_time";
 export const DEFAULT_TIME = "20:00";
@@ -25,18 +28,42 @@ async function createChannel() {
   });
 }
 
-function schedule(id, time, content) {
+// with a weekday it comes once a week, 1 is Sunday and 7 is Saturday
+function schedule(id, time, content, weekday) {
   const [hour, minute] = time.split(":").map(Number);
+  const { DAILY, WEEKLY } = Notifications.SchedulableTriggerInputTypes;
   return Notifications.scheduleNotificationAsync({
     identifier: id,
     content,
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      ...(weekday ? { type: WEEKLY, weekday } : { type: DAILY }),
       hour,
       minute,
       channelId: CHANNEL,
     },
   });
+}
+
+// one for every day, or one for each chosen day. The iPhone allows only 64
+async function scheduleHabit(habit) {
+  const content = {
+    title: habit.name,
+    body: "Time for your habit.",
+    data: { habitId: habit.id },
+  };
+  const days = getDays(habit);
+  if (days.length === 7) return schedule(`habit-${habit.id}`, habit.reminder_time, content);
+
+  for (const day of days) {
+    await schedule(`habit-${habit.id}-${day}`, habit.reminder_time, content, (day % 7) + 1);
+  }
+}
+
+// all but the end of a timer
+async function cancelReminders() {
+  for (const { identifier } of await Notifications.getAllScheduledNotificationsAsync()) {
+    if (identifier !== TIMER_ID) await Notifications.cancelScheduledNotificationAsync(identifier);
+  }
 }
 
 async function scheduleDaily() {
@@ -84,18 +111,33 @@ export function syncReminders(habits) {
     if (!granted) return;
 
     await createChannel();
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    await cancelReminders();
     if ((await getDailyReminder()).on) await scheduleDaily();
 
     for (const habit of habits) {
-      if (!habit.reminder_time) continue;
-      await schedule(`habit-${habit.id}`, habit.reminder_time, {
-        title: habit.name,
-        body: "Time for your habit.",
-        data: { habitId: habit.id },
-      });
+      if (habit.reminder_time) await scheduleHabit(habit);
     }
   });
+}
+
+// when a timer is over. The phone asks for permission the first time, the timer works also without it
+export function scheduleTimerNotification(habit, endsAt) {
+  if (isWeb) return;
+  return addToQueue(async () => {
+    await createChannel();
+    const { granted } = await Notifications.requestPermissionsAsync();
+    if (!granted || endsAt <= Date.now()) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: TIMER_ID,
+      content: { title: habit.name, body: `${inMinutes(habit.target)} done.`, data: { habitId: habit.id } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: endsAt, channelId: CHANNEL },
+    });
+  });
+}
+
+export function cancelTimerNotification() {
+  if (isWeb) return;
+  return addToQueue(() => Notifications.cancelScheduledNotificationAsync(TIMER_ID));
 }
 
 // true when a tap on a reminder started the app

@@ -2,9 +2,14 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, u
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
-import { today, formatDate, getCurrentStreak, getLastDays, isCompletedOnDate, milestones } from "../utils/dates";
+import {
+    formatDate, getCompletion, getCurrentStreak, getDays, getDoneDays, getLastDays, isCompletedOnDate, isPlanned,
+    milestones, today,
+} from "../utils/dates";
+import { getProgress, getType } from "../utils/goals";
 import { awards } from "../data/awards";
 import { syncReminders } from "../utils/notifications";
 
@@ -14,31 +19,43 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const showSaveError = () => Alert.alert("Couldn't save. Check your connection.");
 
+// two versions of one day. Undefined means that nothing is done
+function isSame(habit, a, b) {
+    const sameNumber = getType(habit) !== "metric" || (a?.progress || 0) === (b?.progress || 0);
+    return !a?.completed === !b?.completed && sameNumber;
+}
+
+// what the server needs: the new number of a count, the time of a timer, or nothing for a check
+function getBody(habit, day) {
+    const type = getType(habit);
+    if (type === "metric") return { progress: day?.progress || 0 };
+    if (type === "timer" && day) return { elapsed_seconds: day.elapsed_seconds, done_at: day.created_at };
+    return {};
+}
+
 export const HabitProvider = ({ children }) => {
     const { user, token, loading: authLoading, loadProfile } = useAuth();
     const [habits, setHabits] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [achievementPopup, setAchievementPopup] = useState(null);
-    const [lastCheck, setLastCheck] = useState(null); // the last tap on a check, { id, done }
+    const [lastCheck, setLastCheck] = useState(null); // the last tap on a check, { id, done, added }
     const [dayDone, setDayDone] = useState(null); // see finishDay
-    const saving = useRef(0); // how many checks the server hasn't answered yet
+    const saving = useRef({}); // the days that the server hasn't answered yet, see saveDay
     const lastTap = useRef(0); // the newest tap that finished the day
     const latestHabits = useRef(habits);
     latestHabits.current = habits;
 
-    const calculateLocalStats = ({ completions, created_at }) => {
-        const dates = new Set(
-            (completions || []).filter(c => c.completed).map(c => c.date.slice(0, 10))
-        );
-        // a new habit only counts the days since it was created
-        const created = formatDate(created_at);
-        const days = getLastDays(30).filter(day => day >= created);
-        const doneInPeriod = days.filter(day => dates.has(day)).length;
+    const calculateLocalStats = (habit) => {
+        const doneDays = getDoneDays(habit);
+        // only the planned days since the habit was created
+        const created = formatDate(habit.created_at);
+        const days = getLastDays(30).filter(day => day >= created && isPlanned(habit, day));
+        const doneInPeriod = days.filter(day => doneDays.has(day)).length;
 
         return {
-            total: dates.size,
-            streak: getCurrentStreak({ completions }),
+            total: doneDays.size,
+            streak: getCurrentStreak(habit),
             completion_percentage: Math.round((doneInPeriod / Math.max(1, days.length)) * 100),
         };
     };
@@ -79,10 +96,10 @@ export const HabitProvider = ({ children }) => {
         fetchHabits();
     }, [authLoading, token]);
 
-    // runs after loading and when a habit is added, deleted, renamed or gets a new time,
+    // runs after loading and when a habit is added, deleted, renamed or gets a new time or new days,
     // but not on a check-off
     const remindersReady = token && !loading && !loadError;
-    const reminderKey = habits.map(h => `${h.id} ${h.name} ${h.reminder_time}`).join("\n");
+    const reminderKey = habits.map(h => `${h.id} ${h.name} ${h.reminder_time} ${getDays(h)}`).join("\n");
 
     useEffect(() => {
         if (remindersReady) syncReminders(habits);
@@ -112,20 +129,21 @@ export const HabitProvider = ({ children }) => {
         }
     };
 
-    const toggleDay = (id, date, created_at = new Date().toISOString()) => {
+    // changes one day on the screen
+    const showDay = (id, date, day) => {
         setHabits(prev =>
             prev.map(habit => {
                 if (habit.id !== id) return habit;
-                const completions = isCompletedOnDate(habit, date)
-                    ? habit.completions.filter(c => !(c.completed && c.date.startsWith(date)))
-                    : [...(habit.completions || []), { id: Date.now(), date, completed: true, created_at }];
-                return withStats({ ...habit, completions });
+                const others = (habit.completions || []).filter(c => !c.date.startsWith(date));
+                return withStats({ ...habit, completions: day ? [...others, day] : others });
             })
         );
     };
 
     const getMilestone = (habit, date) => {
+        if (!isPlanned(habit, date)) return null;
         const streak = getCurrentStreak({
+            ...habit,
             completions: [...(habit.completions || []), { date, completed: true }],
         });
         if (!milestones.includes(streak)) return null;
@@ -136,63 +154,137 @@ export const HabitProvider = ({ children }) => {
         };
     };
 
+    // the planned habits of a day are all done
+    const isDayDone = (date, isDone) => {
+        const planned = latestHabits.current.filter((habit) => isPlanned(habit, date));
+        return planned.length > 0 && planned.every(isDone);
+    };
+
     // shows the finished day once per day, a second after the tap and when everything is saved.
     // it is over when the user closes it
-    const finishDay = async (date, point, tappedAt) => {
+    const finishDay = async ({ date, point, tappedAt }) => {
         await wait(tappedAt + 1000 - Date.now());
-        while (saving.current > 0) await wait(100);
-        const isDone = latestHabits.current.every((habit) => isCompletedOnDate(habit, date));
+        while (Object.keys(saving.current).length > 0) await wait(100);
         const key = `@habit_day_done_${user?.id}`;
-        if (lastTap.current !== tappedAt || !latestHabits.current.length || !isDone) return;
+        if (lastTap.current !== tappedAt || !isDayDone(date, (habit) => isCompletedOnDate(habit, date))) return;
         if ((await AsyncStorage.getItem(key)) === date) return;
 
         await AsyncStorage.setItem(key, date);
         await new Promise((resolve) => setDayDone({ point, onClose: resolve }));
     };
 
-    // event = the tap, the finished day grows from there
-    const completeHabit = async (id, event) => {
-        const habit = habits.find((habit) => habit.id === id);
-        if (!habit) {
-            return;
-        }
+    // from now on the popups wait if this is the last habit of today, see app/_layout
+    const startLastTap = (habit, date, event) => {
+        const isLast = date === today() && isPlanned(habit, date)
+            && isDayDone(date, (other) => other.id === habit.id || isCompletedOnDate(other, date));
+        if (!isLast) return null;
+        const { pageX: x = 195, pageY: y = 600 } = event?.nativeEvent || {}; // VoiceOver and the timer have no finger
+        lastTap.current = Date.now();
+        setDayDone({});
+        return { date, point: { x, y }, tappedAt: lastTap.current };
+    };
 
+    // sends only the newest version of the day, one request after another
+    const sendDay = async (habit, date, job) => {
+        let award = null;
+        while (!isSame(habit, job.saved, job.newest)) {
+            const day = job.newest;
+            const response = await api.post(`/habits/${habit.id}/complete`, { date, ...getBody(habit, day) });
+            job.saved = day;
+            award = response.data?.unlocked_achievements?.[0] || award;
+        }
+        return award;
+    };
+
+    // shows the day at once. While a request is running it only remembers the newest version.
+    // returns false when saving failed. added = one more of a count
+    const saveDay = async (habit, date, day, { event, added } = {}) => {
+        const key = `${habit.id} ${date}`;
+        const running = saving.current[key];
+        const old = getCompletion(habit, date);
+        const job = running || { before: old, saved: old };
+        const isDone = !!day?.completed;
+
+        job.newest = day;
+        saving.current[key] = job;
+        showDay(habit.id, date, day);
+        if (date === today()) setLastCheck({ id: habit.id, done: isDone, added });
+        if (isDone) job.lastTap = startLastTap(habit, date, event) || job.lastTap;
+        if (running) return running.result;
+
+        const save = async () => {
+            let popup = null;
+            let saved = true;
+            try {
+                const award = await sendDay(habit, date, job);
+                if (award) popup = { title: award.title, ...awards[award.id] };
+                else if (job.saved?.completed && !job.before?.completed) popup = getMilestone(habit, date);
+            } catch (error) {
+                console.log("Complete error:", error.response?.data || error.message);
+                saved = false;
+                showDay(habit.id, date, job.saved); // put it back
+                setLastCheck(null);
+                showSaveError();
+            }
+            delete saving.current[key];
+
+            const { lastTap: tap } = job;
+            if (tap && saved) await finishDay(tap);
+            if (tap && lastTap.current === tap.tappedAt) setDayDone(null);
+            if (popup) setAchievementPopup(popup);
+            return saved;
+        };
+        job.result = save();
+        return job.result;
+    };
+
+    // the newest version of a habit, also when the screen didn't draw the last tap yet
+    const getNewest = (id, date) => {
+        const habit = latestHabits.current.find((habit) => habit.id === id);
+        const job = saving.current[`${id} ${date}`];
+        if (!habit || !job) return habit;
+        const others = habit.completions.filter((c) => !c.date.startsWith(date));
+        return { ...habit, completions: job.newest ? [...others, job.newest] : others };
+    };
+
+    // step is 1 or -1
+    const changeCount = (id, step, event) => {
         const date = today();
-        const wasDone = isCompletedOnDate(habit, date);
-        const oldTime = habit.completions?.find((c) => c.completed && c.date.startsWith(date))?.created_at;
-        toggleDay(id, date);
-        setLastCheck({ id, done: !wasDone });
+        const habit = getNewest(id, date);
+        if (!habit) return;
+        const progress = getProgress(habit, date) + step;
+        if (progress < 0 || progress > habit.target) return;
 
-        // from now on the popups wait, see app/_layout
-        const isLast = !wasDone && habits.every((h) => h.id === id || isCompletedOnDate(h, date));
-        const { pageX: x = 195, pageY: y = 600 } = event.nativeEvent; // VoiceOver has no finger
-        const tappedAt = Date.now();
-        if (isLast) {
-            lastTap.current = tappedAt;
-            setDayDone({});
-        }
+        const time = new Date().toISOString();
+        const day = { date, progress, completed: progress === habit.target, created_at: time };
+        if (step > 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        return saveDay(habit, date, progress > 0 ? day : undefined, { event, added: step > 0 });
+    };
 
-        let popup = null;
-        let saved = false;
-        saving.current++;
-        if (!wasDone) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        try {
-            const response = await api.post(`/habits/${id}/complete`, { date });
-            const award = response.data?.unlocked_achievements?.[0];
-            if (award) popup = { title: award.title, ...awards[award.id] };
-            else if (!wasDone) popup = getMilestone(habit, date);
-            saved = true;
-        } catch (error) {
-            console.log("Complete error:", error.response?.data || error.message);
-            toggleDay(id, date, oldTime); // put it back
-            setLastCheck(null);
-            showSaveError();
-        }
-        saving.current--;
+    // a tap on the check: a check is done or undone, a count goes one up and a timer opens.
+    // event = the tap, the finished day grows from there
+    const completeHabit = (id, event) => {
+        const date = today();
+        const habit = getNewest(id, date);
+        if (!habit) return;
+        const type = getType(habit);
+        const isDone = isCompletedOnDate(habit, date);
 
-        if (isLast && saved) await finishDay(date, { x, y }, tappedAt);
-        if (isLast && lastTap.current === tappedAt) setDayDone(null);
-        if (popup) setAchievementPopup(popup);
+        if (type === "metric") return changeCount(id, isDone ? -1 : 1, event);
+        if (isDone) return saveDay(habit, date, undefined);
+        if (type === "timer") return router.push(`/timer/${id}`);
+
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        const time = new Date().toISOString();
+        return saveDay(habit, date, { ...getCompletion(habit, date), date, completed: true, created_at: time }, { event });
+    };
+
+    // seconds = how long the timer was running, time = when it was over
+    const completeTimer = (id, date, seconds, time) => {
+        const habit = getNewest(id, date);
+        if (!habit) return false;
+        const day = { date, completed: true, elapsed_seconds: seconds, created_at: new Date(time).toISOString() };
+        return saveDay(habit, date, day);
     };
 
     const deleteHabit = async (id) => {
@@ -242,6 +334,8 @@ export const HabitProvider = ({ children }) => {
             addHabit,
             updateHabit,
             completeHabit,
+            changeCount,
+            completeTimer,
             lastCheck,
             deleteHabit,
             resetHabit,
