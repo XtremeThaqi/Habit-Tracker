@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { colors } from "../theme";
+import { useLook } from "../context/LookContext";
+import { createStyles } from "../utils/createStyles";
 
 // achievement = { icon, title, text }
 export default function AchievementPopup({ achievement, onClose }) {
+    const { colors } = useLook().look;
+    const s = useStyles();
     const isMounted = useRef(true);
     const y = useSharedValue(-150);
     const x = useSharedValue(0);
@@ -64,7 +67,9 @@ export default function AchievementPopup({ achievement, onClose }) {
     return (
         <GestureDetector gesture={pan}>
             <Animated.View style={[s.box, popupStyle]}>
-                <MaterialCommunityIcons name={achievement.icon} size={36} color={colors.orange} />
+                <View style={s.icon}>
+                    <MaterialCommunityIcons name={achievement.icon} size={28} color={colors.onDone} />
+                </View>
                 <View style={s.text}>
                     <Text style={s.title} numberOfLines={1}>
                         {achievement.title}
@@ -81,27 +86,34 @@ export default function AchievementPopup({ achievement, onClose }) {
     );
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors, fonts, radius }) => ({
     box: {
         position: "absolute",
         top: 55,
         left: 20,
         right: 20,
         minHeight: 92,
-        backgroundColor: colors.cardSecondary,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: colors.borderSoft,
-        padding: 16,
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
+        padding: 16,
+        borderRadius: radius,
+        backgroundColor: colors.card,
         zIndex: 999,
         elevation: 15,
-        shadowColor: "#000",
-        shadowOpacity: 0.45,
+        shadowColor: colors.shadow,
+        shadowOpacity: 0.18,
         shadowRadius: 18,
         shadowOffset: { width: 0, height: 8 },
+    },
+
+    icon: {
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.done,
     },
 
     text: {
@@ -111,28 +123,29 @@ const s = StyleSheet.create({
 
     title: {
         color: colors.text,
+        fontFamily: fonts.bold,
         fontSize: 17,
-        fontWeight: "800",
     },
 
     sub: {
         color: colors.muted,
-        marginTop: 3,
-        fontSize: 13,
+        fontFamily: fonts.regular,
+        fontSize: 14,
         lineHeight: 18,
+        marginTop: 2,
     },
 
     timer: {
         height: 4,
-        backgroundColor: colors.borderSoft,
         borderRadius: 2,
-        marginTop: 12,
+        backgroundColor: colors.faint,
+        marginTop: 10,
         overflow: "hidden",
     },
 
     fill: {
         height: "100%",
-        backgroundColor: colors.orange,
         borderRadius: 2,
+        backgroundColor: colors.accent,
     },
-});
+}));

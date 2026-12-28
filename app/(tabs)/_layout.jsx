@@ -1,14 +1,14 @@
+import { Image } from "react-native";
 import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { Dimensions, Image } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "../../src/context/AuthContext";
-import { colors } from "../../src/theme";
-
-const { width } = Dimensions.get("window");
-const ICON_SIZE = 22;
+import { useLook } from "../../src/context/LookContext";
 
 export default function TabsLayout() {
     const { user } = useAuth();
+    const { colors, fonts } = useLook().look;
+
+    const icon = (name) => ({ color }) => <MaterialCommunityIcons name={name} color={color} size={24} />;
 
     return (
         <Tabs
@@ -17,106 +17,42 @@ export default function TabsLayout() {
                 tabBarStyle: {
                     position: "absolute",
                     bottom: 25,
-                    height: 60,
-                    borderRadius: 100,
-                    backgroundColor: colors.card,
-                    borderTopWidth: 1,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    height: 62,
+                    marginHorizontal: 24,
                     paddingTop: 0,
                     paddingBottom: 0, // the bar floats, so it needs no space for the home bar
-                    marginHorizontal: width * 0.06,
-                    elevation: 10,
+                    borderRadius: 31,
+                    borderTopWidth: 0,
+                    backgroundColor: colors.tabBar,
                 },
-                tabBarActiveTintColor: colors.orange,
-                tabBarInactiveTintColor: colors.muted,
+                tabBarActiveTintColor: colors.tabActive,
+                tabBarInactiveTintColor: colors.tabInactive,
                 tabBarLabelStyle: {
+                    fontFamily: fonts.semibold,
                     fontSize: 11,
-                    fontWeight: "600",
                 },
                 tabBarItemStyle: {
                     justifyContent: "center",
+                    paddingTop: 4,
                 },
             }}
         >
-            <Tabs.Screen
-                name="index"
-                options={{
-                    title: "Habits",
-                    tabBarIcon: ({ color, focused }) => (
-                        <Ionicons
-                            name={focused ? "calendar-clear" : "calendar-clear-outline"}
-                            color={color}
-                            size={ICON_SIZE}
-                        />
-                    ),
-                }}
-            />
-
-            <Tabs.Screen
-                name="achievements"
-                options={{
-                    title: "Awards",
-                    tabBarIcon: ({ color, focused }) => (
-                        <Ionicons
-                            name={
-                                focused
-                                    ? "trophy"
-                                    : "trophy-outline"
-                            }
-                            color={color}
-                            size={ICON_SIZE}
-                        />
-                    ),
-                }}
-            />
-            <Tabs.Screen
-                name="statistics"
-                options={{
-                    title: "Stats",
-                    tabBarIcon: ({ color, focused }) => (
-                        <Ionicons
-                            name={
-                                focused
-                                    ? "stats-chart"
-                                    : "stats-chart-outline"
-                            }
-                            color={color}
-                            size={ICON_SIZE}
-                        />
-                    ),
-                }}
-            />
+            <Tabs.Screen name="index" options={{ title: "Habits", tabBarIcon: icon("calendar-blank") }} />
+            <Tabs.Screen name="achievements" options={{ title: "Awards", tabBarIcon: icon("trophy-outline") }} />
+            <Tabs.Screen name="statistics" options={{ title: "Stats", tabBarIcon: icon("chart-bar") }} />
             <Tabs.Screen
                 name="you"
                 options={{
                     title: "You",
-                    tabBarIcon: ({ color, focused }) => {
-                        if (user?.avatar) {
-                            return (
-                                <Image
-                                    key={user.avatar}
-                                    source={{ uri: user.avatar }}
-                                    style={{
-                                        width: ICON_SIZE + 4,
-                                        height: ICON_SIZE + 4,
-                                        borderRadius: (ICON_SIZE + 4) / 2,
-                                    }}
-                                />
-                            );
-                        }
-                        return (
-                            <Ionicons
-                                name={
-                                    focused
-                                        ? "person"
-                                        : "person-outline"
-                                }
-                                color={color}
-                                size={ICON_SIZE}
+                    tabBarIcon: user?.avatar
+                        ? () => (
+                            <Image
+                                key={user.avatar}
+                                source={{ uri: user.avatar }}
+                                style={{ width: 26, height: 26, borderRadius: 13 }}
                             />
-                        );
-                    },
+                        )
+                        : icon("account-outline"),
                 }}
             />
         </Tabs>

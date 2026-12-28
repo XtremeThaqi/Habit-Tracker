@@ -1,78 +1,61 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import Screen from "../../src/components/Screen";
-import { colors } from "../../src/theme";
-import TodayView from "../../src/views/TodayView";
+import RoundButton from "../../src/components/RoundButton";
+import HabitsTop from "../../src/components/HabitsTop";
+import HabitRow from "../../src/components/HabitRow";
+import PageState from "../../src/components/PageState";
+import { useHabits } from "../../src/context/HabitContext";
+import { createStyles } from "../../src/utils/createStyles";
 import { getTodayLabel } from "../../src/utils/dates";
 
-export default function Home() {
-  return (
-    <Screen>
-      <View style={s.headerRow}>
-        <View style={s.leftGroup}>
-          <Text style={s.title}>Habits</Text>
-          <Text style={s.date}>{getTodayLabel()}</Text>
-        </View>
+export default function Habits() {
+    const s = useStyles();
+    const { habits, loading, loadError, retryLoading } = useHabits();
 
-        <View style={s.rightGroup}>
-          <Pressable style={s.rightButton} onPress={() => router.push("/create")}>
-            <Ionicons name="add" size={26} color={colors.text} />
-          </Pressable>
-        </View>
-      </View>
+    return (
+        <Screen>
+            <View style={s.header}>
+                <Text style={s.date}>{getTodayLabel()}</Text>
+                <RoundButton icon="plus" label="New habit" dark onPress={() => router.push("/create")} />
+            </View>
 
-      <View style={s.listContainer}>
-        <TodayView />
-      </View>
-    </Screen>
-  );
+            {habits.length === 0 ? (
+                <PageState
+                    loading={loading}
+                    error={loadError}
+                    onRetry={retryLoading}
+                    emptyText="Start your journey by creating your first habit."
+                />
+            ) : (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                    <HabitsTop habits={habits} />
+                    {habits.map((habit) => (
+                        <HabitRow key={habit.id} habit={habit} />
+                    ))}
+                </ScrollView>
+            )}
+        </Screen>
+    );
 }
 
-const s = StyleSheet.create({
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
+const useStyles = createStyles(({ colors, fonts }) => ({
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 20,
+        paddingTop: 10,
+    },
 
-  leftGroup: {
-    flex: 1,
-  },
+    date: {
+        color: colors.text,
+        fontFamily: fonts.semibold,
+        fontSize: 17,
+    },
 
-  title: {
-    color: colors.text,
-    fontSize: 34,
-    fontWeight: "800",
-    lineHeight: 46, // same height as the button
-    letterSpacing: -1,
-  },
-
-  date: {
-    color: colors.muted,
-    fontSize: 15,
-    marginTop: 2,
-  },
-
-  rightGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  rightButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  listContainer: {
-    flex: 1,
-  },
-});
+    content: {
+        paddingHorizontal: 20,
+        paddingBottom: 110, // space for the floating tab bar
+    },
+}));

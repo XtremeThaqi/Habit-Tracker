@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { View, Text, Pressable, StyleSheet, Platform, Modal } from "react-native";
+import { View, Text, Pressable, Platform, Modal } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { colors } from "../theme";
+import { useLook } from "../context/LookContext";
+import { createStyles } from "../utils/createStyles";
 
 function toDate(time) {
     const [hours, minutes] = time.split(":").map(Number);
@@ -18,6 +19,8 @@ function toTime(date) {
 
 // render it only while it is open. time is "HH:MM"
 export default function TimePicker({ time, onPick, onClose }) {
+    const { look } = useLook();
+    const s = useStyles();
     const [date, setDate] = useState(toDate(time));
 
     const pick = (newDate) => {
@@ -55,7 +58,8 @@ export default function TimePicker({ time, onPick, onClose }) {
                             locale="en_GB" // 24 hours
                             onValueChange={(event, newDate) => setDate(newDate)}
                             style={{ height: 140 }}
-                            textColor={colors.text}
+                            textColor={look.colors.text}
+                            themeVariant={look.dark ? "dark" : "light"}
                         />
                     </View>
                 </Pressable>
@@ -66,21 +70,19 @@ export default function TimePicker({ time, onPick, onClose }) {
     return null;
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors, fonts, radius }) => ({
     overlay: {
         flex: 1,
-        backgroundColor: "rgba(0,0,0,0.6)",
+        backgroundColor: colors.overlay,
         justifyContent: "flex-end",
     },
 
     container: {
         backgroundColor: colors.card,
-        borderTopLeftRadius: 20,
-        borderTopRightRadius: 20,
-        padding: 16,
+        borderTopLeftRadius: radius,
+        borderTopRightRadius: radius,
+        padding: 20,
         paddingBottom: 40,
-        borderWidth: 1,
-        borderColor: colors.border,
     },
 
     header: {
@@ -91,19 +93,20 @@ const s = StyleSheet.create({
     },
 
     cancel: {
-        color: colors.text,
-        fontSize: 16,
+        color: colors.muted,
+        fontFamily: fonts.medium,
+        fontSize: 17,
     },
 
     title: {
-        color: colors.muted,
-        fontSize: 16,
-        fontWeight: "600",
+        color: colors.text,
+        fontFamily: fonts.bold,
+        fontSize: 17,
     },
 
     done: {
-        color: colors.orange,
-        fontSize: 16,
-        fontWeight: "700",
+        color: colors.text,
+        fontFamily: fonts.bold,
+        fontSize: 17,
     },
-});
+}));

@@ -1,12 +1,16 @@
-import { View, Text, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { router } from "expo-router";
 import Screen from "./Screen";
+import Button from "./Button";
 import { useHabits } from "../context/HabitContext";
-import { colors } from "../theme";
+import { useLook } from "../context/LookContext";
+import { createStyles } from "../utils/createStyles";
 
 // shown by Details and Edit when there is no habit with this id
 export default function HabitMissing() {
     const { loading } = useHabits();
+    const { colors } = useLook().look;
+    const s = useStyles();
 
     return (
         <Screen>
@@ -16,13 +20,7 @@ export default function HabitMissing() {
                 ) : (
                     <>
                         <Text style={s.title}>Habit not found</Text>
-                        <Pressable
-                            style={s.button}
-                            onPress={() => router.dismissTo("/(tabs)")}
-                            accessibilityRole="button"
-                        >
-                            <Text style={s.buttonText}>Back to Habits</Text>
-                        </Pressable>
+                        <Button title="Back to Habits" onPress={() => router.dismissTo("/(tabs)")} />
                     </>
                 )}
             </View>
@@ -30,7 +28,7 @@ export default function HabitMissing() {
     );
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors, fonts }) => ({
     center: {
         flex: 1,
         alignItems: "center",
@@ -39,21 +37,8 @@ const s = StyleSheet.create({
 
     title: {
         color: colors.text,
+        fontFamily: fonts.bold,
         fontSize: 24,
-        fontWeight: "800",
         marginBottom: 24,
     },
-
-    button: {
-        paddingHorizontal: 28,
-        paddingVertical: 14,
-        borderRadius: 26,
-        backgroundColor: colors.orange,
-    },
-
-    buttonText: {
-        color: colors.onOrange,
-        fontSize: 16,
-        fontWeight: "700",
-    },
-});
+}));

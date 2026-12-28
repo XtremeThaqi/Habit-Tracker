@@ -1,12 +1,13 @@
-import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
+import { Alert, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import HabitForm from "../../src/components/HabitForm";
 import HabitMissing from "../../src/components/HabitMissing";
+import Row from "../../src/components/Row";
 import { useHabits } from "../../src/context/HabitContext";
-import { colors } from "../../src/theme";
+import { createStyles } from "../../src/utils/createStyles";
 
 export default function EditHabit() {
+    const s = useStyles();
     const { id } = useLocalSearchParams();
     const { habits, updateHabit, resetHabit, deleteHabit } = useHabits();
     const habit = habits.find((h) => h.id.toString() === id);
@@ -66,49 +67,17 @@ export default function EditHabit() {
             onSave={save}
         >
             <View style={s.card}>
-                <Pressable style={s.row} onPress={reset} accessibilityRole="button">
-                    <MaterialCommunityIcons name="restart" size={24} color={colors.muted} />
-                    <Text style={s.text}>Reset progress</Text>
-                </Pressable>
-                <View style={s.line} />
-                <Pressable style={s.row} onPress={remove} accessibilityRole="button">
-                    <MaterialCommunityIcons name="trash-can-outline" size={24} color={colors.dangerText} />
-                    <Text style={[s.text, s.deleteText]}>Delete habit</Text>
-                </Pressable>
+                <Row icon="restart" title="Reset progress" height={54} onPress={reset} />
+                <Row icon="trash-can-outline" title="Delete habit" height={54} danger line onPress={remove} />
             </View>
         </HabitForm>
     );
 }
 
-const s = StyleSheet.create({
+const useStyles = createStyles(({ colors, radius }) => ({
     card: {
+        borderRadius: radius,
         backgroundColor: colors.card,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: colors.border,
-        marginTop: 24,
+        marginTop: 14,
     },
-
-    row: {
-        height: 60,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        paddingHorizontal: 18,
-    },
-
-    line: {
-        height: 1,
-        backgroundColor: colors.border,
-    },
-
-    text: {
-        color: colors.text,
-        fontSize: 16,
-        fontWeight: "600",
-    },
-
-    deleteText: {
-        color: colors.dangerText,
-    },
-});
+}));

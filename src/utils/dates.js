@@ -3,10 +3,9 @@ export const months = [
     "July", "August", "September", "October", "November", "December"
 ];
 
-export const weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-
 export const milestones = [10, 20, 30, 45, 60, 90, 120, 180, 365];
 
+const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function today() {
@@ -27,6 +26,13 @@ export function isCompletedOnDate(habit, date) {
   ) || false;
 }
 
+// the dates of all check-offs, like "2026-12-27"
+export function getDoneDays(habit) {
+  return new Set(
+    (habit.completions || []).filter((c) => c.completed).map((c) => c.date.slice(0, 10))
+  );
+}
+
 // "Sunday, 27 December"
 export function getTodayLabel() {
   const now = new Date();
@@ -38,13 +44,11 @@ export function getTodayLabel() {
 export function getCurrentWeek(habits) {
   const now = new Date();
   const mondayOffset = (now.getDay() + 6) % 7;
-  return weekdays.map((name, i) => {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i);
-    const date = formatDate(day);
+  return weekLetters.map((label, i) => {
+    const date = formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i));
     const existing = date > today() ? [] : habits.filter((habit) => formatDate(habit.created_at) <= date);
     return {
-      label: name[0],
-      day: day.getDate(),
+      label,
       date,
       total: existing.length,
       done: existing.filter((habit) => isCompletedOnDate(habit, date)).length,
@@ -52,9 +56,10 @@ export function getCurrentWeek(habits) {
   });
 }
 
-export function getLast30Days() {
+// today is the last one
+export function getLastDays(count) {
   const days = [];
-  for (let i = 29; i >= 0; i--) {
+  for (let i = count - 1; i >= 0; i--) {
     const date = new Date();
     date.setDate(date.getDate() - i);
     days.push(formatDate(date));
@@ -63,14 +68,11 @@ export function getLast30Days() {
 }
 
 export function getCurrentStreak(habit) {
+  const doneDays = getDoneDays(habit);
+  const date = new Date();
+  if (!doneDays.has(formatDate(date))) date.setDate(date.getDate() - 1);
   let streak = 0;
-  let date = new Date();
-  if (!isCompletedOnDate(habit, formatDate(date))) {
-    date.setDate(date.getDate() - 1);
-  }
-  while (true) {
-    const dateString = formatDate(date);
-    if (!isCompletedOnDate(habit, dateString)) break;
+  while (doneDays.has(formatDate(date))) {
     streak++;
     date.setDate(date.getDate() - 1);
   }
@@ -78,9 +80,7 @@ export function getCurrentStreak(habit) {
 }
 
 export function getBestStreak(habit) {
-  const dates = [...new Set(
-    habit.completions?.filter((c) => c.completed).map((c) => formatDate(c.date)) || []
-  )].sort();
+  const dates = [...getDoneDays(habit)].sort();
   if (!dates.length) return 0;
   let best = 1;
   let current = 1;

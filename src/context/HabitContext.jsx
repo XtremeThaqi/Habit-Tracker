@@ -2,11 +2,13 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
-import { today, formatDate, getCurrentStreak, getLast30Days, isCompletedOnDate, milestones } from "../utils/dates";
+import { today, formatDate, getCurrentStreak, getLastDays, isCompletedOnDate, milestones } from "../utils/dates";
 import { awards } from "../data/awards";
 import { syncReminders } from "../utils/notifications";
 
 const HabitContext = createContext();
+
+const showSaveError = () => Alert.alert("Couldn't save. Check your connection.");
 
 export const HabitProvider = ({ children }) => {
     const { user, token, loading: authLoading, loadProfile } = useAuth();
@@ -21,7 +23,7 @@ export const HabitProvider = ({ children }) => {
         );
         // a new habit only counts the days since it was created
         const created = formatDate(created_at);
-        const days = getLast30Days().filter(day => day >= created);
+        const days = getLastDays(30).filter(day => day >= created);
         const doneInPeriod = days.filter(day => dates.has(day)).length;
 
         return {
@@ -142,33 +144,35 @@ export const HabitProvider = ({ children }) => {
         } catch (error) {
             console.log("Complete error:", error.response?.data || error.message);
             toggleDay(id, date); // put it back
-            Alert.alert("Couldn't save. Check your connection.");
+            showSaveError();
         }
     };
 
     const deleteHabit = async (id) => {
+        const index = habits.findIndex((habit) => habit.id === id);
+        const habit = habits[index];
         setHabits((prev) => prev.filter((habit) => habit.id !== id));
         try {
             await api.delete(`/habits/${id}`);
         } catch (error) {
             console.log("Delete error:", error.response?.data || error.message);
-            await fetchHabits();
+            setHabits((prev) => [...prev.slice(0, index), habit, ...prev.slice(index)]); // put it back
+            showSaveError();
         }
     };
 
     const resetHabit = async (id) => {
-        setHabits(prev =>
-            prev.map(habit =>
-                habit.id === id
-                    ? { ...habit, completions: [], streak: 0, total: 0, longest: 0, longest_streak: 0, completion_percentage: 0, last_completed_at: null }
-                    : habit
-            )
-        );
+        const replaceHabit = (newHabit) =>
+            setHabits((prev) => prev.map((habit) => (habit.id === id ? newHabit : habit)));
+        const oldHabit = habits.find((habit) => habit.id === id);
+
+        replaceHabit(withStats({ ...oldHabit, completions: [] }));
         try {
             await api.delete(`/habits/${id}/reset`);
         } catch (error) {
             console.log("Reset habit error:", error.response?.data || error.message);
-            await fetchHabits();
+            replaceHabit(oldHabit);
+            showSaveError();
         }
     };
 
@@ -178,6 +182,7 @@ export const HabitProvider = ({ children }) => {
             setHabits([]);
         } catch (error) {
             console.log("Clear habits error:", error.response?.data || error.message);
+            Alert.alert("Couldn't delete your habits. Try again.");
         }
     };
 
@@ -187,18 +192,14 @@ export const HabitProvider = ({ children }) => {
             loading,
             loadError,
             retryLoading,
-            fetchHabits,
             addHabit,
             updateHabit,
             completeHabit,
             deleteHabit,
             resetHabit,
             clearHabits,
-            toggle: completeHabit,
-            remove: deleteHabit,
             achievementPopup,
             setAchievementPopup,
-            habit: (id) => habits.find((habit) => habit.id === id),
         }}>
             {children}
         </HabitContext.Provider>

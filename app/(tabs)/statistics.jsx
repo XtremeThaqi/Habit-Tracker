@@ -1,85 +1,23 @@
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import Screen from "../../src/components/Screen";
 import PageState from "../../src/components/PageState";
+import WeekChart from "../../src/components/WeekChart";
+import { DayDots } from "../../src/components/Dots";
+import { Heading, PageTitle } from "../../src/components/Titles";
 import { useHabits } from "../../src/context/HabitContext";
-import { formatDate, getBestStreak, getCurrentWeek, getLast30Days, today } from "../../src/utils/dates";
-import { colors } from "../../src/theme";
-
-const BAR_HEIGHT = 80;
-
-function ThisWeek({ habits }) {
-    const week = getCurrentWeek(habits);
-    const done = week.reduce((sum, day) => sum + day.done, 0);
-    const total = week.reduce((sum, day) => sum + day.total, 0);
-
-    return (
-        <View style={s.card}>
-            <View style={s.row}>
-                <Text style={s.cardTitle}>This week</Text>
-                <Text style={s.muted}>{done} of {total} done</Text>
-            </View>
-
-            <View style={s.week}>
-                {week.map((day) => {
-                    const isToday = day.date === today();
-                    const isFuture = day.date > today();
-                    return (
-                        <View key={day.date} style={s.day}>
-                            <Text style={[s.count, isToday && s.today]}>{isFuture ? "" : day.done}</Text>
-                            <View style={s.bar}>
-                                {day.done > 0 && (
-                                    <View style={[s.barFill, { height: (day.done / day.total) * BAR_HEIGHT }]} />
-                                )}
-                            </View>
-                            <Text style={[s.letter, isToday && s.today]}>{day.label}</Text>
-                        </View>
-                    );
-                })}
-            </View>
-        </View>
-    );
-}
-
-function HabitDays({ habit, days }) {
-    const created = formatDate(habit.created_at);
-    const doneDays = new Set(habit.completions?.filter((c) => c.completed).map((c) => c.date));
-
-    return (
-        <View style={s.habit}>
-            <View style={s.row}>
-                <Text style={s.habitName} numberOfLines={1}>{habit.name}</Text>
-                <Text style={s.muted}>{habit.completion_percentage}%</Text>
-            </View>
-            <View style={s.blocks}>
-                {days.map((day) => (
-                    <View
-                        key={day}
-                        style={[s.block, day < created && s.blockBefore, doneDays.has(day) && s.blockDone]}
-                    />
-                ))}
-            </View>
-        </View>
-    );
-}
-
-function SmallCard({ value, label }) {
-    return (
-        <View style={[s.card, s.smallCard]}>
-            <Text style={s.value}>{value}</Text>
-            <Text style={s.label}>{label}</Text>
-        </View>
-    );
-}
+import { createStyles } from "../../src/utils/createStyles";
+import { getBestStreak, getLastDays } from "../../src/utils/dates";
 
 export default function Statistics() {
+    const s = useStyles();
     const { habits, loading, loadError, retryLoading } = useHabits();
-    const days = getLast30Days();
+    const days = getLastDays(30);
     const best = Math.max(0, ...habits.map(getBestStreak));
     const total = habits.reduce((sum, habit) => sum + habit.total, 0);
 
     return (
         <Screen>
-            <Text style={s.title}>Stats</Text>
+            <PageTitle>Stats</PageTitle>
 
             {habits.length === 0 ? (
                 <PageState
@@ -90,18 +28,22 @@ export default function Statistics() {
                 />
             ) : (
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
-                    <ThisWeek habits={habits} />
+                    <WeekChart habits={habits} />
 
-                    <View style={s.card}>
-                        <Text style={s.cardTitle}>Last 30 days</Text>
-                        {habits.map((habit) => (
-                            <HabitDays key={habit.id} habit={habit} days={days} />
-                        ))}
-                    </View>
+                    <Heading style={s.heading}>Last 30 days</Heading>
+                    {habits.map((habit) => (
+                        <View key={habit.id} style={s.habit}>
+                            <View style={s.habitTop}>
+                                <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
+                                <Text style={s.percent}>{habit.completion_percentage}%</Text>
+                            </View>
+                            <DayDots habit={habit} days={days} />
+                        </View>
+                    ))}
 
-                    <View style={s.smallCards}>
-                        <SmallCard value={best === 1 ? "1 day" : `${best} days`} label="Best streak" />
-                        <SmallCard value={total} label="Total check-offs" />
+                    <View style={s.totals}>
+                        <Text style={s.total}>{best}<Text style={s.label}> best streak</Text></Text>
+                        <Text style={s.total}>{total}<Text style={s.label}> check-offs</Text></Text>
                     </View>
                 </ScrollView>
             )}
@@ -109,144 +51,63 @@ export default function Statistics() {
     );
 }
 
-const s = StyleSheet.create({
-    title: {
-        color: colors.text,
-        fontSize: 34,
-        fontWeight: "800",
-        lineHeight: 46,
-        letterSpacing: -1,
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-    },
-
+const useStyles = createStyles(({ colors, fonts }) => ({
     content: {
         paddingHorizontal: 20,
-        paddingTop: 4,
         paddingBottom: 110, // space for the floating tab bar
-        gap: 12,
     },
 
-    card: {
-        backgroundColor: colors.card,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: 16,
-    },
-
-    row: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-
-    cardTitle: {
-        color: colors.text,
-        fontSize: 16,
-        fontWeight: "600",
-    },
-
-    muted: {
-        color: colors.muted,
-        fontSize: 14,
-    },
-
-    week: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        marginTop: 16,
-    },
-
-    day: {
-        width: 32,
-        alignItems: "center",
-    },
-
-    count: {
-        height: 16, // future days have no number
-        color: colors.muted,
-        fontSize: 13,
-        fontWeight: "600",
-        marginBottom: 6,
-    },
-
-    bar: {
-        width: 24,
-        height: BAR_HEIGHT,
-        borderRadius: 6,
-        justifyContent: "flex-end",
-        backgroundColor: colors.cardSecondary,
-    },
-
-    barFill: {
-        borderRadius: 6,
-        backgroundColor: colors.orange,
-    },
-
-    letter: {
-        color: colors.muted,
-        fontSize: 12,
-        fontWeight: "600",
-        marginTop: 6,
-    },
-
-    today: {
-        color: colors.text,
+    heading: {
+        marginTop: 18,
     },
 
     habit: {
-        marginTop: 16,
+        height: 50,
+        paddingTop: 7,
+        gap: 5,
+        borderTopWidth: 1,
+        borderTopColor: colors.line,
     },
 
-    habitName: {
-        flex: 1,
-        color: colors.text,
-        fontSize: 14,
-        fontWeight: "600",
-        marginRight: 12,
-    },
-
-    blocks: {
+    habitTop: {
         flexDirection: "row",
-        gap: 3,
-        marginTop: 7,
-    },
-
-    block: {
-        flex: 1,
-        height: 14,
-        borderRadius: 2,
-        backgroundColor: colors.barTrack,
-    },
-
-    // the habit didn't exist yet
-    blockBefore: {
-        backgroundColor: "#1A1A1D",
-    },
-
-    blockDone: {
-        backgroundColor: colors.orange,
-    },
-
-    smallCards: {
-        flexDirection: "row",
+        justifyContent: "space-between",
         gap: 12,
     },
 
-    smallCard: {
+    name: {
         flex: 1,
-        paddingVertical: 14,
+        color: colors.text,
+        fontFamily: fonts.semibold,
+        fontSize: 15,
+        lineHeight: 19,
     },
 
-    value: {
+    percent: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: 15,
+        lineHeight: 19,
+    },
+
+    totals: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        columnGap: 28,
+        marginTop: 10,
+    },
+
+    total: {
         color: colors.text,
-        fontSize: 24,
-        fontWeight: "700",
+        fontFamily: fonts.bold,
+        fontSize: 34,
+        letterSpacing: -1,
     },
 
     label: {
         color: colors.muted,
-        fontSize: 13,
+        fontFamily: fonts.regular,
+        fontSize: 15,
+        letterSpacing: 0,
     },
-});
+}));
