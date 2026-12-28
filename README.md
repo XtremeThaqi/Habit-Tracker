@@ -10,7 +10,7 @@ Habit is a phone app that helps you keep small habits every day. You check them 
 - Choose the days of each habit. A day off doesn't break a streak
 - Streaks, the best streak and the history of each habit
 - A focus timer that also goes on when the phone is locked
-- Six awards, for example for 30 days in a row
+- Twelve awards, for example for 30 days in a row
 - Your week: a short look back at the last week, with a picture to share
 - A daily reminder, and one for each habit
 - Three looks: Ink, Terminal and Summit

@@ -32,6 +32,19 @@ function getBody(habit, day) {
     return day ? { elapsed_seconds: day.elapsed_seconds, done_at: day.created_at } : {};
 }
 
+// one message for all new awards, with two or three names. Null when there is nothing new
+function getAwardPopup(newAwards) {
+    if (newAwards.length === 0) return null;
+    if (newAwards.length === 1) return { title: newAwards[0].title, ...awards[newAwards[0].id] };
+    const names = newAwards.map((award) => award.title);
+    const last = names.length > 3 ? `${names.length - 2} more` : names.pop();
+    return {
+        icon: "trophy",
+        title: `${newAwards.length} new awards`,
+        text: `${names.slice(0, 2).join(", ")} and ${last}`,
+    };
+}
+
 export const HabitProvider = ({ children }) => {
     const { user, token, loading: authLoading, loadProfile } = useAuth();
     const [habits, setHabits] = useState([]);
@@ -251,14 +264,12 @@ export const HabitProvider = ({ children }) => {
 
     // sends only the newest version of the day, one request after another
     const sendDay = async (habit, date, job) => {
-        let award = null;
         while (!isSame(habit, job.saved, job.newest)) {
             const day = job.newest;
             const response = await api.post(`/habits/${habit.id}/complete`, { date, ...getBody(habit, day) });
             job.saved = day;
-            award = response.data?.unlocked_achievements?.[0] || award;
+            job.awards.push(...(response.data?.unlocked_achievements || []));
         }
-        return award;
     };
 
     // shows the day at once. While a request is running it only remembers the newest version.
@@ -267,7 +278,7 @@ export const HabitProvider = ({ children }) => {
         const key = `${habit.id} ${date}`;
         const running = saving.current[key];
         const old = getCompletion(habit, date);
-        const job = running || { before: old, saved: old };
+        const job = running || { before: old, saved: old, awards: [] };
         const isDone = !!day?.completed;
 
         job.newest = day;
@@ -278,12 +289,11 @@ export const HabitProvider = ({ children }) => {
         if (running) return running.result;
 
         const save = async () => {
-            let popup = null;
+            let milestone = null;
             let saved = true;
             try {
-                const award = await sendDay(habit, date, job);
-                if (award) popup = { title: award.title, ...awards[award.id] };
-                else if (job.saved?.completed && !job.before?.completed) popup = getMilestone(habit, date);
+                await sendDay(habit, date, job);
+                if (job.saved?.completed && !job.before?.completed) milestone = getMilestone(habit, date);
             } catch (error) {
                 console.log("Complete error:", error.response?.data || error.message);
                 saved = false;
@@ -296,6 +306,7 @@ export const HabitProvider = ({ children }) => {
             const { lastTap: tap } = job;
             if (tap && saved) await finishDay(tap);
             if (tap && lastTap.current === tap.tappedAt) setDayDone(null);
+            const popup = getAwardPopup(job.awards) || milestone;
             if (popup) setAchievementPopup(popup);
             return saved;
         };

@@ -65,6 +65,27 @@ export function getRowText(habit, minutesLeft) {
     return getType(habit) === "metric" ? getCountText(habit) : getGoal(habit);
 }
 
+// how much was done on these days: { count: 232, unit: "glasses" }, 45 "minutes" or 6 "hours".
+// Null for a check and when it is nothing
+export function getDone(habit, days) {
+    const type = getType(habit);
+    const done = (habit.completions || []).filter((completion) => days.includes(completion.date.slice(0, 10)));
+
+    if (type === "metric") {
+        // not getProgress, an old day can have had another goal
+        const count = done.reduce((sum, { progress }) => sum + (progress || 0), 0);
+        return count ? { count, unit: getUnit({ target: count, unit: habit.unit }) } : null;
+    }
+    if (type === "timer") {
+        const seconds = done.reduce((sum, { elapsed_seconds }) => sum + (elapsed_seconds || 0), 0);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        if (hours) return { count: hours, unit: hours === 1 ? "hour" : "hours" };
+        return minutes ? { count: minutes, unit: minutes === 1 ? "minute" : "minutes" } : null;
+    }
+    return null;
+}
+
 // what a tap on the check does, for VoiceOver
 export function getCheckLabel(habit, done) {
     if (isTyped(habit)) return `Type how much for ${habit.name}`;

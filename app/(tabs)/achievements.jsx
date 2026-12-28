@@ -12,6 +12,7 @@ import api from "../../src/api/api";
 import { awards as details } from "../../src/data/awards";
 import { useLook } from "../../src/context/LookContext";
 import { createStyles } from "../../src/utils/createStyles";
+import { withComma } from "../../src/utils/numbers";
 
 const GAP = 10;
 
@@ -33,7 +34,7 @@ function AwardIcon({ id, size, earned }) {
 function NextAward({ award }) {
     const { colors } = useLook().look;
     const s = useStyles();
-    const count = award.goal > 30 ? 20 : award.goal; // one dot per day, or 20 dots for 100 check-offs
+    const count = award.goal > 30 ? 20 : award.goal; // one dot per day or hour, or 20 dots for a bigger goal
     const filled = Math.floor((award.progress / award.goal) * count);
 
     return (
@@ -45,7 +46,7 @@ function NextAward({ award }) {
                     <Text style={s.nextTitle}>{award.title}</Text>
                 </View>
                 <Text style={s.nextProgress}>
-                    {award.progress}<Text style={s.nextGoal}>/{award.goal}</Text>
+                    {withComma(award.progress)}<Text style={s.nextGoal}>/{withComma(award.goal)}</Text>
                 </Text>
             </View>
             <Dots colors={Array.from({ length: count }, (_, i) => (i < filled ? colors.accent : colors.faint))} />
@@ -111,7 +112,7 @@ export default function Awards() {
                                             <Text style={s.lockedTitle}>{award.title}</Text>
                                             <Text style={s.lockedText}>{details[award.id].text}</Text>
                                         </View>
-                                        <Text style={s.lockedProgress}>{award.progress}/{award.goal}</Text>
+                                        <Text style={s.lockedProgress}>{withComma(award.progress)}/{withComma(award.goal)}</Text>
                                     </View>
                                 ))}
                             </View>

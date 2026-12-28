@@ -19,6 +19,12 @@ class AchievementService
         ['id' => 'hundred', 'title' => 'Unstoppable', 'type' => 'total', 'goal' => 100],
         ['id' => 'perfectWeek', 'title' => 'Perfect Week', 'type' => 'perfect', 'goal' => 7],
         ['id' => 'perfectMonth', 'title' => 'Perfect Month', 'type' => 'perfect', 'goal' => 30],
+        ['id' => 'goals50', 'title' => 'Goal Getter', 'type' => 'counts', 'goal' => 50],
+        ['id' => 'focus10', 'title' => 'Deep Focus', 'type' => 'hours', 'goal' => 10],
+        ['id' => 'check500', 'title' => 'Half Thousand', 'type' => 'total', 'goal' => 500],
+        ['id' => 'check1000', 'title' => 'One Thousand', 'type' => 'total', 'goal' => 1000],
+        ['id' => 'streak100', 'title' => 'Hundred Days', 'type' => 'streak', 'goal' => 100],
+        ['id' => 'streak365', 'title' => 'Full Year', 'type' => 'streak', 'goal' => 365],
     ];
 
     // all awards with the user's progress. Unlocks the ones that were already reached
@@ -85,11 +91,17 @@ class AchievementService
             }
         );
 
-        $total = $done->sum(fn (Collection $days) => $days->count());
+        // the days say what was done, because a habit can have another type now
+        $completions = $habits->pluck('completions')->collapse();
+        $sums = [
+            'total' => $done->sum(fn (Collection $days) => $days->count()),
+            'counts' => $completions->where('completed', true)->whereNotNull('progress')->count(),
+            'hours' => intdiv($completions->sum('elapsed_seconds'), 3600),
+        ];
 
         return [
-            ['total' => $total, 'streak' => $streaks->max('best') ?? 0, 'perfect' => $perfect['best']],
-            ['total' => $total, 'streak' => $streaks->max('current') ?? 0, 'perfect' => $perfect['current']],
+            [...$sums, 'streak' => $streaks->max('best') ?? 0, 'perfect' => $perfect['best']],
+            [...$sums, 'streak' => $streaks->max('current') ?? 0, 'perfect' => $perfect['current']],
         ];
     }
 
