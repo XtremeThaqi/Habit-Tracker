@@ -1,5 +1,4 @@
 import { ScrollView, View, useWindowDimensions } from "react-native";
-import { router } from "expo-router";
 import BigNumber from "./BigNumber";
 import RestRow from "../RestRow";
 import RoundButton from "../RoundButton";
@@ -7,6 +6,7 @@ import Screen from "../Screen";
 import Text from "../Text";
 import { createStyles } from "../../utils/createStyles";
 import { getTodayLabel, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
+import { openPage } from "../../utils/pages";
 
 const numbers = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const sizes = { 3: 148, 4: 112, 5: 92 }; // "3/5", "3/12" and "10/12"
@@ -54,7 +54,7 @@ export default function HabitsPage({ habits, children }) {
         <Screen>
             <View style={s.header}>
                 <Text style={s.date}>{getTodayLabel()}</Text>
-                <RoundButton icon="plus" label="New habit" dark onPress={() => router.push("/create")} />
+                <RoundButton icon="plus" label="New habit" dark onPress={() => openPage("/create")} />
             </View>
 
             {habits.length === 0 ? children : (

@@ -1,6 +1,6 @@
-import { router } from "expo-router";
 import AuthForm from "../src/components/AuthForm";
 import { useAuth } from "../src/context/AuthContext";
+import { openPage } from "../src/utils/pages";
 
 const fields = [
     {
@@ -36,7 +36,7 @@ export default function Login() {
             onSubmit={({ email, password }) => login(email.trim(), password)}
             question="New here?"
             link="Create an account"
-            onLink={() => router.push("/register")}
+            onLink={() => openPage("/register")}
         />
     );
 }

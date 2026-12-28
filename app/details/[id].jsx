@@ -1,7 +1,8 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import HabitMissing from "../../src/components/HabitMissing";
 import { useParts } from "../../src/components/parts";
 import { useHabits } from "../../src/context/HabitContext";
+import { goBack, openPage } from "../../src/utils/pages";
 
 export default function HabitDetails() {
     const { DetailsPage } = useParts();
@@ -11,16 +12,5 @@ export default function HabitDetails() {
 
     if (!habit) return <HabitMissing />;
 
-    const goBack = () => {
-        if (router.canGoBack()) router.back();
-        else router.replace("/(tabs)");
-    };
-
-    return (
-        <DetailsPage
-            habit={habit}
-            onBack={goBack}
-            onEdit={() => router.push(`/edit/${habit.id}`)}
-        />
-    );
+    return <DetailsPage habit={habit} onBack={goBack} onEdit={() => openPage(`/edit/${habit.id}`)} />;
 }

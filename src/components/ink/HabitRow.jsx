@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { Animated, Pressable, View } from "react-native";
-import { router } from "expo-router";
 import Bump from "../Bump";
 import Check from "../Check";
 import Text from "../Text";
@@ -10,6 +9,7 @@ import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { getLastDays, isCompletedOnDate, today } from "../../utils/dates";
 import { getCheckLabel, getRowText } from "../../utils/goals";
+import { openPage } from "../../utils/pages";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
@@ -33,7 +33,7 @@ export default function HabitRow({ habit }) {
     };
 
     return (
-        <Pressable style={s.row} onPress={() => router.push(`/details/${habit.id}`)}>
+        <Pressable style={s.row} onPress={() => openPage(`/details/${habit.id}`)}>
             <View style={s.left}>
                 <Bump habit={habit}>
                     <Text

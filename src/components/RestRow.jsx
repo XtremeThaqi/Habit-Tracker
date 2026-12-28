@@ -1,9 +1,9 @@
 import { Pressable } from "react-native";
-import { router } from "expo-router";
 import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 import { getNextDay } from "../utils/dates";
+import { openPage } from "../utils/pages";
 
 // one line under the habits of today, for a habit that has a day off
 export default function RestRow({ habit }) {
@@ -11,7 +11,7 @@ export default function RestRow({ habit }) {
     const s = useStyles();
 
     return (
-        <Pressable style={s.row} onPress={() => router.push(`/details/${habit.id}`)} accessibilityRole="button">
+        <Pressable style={s.row} onPress={() => openPage(`/details/${habit.id}`)} accessibilityRole="button">
             <Text style={s.name} numberOfLines={1}><Text style={s.label}>{restLabel}</Text> {habit.name}</Text>
             <Text style={s.text}>{getNextDay(habit)}</Text>
         </Pressable>

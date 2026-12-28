@@ -8,6 +8,7 @@ import { useHabits } from "../../src/context/HabitContext";
 import { useSecondsLeft, useTimers } from "../../src/context/TimerContext";
 import { isCompletedOnDate, today } from "../../src/utils/dates";
 import { getType } from "../../src/utils/goals";
+import { goBack } from "../../src/utils/pages";
 
 export default function TimerPage() {
     const { id } = useLocalSearchParams();
@@ -51,11 +52,6 @@ function Timer({ habit }) {
         fill.value = withTiming(Math.min(1, next), { duration: isRunning ? 1000 : 200, easing: Easing.linear });
     }, [seconds, isRunning]);
 
-    const close = () => {
-        if (router.canGoBack()) router.back();
-        else router.replace("/(tabs)");
-    };
-
     return (
         <Focus
             habit={habit}
@@ -63,7 +59,7 @@ function Timer({ habit }) {
             part={part}
             fill={fill}
             isRunning={isRunning}
-            onClose={close}
+            onClose={goBack}
             onPause={() => (isRunning ? pause(habit.id) : start(habit))}
             onFinish={() => finish(habit.id)}
         />

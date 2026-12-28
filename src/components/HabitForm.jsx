@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Keyboard, View, Pressable, ScrollView, KeyboardAvoidingView } from "react-native";
-import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Screen from "./Screen";
 import BottomButton from "./BottomButton";
@@ -21,6 +20,7 @@ import { createStyles } from "../utils/createStyles";
 import { everyDay, getDays, getDaysText } from "../utils/dates";
 import { getType, units } from "../utils/goals";
 import { DEFAULT_TIME, askForPermission } from "../utils/notifications";
+import { goBack } from "../utils/pages";
 
 const FIRST_ICON = Object.values(ICON_CATEGORIES)[0][0].name;
 
@@ -97,14 +97,9 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
         setError(errorText);
     };
 
-    const close = () => {
-        if (router.canGoBack()) router.back();
-        else router.replace("/(tabs)");
-    };
-
     return (
         <KeyboardAvoidingView behavior="padding" style={s.keyboard}>
-            <Screen top={<PageTop title={title} command={command} onClose={close} />}>
+            <Screen top={<PageTop title={title} command={command} onClose={goBack} />}>
                 <ScrollView
                     ref={scroll}
                     onLayout={showField}

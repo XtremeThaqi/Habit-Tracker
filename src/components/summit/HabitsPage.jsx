@@ -1,5 +1,4 @@
 import { View, useWindowDimensions } from "react-native";
-import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { G } from "react-native-svg";
 import MapLines from "./MapLines";
@@ -13,6 +12,7 @@ import Text from "../Text";
 import { bigMap } from "../../data/mapLines";
 import { createStyles } from "../../utils/createStyles";
 import { getTodayLabel, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
+import { openPage } from "../../utils/pages";
 
 function getTitle(done, count) {
     if (count === 0) return "Rest day";
@@ -30,7 +30,7 @@ function Header({ title }) {
                 <Text style={s.title}>{title}</Text>
                 <Text style={s.date}>{getTodayLabel()}</Text>
             </View>
-            <RoundButton icon="plus" label="New habit" onPress={() => router.push("/create")} />
+            <RoundButton icon="plus" label="New habit" onPress={() => openPage("/create")} />
         </>
     );
 }

@@ -1,5 +1,4 @@
 import { Pressable, View } from "react-native";
-import { router } from "expo-router";
 import { toCommand } from "./Prompt";
 import useTicks from "./useTicks";
 import Bump from "../Bump";
@@ -12,6 +11,7 @@ import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { isCompletedOnDate, today } from "../../utils/dates";
 import { getCheckLabel, getProgress, getType } from "../../utils/goals";
+import { openPage } from "../../utils/pages";
 
 const BLOCKS = 21;
 const LEFT = 58; // for the check
@@ -66,7 +66,7 @@ export default function HabitRow({ habit }) {
     };
 
     return (
-        <Pressable style={s.row} onPress={() => router.push(`/details/${habit.id}`)}>
+        <Pressable style={s.row} onPress={() => openPage(`/details/${habit.id}`)}>
             <Line />
             <View style={s.top}>
                 <View style={s.nameRow}>

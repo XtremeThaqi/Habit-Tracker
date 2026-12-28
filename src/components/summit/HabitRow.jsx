@@ -1,5 +1,4 @@
 import { Pressable, View } from "react-native";
-import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Bump from "../Bump";
 import Check from "../Check";
@@ -10,6 +9,7 @@ import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { isCompletedOnDate, today } from "../../utils/dates";
 import { getCheckLabel, getRowText } from "../../utils/goals";
+import { openPage } from "../../utils/pages";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
@@ -24,7 +24,7 @@ export default function HabitRow({ habit }) {
     };
 
     return (
-        <Pressable style={s.row} onPress={() => router.push(`/details/${habit.id}`)}>
+        <Pressable style={s.row} onPress={() => openPage(`/details/${habit.id}`)}>
             <Bump habit={habit}>
                 <Text style={[s.streak, done && s.doneStreak, habit.streak > 99 && s.longStreak]} allowFontScaling={false}>
                     {habit.streak}

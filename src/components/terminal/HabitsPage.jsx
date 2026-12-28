@@ -1,6 +1,5 @@
 import { Children, useLayoutEffect } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { router } from "expo-router";
 import CommandLine from "./CommandLine";
 import Prompt from "./Prompt";
 import RestRow from "./RestRow";
@@ -13,6 +12,7 @@ import { useOnCheck } from "../../context/HabitContext";
 import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { getShortToday, isCompletedOnDate, isPlanned, today } from "../../utils/dates";
+import { openPage } from "../../utils/pages";
 
 // "3/5". The first number changes a few times before it stops
 function BigNumber({ done, count }) {
@@ -70,7 +70,7 @@ export default function HabitsPage({ habits, children }) {
                     </View>
                     <Pressable
                         style={s.add}
-                        onPress={() => router.push("/create")}
+                        onPress={() => openPage("/create")}
                         accessibilityRole="button"
                         accessibilityLabel="New habit"
                     >

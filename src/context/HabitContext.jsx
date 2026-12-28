@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, u
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
 import {
@@ -12,6 +11,7 @@ import {
 import { getProgress, getType } from "../utils/goals";
 import { awards } from "../data/awards";
 import { syncReminders } from "../utils/notifications";
+import { openPage } from "../utils/pages";
 
 const HabitContext = createContext();
 
@@ -272,7 +272,7 @@ export const HabitProvider = ({ children }) => {
 
         if (type === "metric") return changeCount(id, isDone ? -1 : 1, event);
         if (isDone) return saveDay(habit, date, undefined);
-        if (type === "timer") return router.push(`/timer/${id}`);
+        if (type === "timer") return openPage(`/timer/${id}`);
 
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         const time = new Date().toISOString();

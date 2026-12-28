@@ -1,10 +1,10 @@
 import { ActivityIndicator, View } from "react-native";
-import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Button from "./Button";
 import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
+import { openPage } from "../utils/pages";
 
 // what a tab shows instead of its page: loading, no connection or no habits
 export default function PageState({ loading, error, onRetry, name = "habits", emptyText }) {
@@ -37,7 +37,7 @@ export default function PageState({ loading, error, onRetry, name = "habits", em
             <MaterialCommunityIcons name="calendar-blank" size={64} color={colors.muted} />
             <Text style={s.title}>No habits yet</Text>
             <Text style={s.text}>{emptyText}</Text>
-            <Button title="Add First Habit" onPress={() => router.push("/create")} />
+            <Button title="Add First Habit" onPress={() => openPage("/create")} />
         </View>
     );
 }
