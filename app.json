@@ -5,11 +5,15 @@
     "scheme": "habit",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F1F2F4",
+    "web": {
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
-      "expo-sqlite",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": false

@@ -1,42 +1,28 @@
-﻿import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import Constants from "expo-constants";
 
-export const API_BASE_URL = "http://192.168.0.19:8000/api";
-export const AUTH_TOKEN_KEY = "habit-tracker.auth-token";
+// the backend runs on the same computer as Expo
+const host = Constants.expoConfig?.hostUri?.split(":")[0] || "localhost";
+const TOKEN_KEY = "habit-tracker.auth-token";
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
-
-  headers: {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  },
+    baseURL: `http://${host}:8010/api`,
+    timeout: 10000,
+    headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+    },
 });
 
 api.interceptors.request.use(async (config) => {
-  try {
-    const token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
-
-    if (token) {
-      config.headers.Authorization = 'Bearer ' + token;
-    }
-
+    const token = await getAuthToken();
+    if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
-  } catch (error) {
-    return Promise.reject(error);
-  }
 });
 
-export const saveAuthToken = (token) => {
-  return AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
-};
-
-export const clearAuthToken = () => {
-  return AsyncStorage.removeItem(AUTH_TOKEN_KEY);
-};
-
-export const getAuthToken = () => {
-  return AsyncStorage.getItem(AUTH_TOKEN_KEY);
-};
+export const saveAuthToken = (token) => AsyncStorage.setItem(TOKEN_KEY, token);
+export const clearAuthToken = () => AsyncStorage.removeItem(TOKEN_KEY);
+export const getAuthToken = () => AsyncStorage.getItem(TOKEN_KEY);
 
 export default api;

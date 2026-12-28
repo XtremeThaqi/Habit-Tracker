@@ -1,122 +1,21 @@
 import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { Dimensions, Image } from "react-native";
-import { useAuth } from "../../src/context/AuthContext";
-import { colors } from "../../src/theme";
-
-const { width } = Dimensions.get("window");
+import { useParts } from "../../src/components/parts";
+import { tabs } from "../../src/data/tabs";
 
 export default function TabsLayout() {
-    const { user } = useAuth();
+    const { TabBar } = useParts();
 
     return (
         <Tabs
-            screenOptions={{
-                headerShown: false,
-                tabBarStyle: {
-                    position: "absolute",
-                    bottom: 25,
-                    height: 60,
-                    borderRadius: 100,
-                    backgroundColor: colors.card,
-                    borderTopWidth: 1,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    paddingTop: 4,
-                    marginHorizontal: width * 0.07,
-                    elevation: 10,
-                },
-                tabBarActiveTintColor: colors.text,
-                tabBarInactiveTintColor: colors.muted,
-                tabBarLabelStyle: {
-                    fontSize: 10,
-                    fontWeight: "700",
-                },
-                tabBarItemStyle: {
-                    justifyContent: "center",
-                },
-            }}
+            screenOptions={{ headerShown: false }}
+            tabBar={({ state, navigateToTab }) => (
+                <TabBar
+                    active={state.routes[state.index].name}
+                    onPress={(name) => navigateToTab(state.routes.find((route) => route.name === name).key)}
+                />
+            )}
         >
-            <Tabs.Screen
-                name="index"
-                options={{
-                    title: "Habits",
-                    tabBarIcon: ({ color, size, focused }) => (
-                        <Ionicons
-                            name={focused ? "calendar" : "calendar-outline"}
-                            color={color}
-                            size={size + 2}
-                        />
-                    ),
-                }}
-            />
-
-            <Tabs.Screen
-                name="achievements"
-                options={{
-                    title: "Awards",
-                    tabBarIcon: ({ color, size, focused }) => (
-                        <Ionicons
-                            name={
-                                focused
-                                    ? "trophy"
-                                    : "trophy-outline"
-                            }
-                            color={color}
-                            size={size + 2}
-                        />
-                    ),
-                }}
-            />
-            <Tabs.Screen
-                name="statistics"
-                options={{
-                    title: "Stats",
-                    tabBarIcon: ({ color, size, focused }) => (
-                        <Ionicons
-                            name={
-                                focused
-                                    ? "stats-chart"
-                                    : "stats-chart-outline"
-                            }
-                            color={color}
-                            size={size + 2}
-                        />
-                    ),
-                }}
-            />
-            <Tabs.Screen
-                name="you"
-                options={{
-                    title: "You",
-                    tabBarIcon: ({ color, size, focused }) => {
-                        if (user?.avatar) {
-                            return (
-                                <Image
-                                    key={user.avatar}
-                                    source={{ uri: user.avatar }}
-                                    style={{
-                                        width: size + 5,
-                                        height: size + 5,
-                                        borderRadius: (size + 5) / 2,
-                                    }}
-                                />
-                            );
-                        }
-                        return (
-                            <Ionicons
-                                name={
-                                    focused
-                                        ? "person"
-                                        : "person-outline"
-                                }
-                                color={color}
-                                size={size + 2}
-                            />
-                        );
-                    },
-                }}
-            />
+            {tabs.map(({ name, title }) => <Tabs.Screen key={name} name={name} options={{ title }} />)}
         </Tabs>
     );
 }

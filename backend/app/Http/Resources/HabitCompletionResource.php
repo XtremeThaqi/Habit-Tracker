@@ -16,6 +16,7 @@ class HabitCompletionResource extends JsonResource
             "completed" => (bool) $this->completed,
             "progress" => $this->progress ?? null,
             "elapsed_seconds" => $this->elapsed_seconds ?? null,
+            "created_at" => $this->created_at?->toISOString(),
         ];
     }
 }

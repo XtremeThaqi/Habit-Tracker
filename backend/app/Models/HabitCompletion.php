@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -34,5 +35,16 @@ class HabitCompletion extends Model
         return $this->belongsTo(
             Habit::class
         );
+    }
+
+    // created_at is the time of the check-off, so it is set again when the habit is done and not only started
+    public function setCompleted(bool $completed, ?Carbon $time = null): void
+    {
+        if ($completed && ! $this->completed) {
+            $this->created_at = $time ?? now();
+        }
+
+        $this->completed = $completed;
+        $this->save();
     }
 }

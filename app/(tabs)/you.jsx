@@ -1,141 +1,102 @@
-import { ScrollView, View, Text, StyleSheet, Pressable } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
-import { colors } from "../../src/theme";
-import { useHabits } from "../../src/context/HabitContext";
-import { useAuth } from "../../src/context/AuthContext";
+import { useCallback } from "react";
+import { Alert, ScrollView, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import Screen from "../../src/components/Screen";
-import ProfileCard from "../../src/components/profile/ProfileCard";
-import PreferenceRow from "../../src/components/preferences/PreferenceRow";
-import ReminderCard from "../../src/components/reminders/ReminderCard";
-import ClearHabitsRow from "../../src/components/account/ClearHabitsRow";
-import LogoutRow from "../../src/components/account/LogoutRow";
-import DeleteAccountRow from "../../src/components/account/DeleteAccountRow";
+import ProfileCard from "../../src/components/ProfileCard";
+import ReminderCard from "../../src/components/ReminderCard";
+import Row from "../../src/components/Row";
+import Heading from "../../src/components/Heading";
+import LookPicker from "../../src/components/LookPicker";
+import { useParts } from "../../src/components/parts";
+import { useAuth } from "../../src/context/AuthContext";
+import { useHabits } from "../../src/context/HabitContext";
+import { createStyles } from "../../src/utils/createStyles";
 
 export default function You() {
+    const s = useStyles();
+    const { PageTop } = useParts();
     const { clearHabits } = useHabits();
-    const { user, updateAvatar, logout } = useAuth();
-    const { deleteAccount } = useAuth();
+    const { user, token, loadProfile, logout, deleteAccount } = useAuth();
 
-    const pickImage = async () => {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) return;
+    // the name is missing if the app was opened offline
+    useFocusEffect(
+        useCallback(() => {
+            if (token && !user) loadProfile();
+        }, [token, user])
+    );
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images"],
-            allowsEditing: true,
-            aspect: [1, 1],
-            quality: 1,
-        });
+    const askClearHabits = () => {
+        Alert.alert(
+            "Clear All Habits",
+            "Are you sure you want to delete all your habits? This action cannot be undone.",
+            [
+                { text: "Cancel", style: "cancel" },
+                { text: "Delete", style: "destructive", onPress: clearHabits },
+            ]
+        );
+    };
 
-        if (!result.canceled) {
-            const image = result.assets[0];
-            await updateAvatar(image);
-        }
+    // two questions, because nothing can bring an account back
+    const askDeleteAccount = () => {
+        Alert.alert(
+            "Delete Account?",
+            "This action is permanent. All of your habits, streaks, and account data will be deleted forever.",
+            [
+                { text: "Cancel", style: "cancel" },
+                { text: "Continue", onPress: askDeleteAccountAgain },
+            ]
+        );
+    };
+
+    const askDeleteAccountAgain = () => {
+        Alert.alert(
+            "Are you absolutely sure?",
+            "This cannot be undone. Are you certain you want to permanently erase your profile?",
+            [
+                { text: "Cancel", style: "cancel" },
+                { text: "Delete Account", style: "destructive", onPress: deleteAccount },
+            ]
+        );
     };
 
     return (
-        <Screen style={s.listContainer}>
-            <View style={s.topButtonWrapper}>
-                <Pressable onPress={pickImage} style={s.topButton}>
-                    <Ionicons name="create-outline" size={24} color={colors.text} />
-                </Pressable>
-            </View>
+        <Screen top={<PageTop title="You" command="you" />}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+                <ProfileCard />
 
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={s.container}
-            >
-                <View style={s.profileSection}>
-                    <ProfileCard />
-                </View>
+                <Heading style={s.lookHeading}>Look</Heading>
+                <LookPicker />
 
-                <Text style={s.groupLabel}>SETTINGS</Text>
-                <View style={s.groupCard}>
-                    <ReminderCard />
-                    <View style={s.divider} />
-                    <PreferenceRow
-                        icon="moon-outline"
-                        title="Dark Mode"
-                        subtitle="Dark theme enabled"
-                        toggle
-                        value={true}
-                        onToggle={() => { }}
-                    />
-                </View>
+                <Heading style={s.reminderHeading}>Reminder</Heading>
+                <ReminderCard />
 
-                <Text style={s.groupLabel}>ACCOUNT</Text>
-                <View style={s.groupCard}>
-                    <ClearHabitsRow onPress={clearHabits} />
-                    <View style={s.divider} />
-                    <LogoutRow onPress={logout} />
-                    <View style={s.divider} />
-                    <DeleteAccountRow onPress={deleteAccount} />
+                <View style={s.card}>
+                    <Row icon="logout" title="Log out" onPress={logout} />
+                    <Row icon="restart" title="Delete all habits" danger line onPress={askClearHabits} />
+                    <Row icon="trash-can-outline" title="Delete account" danger line onPress={askDeleteAccount} />
                 </View>
             </ScrollView>
         </Screen>
     );
 }
 
-const s = StyleSheet.create({
-    container: {
-        padding: 20,
-        paddingBottom: 120,
-    },
-
-    topButtonWrapper: {
-        display: "flex",
-        width: "100%",
-        alignItems: "flex-end",
-        paddingTop: 10,
+const useStyles = createStyles(({ card, contentTop, tabSpace }) => ({
+    content: {
         paddingHorizontal: 20,
+        paddingTop: contentTop,
+        paddingBottom: tabSpace,
     },
 
-    topButton: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: 45,
-        height: 45,
-        borderRadius: 22,
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.border,
+    lookHeading: {
+        marginTop: 18,
     },
 
-    profileSection: {
-        marginTop: 10,
-        marginBottom: 30,
+    reminderHeading: {
+        marginTop: 16,
     },
 
-    groupLabel: {
-        color: colors.muted,
-        fontSize: 13,
-        fontWeight: "800",
-        letterSpacing: 1,
-        marginBottom: 10,
-        marginTop: 20,
-        textTransform: "uppercase",
+    card: {
+        ...card,
+        marginTop: 12,
     },
-
-    groupCard: {
-        backgroundColor: colors.card,
-        borderRadius: 26,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: "hidden",
-        paddingVertical: 4,
-    },
-
-    divider: {
-        height: 1,
-        backgroundColor: colors.border,
-        marginHorizontal: 16,
-    },
-
-    listContainer: {
-        flex: 1,
-        backgroundColor: colors.bg,
-        paddingBottom: 52,
-    },
-});
+}));

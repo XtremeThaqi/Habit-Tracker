@@ -6,45 +6,30 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreHabitRequest extends FormRequest
 {
+    use GoalRules;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
     }
 
-
     protected function prepareForValidation(): void
     {
         $this->merge([
-
-            "name" =>
-            trim(
-                $this->name
-            ),
-
-
-            "emoji" =>
-            $this->emoji ?: null,
-
-            // default type to check for backwards compatibility
-            "type" => $this->type ?: 'check',
-
+            "name" => trim($this->name),
+            "emoji" => $this->emoji ?: null,
+            "type" => $this->type ?: "check",
         ]);
     }
 
-
-
     public function rules(): array
     {
-        $type = $this->input('type');
-
-        $rules = [
-
+        return [
             "name" => [
                 "required",
                 "string",
                 "max:255",
             ],
-
 
             "emoji" => [
                 "nullable",
@@ -52,61 +37,23 @@ class StoreHabitRequest extends FormRequest
                 "max:32",
             ],
 
-
-            "start_time" => [
+            "reminder_time" => [
                 "nullable",
                 "date_format:H:i",
             ],
 
+            "type" => ["required", "in:check,metric,timer"],
 
-            "end_time" => [
-                "nullable",
-                "date_format:H:i",
-                "after_or_equal:start_time",
-            ],
-
-            // habit type
-            'type' => ['required','in:check,metric,timer'],
+            ...$this->goalRules($this->input("type"), "required"),
+            ...$this->dayRules(),
         ];
-
-        // conditional rules based on type
-        if ($type === 'metric') {
-            $rules['target'] = ['required','integer','min:1'];
-            $rules['unit'] = ['required','string','max:64'];
-        } elseif ($type === 'timer') {
-            // target is minutes for timer
-            $rules['target'] = ['required','integer','min:1'];
-            $rules['unit'] = ['nullable'];
-        } else {
-            // check
-            $rules['target'] = ['nullable'];
-            $rules['unit'] = ['nullable'];
-        }
-
-        return $rules;
     }
-
-
 
     public function messages(): array
     {
         return [
-
-            "name.required" =>
-            "Habit name is required.",
-
-
-            "name.max" =>
-            "Habit name cannot exceed 255 characters.",
-
-
-            "start_time.date_format" =>
-            "Start time must use HH:MM format.",
-
-
-            "end_time.after_or_equal" =>
-            "End time must be after the start time.",
-
+            "name.required" => "Habit name is required.",
+            "name.max" => "Habit name cannot exceed 255 characters.",
         ];
     }
 }

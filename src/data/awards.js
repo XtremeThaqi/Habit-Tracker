@@ -1,55 +1,9 @@
-export const awards = [
-  {
-    id: "first",
-    emoji: "🌱",
-    title: "First Step",
-    subtitle: "Your journey begins.",
-    type: "total",
-    goal: 1,
-  },
-
-  {
-    id: "streak15",
-    emoji: "🔥",
-    title: "Consistency Master",
-    subtitle: "Reach a 15-day streak.",
-    type: "streak",
-    goal: 15,
-  },
-
-  {
-    id: "streak30",
-    emoji: "🏆",
-    title: "Habit Champion",
-    subtitle: "Reach a 30-day streak.",
-    type: "streak",
-    goal: 30,
-  },
-
-  {
-    id: "hundred",
-    emoji: "💎",
-    title: "Unstoppable",
-    subtitle: "Reach 100 completions.",
-    type: "total",
-    goal: 100,
-  },
-
-  {
-    id: "perfectWeek",
-    emoji: "⚡",
-    title: "Perfect Week",
-    subtitle: "Complete all habits for 7 days.",
-    type: "perfectWeek",
-    goal: 7,
-  },
-
-  {
-    id: "perfectMonth",
-    emoji: "📅",
-    title: "Perfect Month",
-    subtitle: "Complete all habits for 30 days.",
-    type: "perfectMonth",
-    goal: 30,
-  },
-];
+// titles and goals come from the API
+export const awards = {
+    first: { icon: "sprout", text: "First check-off" },
+    streak15: { icon: "fire", text: "15 days in a row" },
+    streak30: { icon: "trophy", text: "30 days in a row" },
+    hundred: { icon: "diamond-stone", text: "100 check-offs" },
+    perfectWeek: { icon: "lightning-bolt", text: "All habits, 7 days in a row" },
+    perfectMonth: { icon: "calendar-check", text: "All habits, 30 days in a row" },
+};

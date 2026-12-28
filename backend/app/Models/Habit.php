@@ -2,44 +2,28 @@
 
 namespace App\Models;
 
+use App\Services\AchievementService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Collection;
 
 class Habit extends Model
 {
     protected $fillable = [
         "name",
         "emoji",
-        "start_time",
-        "end_time",
-        // polymorphic habit fields
+        "reminder_time",
         "type",
         "target",
         "unit",
-        // stats
-        "total_completions",
-        "current_streak",
-        "longest_streak",
-        "last_completed_at",
     ];
 
     protected $casts = [
-        "start_time" => "string",
-        "end_time" => "string",
-        "last_completed_at" => "datetime",
-        "total_completions" => "integer",
-        "current_streak" => "integer",
-        "longest_streak" => "integer",
+        "schedule" => "array",
         "target" => "integer",
         "type" => "string",
         "unit" => "string",
-    ];
-
-    protected $appends = [
-        "completion_percentage",
     ];
 
     public function user(): BelongsTo
@@ -56,133 +40,38 @@ class Habit extends Model
         );
     }
 
-    public function getCompletionPercentageAttribute(): int
+    // check, metric (a count) or timer. Without a goal it is always a check
+    public function kind(): string
     {
-        $days = 30;
-
-        if ($days === 0) {
-            return 0;
-        }
-
-        return min(
-            100,
-            round(
-                (($this->total_completions ?? 0) / $days) * 100
-            )
-        );
+        return $this->target ? $this->type : 'check';
     }
 
-    public function recalculateStats(): void
+    public function isPlannedOn(string $date): bool
     {
-        $dates = $this->completions()
-            ->where(
-                "completed",
-                true
-            )
-            ->orderBy(
-                "date"
-            )
-            ->pluck("date")
-            ->map(
-                fn($date) =>
-                Carbon::parse($date)
-                    ->format("Y-m-d")
-            )
-            ->unique()
-            ->values();
-
-        $this->total_completions =
-            $dates->count();
-
-        $this->current_streak =
-            $this->calculateCurrentStreak(
-                $dates
-            );
-
-        $this->longest_streak =
-            $this->calculateLongestStreak(
-                $dates
-            );
-
-        $this->last_completed_at =
-            $dates->isNotEmpty()
-            ? Carbon::parse(
-                $dates->last()
-            )
-            : null;
-
-        $this->save();
+        return in_array(Carbon::parse($date)->dayOfWeekIso, $this->daysOn($date));
     }
 
-    private function calculateCurrentStreak(
-        Collection $dates
-    ): int {
-        if ($dates->isEmpty()) {
-            return 0;
+    // the new days count from today, the days before today keep the old ones
+    public function changeDays(array $days): void
+    {
+        $today = now(AchievementService::TIMEZONE)->toDateString();
+        $days = collect($days)->map(fn ($day) => (int) $day)->sort()->values()->all();
+        if ($days === $this->daysOn($today)) {
+            return;
         }
 
-        $streak = 0;
-
-        $date = Carbon::today();
-
-        while (
-            $dates->contains(
-                $date->format("Y-m-d")
-            )
-        ) {
-            $streak++;
-
-            $date->subDay();
-        }
-
-        return $streak;
+        $this->schedule = collect($this->schedule)
+            ->where('from', '!=', $today)
+            ->push(['from' => $today, 'days' => $days])
+            ->values()
+            ->all();
     }
 
-    private function calculateLongestStreak(
-        Collection $dates
-    ): int {
-        if ($dates->isEmpty()) {
-            return 0;
-        }
+    // the last entry that already counts on this date. 1 = Monday, 7 = Sunday
+    private function daysOn(string $date): array
+    {
+        $entry = collect($this->schedule)->where('from', '<=', $date)->last();
 
-        $longest = 1;
-
-        $current = 1;
-
-        for (
-            $i = 1;
-            $i < $dates->count();
-            $i++
-        ) {
-            $previous =
-                Carbon::parse(
-                    $dates[$i - 1]
-                );
-
-            $currentDate =
-                Carbon::parse(
-                    $dates[$i]
-                );
-
-            if (
-                $previous
-                ->addDay()
-                ->format("Y-m-d")
-                ===
-                $currentDate
-                ->format("Y-m-d")
-            ) {
-                $current++;
-            } else {
-                $current = 1;
-            }
-
-            $longest = max(
-                $longest,
-                $current
-            );
-        }
-
-        return $longest;
+        return $entry['days'] ?? range(1, 7);
     }
 }

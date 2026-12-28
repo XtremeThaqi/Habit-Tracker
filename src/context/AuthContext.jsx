@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { saveAuthToken, clearAuthToken, getAuthToken } from "../api/api";
+import { cancelAllReminders } from "../utils/notifications";
 import { Alert } from "react-native";
 
 const AuthContext = createContext();
@@ -7,11 +8,19 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [token, setToken] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true); // until the saved token is read
+    const [profileLoading, setProfileLoading] = useState(true); // until the server answered at the start
 
     const normalizeUser = (response) => {
         if (!response) return null;
         return response.data?.data ?? response.data ?? response;
+    };
+
+    const clearSession = async () => {
+        await clearAuthToken();
+        await cancelAllReminders();
+        setToken(null);
+        setUser(null);
     };
 
     useEffect(() => {
@@ -19,48 +28,44 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const checkAuth = async () => {
+        let savedToken = null;
         try {
-            const savedToken = await getAuthToken();
-            if (!savedToken) {
-                setLoading(false);
-                return;
-            }
-            setToken(savedToken);
+            savedToken = await getAuthToken();
+        } catch (error) {
+            console.log("Auth restore error:", error.message);
+        }
+        setToken(savedToken);
+        setLoading(false); // now the habits load too
+        if (savedToken) await loadProfile();
+        setProfileLoading(false);
+    };
+
+    const loadProfile = async () => {
+        try {
             const response = await api.get("/profile");
             setUser(normalizeUser(response));
         } catch (error) {
-            console.log("Auth restore error:", error.response?.data || error.message);
-            await clearAuthToken();
-            setToken(null);
-            setUser(null);
-        } finally {
-            setLoading(false);
+            console.log("Profile error:", error.response?.data || error.message);
+            // only log out when the server refuses the token, not when it is offline
+            if (error.response?.status === 401) {
+                await clearSession();
+            }
         }
     };
 
-    const register = async (name, email, password, password_confirmation) => {
-        const response = await api.post("/register", {
-            name,
-            email,
-            password,
-            password_confirmation,
-        });
-        const userData = normalizeUser(response.data.user);
-        const authToken = response.data.token;
-        await saveAuthToken(authToken);
-        setToken(authToken);
-        setUser(userData);
-        return response.data;
+    const openSession = async (response) => {
+        await saveAuthToken(response.data.token);
+        setToken(response.data.token);
+        setUser(normalizeUser(response.data.user));
+    };
+
+    const register = async (name, email, password) => {
+        const values = { name, email, password, password_confirmation: password };
+        await openSession(await api.post("/register", values));
     };
 
     const login = async (email, password) => {
-        const response = await api.post("/login", { email, password });
-        const userData = normalizeUser(response.data.user);
-        const authToken = response.data.token;
-        await saveAuthToken(authToken);
-        setToken(authToken);
-        setUser(userData);
-        return response.data;
+        await openSession(await api.post("/login", { email, password }));
     };
 
     const updateAvatar = async (image) => {
@@ -73,30 +78,23 @@ export const AuthProvider = ({ children }) => {
             });
             const response = await api.post("/profile/avatar", formData, {
                 headers: { "Content-Type": "multipart/form-data" },
+                timeout: 60000,
             });
-            const updatedUser = response.data.data;
-            setUser(updatedUser);
-            return updatedUser;
+            setUser(response.data.data);
         } catch (error) {
             console.log("Avatar upload error:", error.response?.data || error.message);
+            Alert.alert("Couldn't change the picture. Try again.");
         }
     };
 
     const deleteAccount = async () => {
         try {
             await api.delete("/profile");
-            await clearAuthToken();
-            setToken(null);
-            setUser(null);
-
+            await clearSession();
             Alert.alert("Account Deleted", "Your account has been permanently removed.");
-
         } catch (error) {
             console.log("Delete account error:", error.response?.data || error.message);
-            Alert.alert(
-                "Error",
-                error.response?.data?.message || "Failed to delete account. Please try again later."
-            );
+            Alert.alert("Couldn't delete your account. Try again.");
         }
     };
 
@@ -112,9 +110,7 @@ export const AuthProvider = ({ children }) => {
                     } catch (error) {
                         console.log("Logout API error:", error.response?.data || error.message);
                     }
-                    await clearAuthToken();
-                    setToken(null);
-                    setUser(null);
+                    await clearSession();
                 },
             },
         ]);
@@ -126,6 +122,8 @@ export const AuthProvider = ({ children }) => {
                 user,
                 token,
                 loading,
+                profileLoading,
+                loadProfile,
                 register,
                 login,
                 logout,

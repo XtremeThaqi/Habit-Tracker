@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\UpdateAvatarRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use App\Http\Requests\UpdateAvatarRequest;
 use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
@@ -63,8 +63,7 @@ class AuthController extends Controller
 
 
         $token = $user->createToken(
-            $credentials["device_name"]
-                ?? "mobile-app"
+            "mobile-app"
         )->plainTextToken;
 
 
@@ -133,6 +132,7 @@ class AuthController extends Controller
         if ($user->avatar) {
             Storage::disk("public")->delete($user->avatar);
         }
+        $user->tokens()->delete();
         $user->delete();
 
         return response()->json([
