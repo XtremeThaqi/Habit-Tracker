@@ -16,7 +16,7 @@ const TimerContext = createContext();
 // They are saved on the phone, so a timer is right also after the app was closed
 export function TimerProvider({ children }) {
     const { user } = useAuth();
-    const { habits, loading, completeTimer } = useHabits();
+    const { habits, loading, loadError, completeTimer } = useHabits();
     const [timers, setTimers] = useState(null); // null until they are loaded
     const latest = useRef({}); // the state is too slow for the interval
     const key = `@habit_timers_${user?.id}`;
@@ -97,6 +97,7 @@ export function TimerProvider({ children }) {
         Object.entries(latest.current).forEach(([id, timer]) => {
             if (!timer || timer.finishedAt) return;
             const habit = habits.find((habit) => habit.id === Number(id));
+            if (!habit && loadError) return; // it can still be on the server
             if (!habit || getType(habit) !== "timer") remove(id);
             else if (timer.endsAt && timer.endsAt <= Date.now()) finish(habit.id);
             else if (!getTimer(habit)) remove(id); // from another day or with another goal
@@ -112,13 +113,13 @@ export function TimerProvider({ children }) {
     }, [ready]);
 
     useEffect(() => {
-        if (!ready || habits.length === 0) return;
+        if (!ready) return;
         checkTimers();
         const isRunning = Object.values(timers).some((timer) => timer?.endsAt);
         if (!isRunning) return;
         const interval = setInterval(checkTimers, 250);
         return () => clearInterval(interval);
-    }, [ready, habits, timers]);
+    }, [ready, loadError, habits, timers]);
 
     const getTimer = (habit) => {
         const timer = latest.current[habit.id];
