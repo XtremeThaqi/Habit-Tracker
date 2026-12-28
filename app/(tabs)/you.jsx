@@ -6,6 +6,7 @@ import ProfileCard from "../../src/components/ProfileCard";
 import ReminderCard from "../../src/components/ReminderCard";
 import Row from "../../src/components/Row";
 import Heading from "../../src/components/Heading";
+import LookPicker from "../../src/components/LookPicker";
 import { useParts } from "../../src/components/parts";
 import { useAuth } from "../../src/context/AuthContext";
 import { useHabits } from "../../src/context/HabitContext";
@@ -63,6 +64,9 @@ export default function You() {
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
                 <ProfileCard />
 
+                <Heading style={s.lookHeading}>Look</Heading>
+                <LookPicker />
+
                 <Heading style={s.reminderHeading}>Reminder</Heading>
                 <ReminderCard />
 
@@ -81,6 +85,10 @@ const useStyles = createStyles(({ card, contentTop, tabSpace }) => ({
         paddingHorizontal: 20,
         paddingTop: contentTop,
         paddingBottom: tabSpace,
+    },
+
+    lookHeading: {
+        marginTop: 18,
     },
 
     reminderHeading: {
