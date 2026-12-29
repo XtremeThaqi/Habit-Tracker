@@ -1,7 +1,25 @@
 import { Platform } from "react-native";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
+import { showAlert } from "./alert";
 
 const SIZE = 256;
+
+// returns nothing when the user takes no picture
+export async function pickAvatar() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+        showAlert("Allow photos in your phone settings.");
+        return null;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+    });
+    return result.canceled ? null : result.assets[0];
+}
 
 // makes a small square JPEG out of the middle of a picture and puts it in a form for the server
 export async function getAvatarForm({ uri, width, height }) {

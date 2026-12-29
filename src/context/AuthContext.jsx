@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import api, { saveAuthToken, clearAuthToken, getAuthToken } from "../api/api";
 import { useLook } from "./LookContext";
 import { showAlert } from "../utils/alert";
-import { getAvatarForm } from "../utils/avatar";
+import { getAvatarForm, pickAvatar } from "../utils/avatar";
+import { TOO_MANY_TEXT } from "../utils/errors";
 import { cancelAllReminders } from "../utils/notifications";
 import { getLoginOpening } from "../utils/opening";
 
@@ -16,6 +17,8 @@ export const AuthProvider = ({ children }) => {
     const [token, setToken] = useState(null);
     const [loading, setLoading] = useState(true); // until the saved token is read
     const [profileLoading, setProfileLoading] = useState(true); // until the server answered at the start
+    const [avatarSaving, setAvatarSaving] = useState(false);
+    const isSavingAvatar = useRef(false);
 
     const normalizeUser = (response) => {
         if (!response) return null;
@@ -90,16 +93,33 @@ export const AuthProvider = ({ children }) => {
         await openSession(await api.post("/demo"));
     };
 
-    const updateAvatar = async (image) => {
+    // the server logs out all other devices
+    const changePassword = async (oldPassword, password) => {
+        await api.put("/profile/password", { old_password: oldPassword, password });
+    };
+
+    // You and Account both show the picture, so it is saved here
+    const changeAvatar = async () => {
+        if (isSavingAvatar.current) return;
         try {
+            const image = await pickAvatar();
+            if (!image || isSavingAvatar.current) return; // a double tap can open two pickers
+            isSavingAvatar.current = true;
+            setAvatarSaving(true);
             const response = await api.post("/profile/avatar", await getAvatarForm(image), {
                 headers: { "Content-Type": "multipart/form-data" },
             });
             setUser(response.data.data);
         } catch (error) {
             console.log("Avatar upload error:", error.response?.data || error.message);
-            showAlert("Couldn't change the picture. Try again.");
+            const status = error.response?.status;
+            if (status === 429) showAlert(TOO_MANY_TEXT);
+            // without a request the phone or the browser couldn't open the file
+            else if (status === 422 || !error.isAxiosError) showAlert("Use a JPG, PNG or WebP picture.");
+            else showAlert("Couldn't change the picture. Try again.");
         }
+        isSavingAvatar.current = false;
+        setAvatarSaving(false);
     };
 
     const deleteAccount = async () => {
@@ -143,7 +163,9 @@ export const AuthProvider = ({ children }) => {
                 login,
                 startDemo,
                 logout,
-                updateAvatar,
+                changePassword,
+                avatarSaving,
+                changeAvatar,
                 deleteAccount,
             }}
         >

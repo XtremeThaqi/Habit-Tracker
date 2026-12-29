@@ -5,7 +5,7 @@ import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
 // one row of a card. arrow = it opens a page. children go to the right, for example a switch
-export default function Row({ icon, title, text, value, onPress, disabled, danger, line, arrow, height = 50, children }) {
+export default function Row({ icon, title, text, onPress, disabled, danger, line, arrow, height = 56, children }) {
     const { colors } = useLook().look;
     const s = useStyles();
 
@@ -22,7 +22,6 @@ export default function Row({ icon, title, text, value, onPress, disabled, dange
                     <Text style={[s.title, text && s.bold, danger && s.danger]}>{title}</Text>
                     {text && <Text style={s.text}>{text}</Text>}
                 </View>
-                {value && <Text style={s.value}>{value}</Text>}
                 {arrow && <MaterialCommunityIcons name="chevron-right" size={22} color={colors.muted} />}
             </Pressable>
             {children}
@@ -78,11 +77,5 @@ const useStyles = createStyles(({ colors, fonts, sizes }) => ({
         fontFamily: fonts.regular,
         fontSize: 14,
         lineHeight: 18,
-    },
-
-    value: {
-        color: colors.muted,
-        fontFamily: fonts.semibold,
-        fontSize: sizes.row,
     },
 }));

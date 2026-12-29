@@ -47,17 +47,15 @@ export default function ReminderCard() {
 
     return (
         <View style={s.card}>
-            <Row icon="bell-outline" title="Daily reminder">
+            <Row
+                icon="bell-outline"
+                title="Daily reminder"
+                text={on ? `Every day at ${time}` : "Off"}
+                height={70}
+                onPress={on ? () => setShowPicker(true) : null}
+            >
                 <Toggle value={on} onChange={toggle} label="Daily reminder" />
             </Row>
-            <Row
-                icon="weather-night"
-                title="Time"
-                value={time}
-                line
-                disabled={!on}
-                onPress={() => setShowPicker(true)}
-            />
 
             {showPicker && (
                 <TimePicker time={time} onPick={pickTime} onClose={() => setShowPicker(false)} />

@@ -1,92 +1,60 @@
-import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, View } from "react-native";
-import * as ImagePicker from "expo-image-picker";
+import { useCallback } from "react";
+import { Pressable, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Avatar from "./Avatar";
 import Text from "./Text";
 import { useAuth } from "../context/AuthContext";
 import { useLook } from "../context/LookContext";
-import { showAlert } from "../utils/alert";
 import { createStyles } from "../utils/createStyles";
 
-export default function ProfileCard() {
-    const { user, updateAvatar } = useAuth();
+// the picture, the name and the email. With onPress a tap on the name opens a page
+export default function ProfileCard({ onPress }) {
+    const { user, token, loadProfile } = useAuth();
     const { colors } = useLook().look;
     const s = useStyles();
-    const [uploading, setUploading] = useState(false);
 
-    const pickImage = async () => {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) {
-            showAlert("Allow photos in your phone settings.");
-            return;
-        }
-
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images"],
-            allowsEditing: true,
-            aspect: [1, 1],
-        });
-        if (result.canceled) return;
-
-        setUploading(true);
-        await updateAvatar(result.assets[0]);
-        setUploading(false);
-    };
+    // the name is missing if the app was opened offline
+    useFocusEffect(
+        useCallback(() => {
+            if (token && !user) loadProfile();
+        }, [token, user])
+    );
 
     return (
-        <Pressable
-            style={s.row}
-            onPress={pickImage}
-            disabled={uploading}
-            accessibilityRole="button"
-            accessibilityLabel="Change picture"
-        >
-            <View style={s.avatar}>
-                {user?.avatar && <Image source={{ uri: user.avatar }} style={s.image} />}
-                {user && !user.avatar && <Text style={s.letter}>{[...user.name][0].toUpperCase()}</Text>}
-                {!user && <MaterialCommunityIcons name="account" size={34} color={colors.selectedText} />}
-            </View>
-
-            <View style={s.info}>
-                <Text style={s.name} numberOfLines={1}>{user?.name}</Text>
-                <Text style={s.email} numberOfLines={1}>{user?.email}</Text>
-            </View>
-
-            {uploading ? (
-                <ActivityIndicator color={colors.muted} />
-            ) : (
-                <MaterialCommunityIcons name="camera-outline" size={24} color={colors.muted} />
-            )}
-        </Pressable>
+        <View style={s.row}>
+            <Avatar />
+            <Pressable
+                style={s.main}
+                onPress={onPress}
+                disabled={!onPress}
+                accessible={!!onPress}
+                accessibilityRole={onPress && "button"}
+                accessibilityLabel={onPress && "Account"}
+            >
+                <View style={s.info}>
+                    <Text style={s.name} numberOfLines={1}>{user?.name}</Text>
+                    <Text style={s.email} numberOfLines={1}>{user?.email}</Text>
+                </View>
+                {onPress && <MaterialCommunityIcons name="chevron-right" size={24} color={colors.muted} />}
+            </Pressable>
+        </View>
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, circle }) => ({
+const useStyles = createStyles(({ colors, fonts }) => ({
     row: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 16,
     },
 
-    avatar: {
-        width: 62,
-        height: 62,
-        borderRadius: circle,
+    main: {
+        flex: 1,
+        minHeight: 62,
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.selected,
-        overflow: "hidden",
-    },
-
-    image: {
-        width: "100%",
-        height: "100%",
-    },
-
-    letter: {
-        color: colors.selectedText,
-        fontFamily: fonts.bold,
-        fontSize: 28,
+        gap: 8,
+        paddingLeft: 16,
     },
 
     info: {

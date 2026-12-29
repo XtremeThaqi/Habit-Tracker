@@ -20,6 +20,6 @@ export const privacy = [
     },
     {
         title: "Delete everything",
-        text: 'Open You and tap "Delete account". Everything is deleted at once. A backup can keep it for a few more days. A demo without an account stops working after one day. It is deleted when the next demo or the server starts.',
+        text: 'Open You, tap your name and then "Delete account". Everything is deleted at once. A backup can keep it for a few more days. A demo without an account stops working after one day. It is deleted when the next demo or the server starts.',
     },
 ];

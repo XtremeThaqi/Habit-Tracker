@@ -3,6 +3,7 @@ import AuthForm from "../src/components/AuthForm";
 import Text from "../src/components/Text";
 import { useAuth } from "../src/context/AuthContext";
 import { createStyles } from "../src/utils/createStyles";
+import { checkPassword } from "../src/utils/errors";
 import { openPage } from "../src/utils/pages";
 
 const fields = [
@@ -32,9 +33,6 @@ const fields = [
         textContentType: "newPassword",
     },
 ];
-
-const checkPassword = ({ password }) =>
-    password.length < 8 ? "The password needs at least 8 characters." : null;
 
 export default function Register() {
     const { register } = useAuth();

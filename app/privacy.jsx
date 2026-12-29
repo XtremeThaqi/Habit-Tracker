@@ -1,12 +1,10 @@
-import { Linking, Platform, ScrollView, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import RoundButton from "../src/components/RoundButton";
+import { Linking, Platform, View } from "react-native";
+import BackPage from "../src/components/BackPage";
 import Text from "../src/components/Text";
 import { privacy, EMAIL, LAST_CHANGED } from "../src/data/privacy";
 import { useLook } from "../src/context/LookContext";
 import { showAlert } from "../src/utils/alert";
 import { createStyles } from "../src/utils/createStyles";
-import { goBack } from "../src/utils/pages";
 
 const mail = `mailto:${EMAIL}`;
 const openMail = () => Linking.openURL(mail).catch(() => showAlert("Couldn't open your mail app."));
@@ -18,58 +16,28 @@ const link = Platform.OS === "web" ? { href: mail } : { onPress: openMail };
 export default function Privacy() {
     const { lowercase } = useLook().look;
     const s = useStyles();
-    const { bottom } = useSafeAreaInsets();
 
     return (
-        <SafeAreaView edges={["top"]} style={s.page}>
-            <View style={s.header}>
-                <RoundButton icon="chevron-left" label="Back" onPress={goBack} />
-            </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, { paddingBottom: bottom + 26 }]}>
-                <Text style={s.title} accessibilityRole="header">Privacy</Text>
-                {privacy.map(({ title, text }) => (
-                    <View key={title}>
-                        <Text style={s.heading} accessibilityRole="header">{lowercase && "# "}{title}</Text>
-                        <Text style={s.text}>{text}</Text>
-                    </View>
-                ))}
-
-                <Text style={s.heading} accessibilityRole="header">{lowercase && "# "}Questions</Text>
-                <View style={s.row}>
-                    <Text style={s.text}>Habit is made by Erblin. Write to </Text>
-                    <Text style={[s.text, s.email]} selectable accessibilityRole="link" {...link}>{EMAIL}</Text>
-                    <Text style={s.text}>.</Text>
+        <BackPage title="Privacy">
+            {privacy.map(({ title, text }) => (
+                <View key={title}>
+                    <Text style={s.heading} accessibilityRole="header">{lowercase && "# "}{title}</Text>
+                    <Text style={s.text}>{text}</Text>
                 </View>
-                <Text style={[s.text, s.changed]}>Last changed: {LAST_CHANGED}</Text>
-            </ScrollView>
-        </SafeAreaView>
+            ))}
+
+            <Text style={s.heading} accessibilityRole="header">{lowercase && "# "}Questions</Text>
+            <View style={s.row}>
+                <Text style={s.text}>Habit is made by Erblin. Write to </Text>
+                <Text style={[s.text, s.email]} selectable accessibilityRole="link" {...link}>{EMAIL}</Text>
+                <Text style={s.text}>.</Text>
+            </View>
+            <Text style={[s.text, s.changed]}>Last changed: {LAST_CHANGED}</Text>
+        </BackPage>
     );
 }
 
 const useStyles = createStyles(({ colors, fonts, sizes, lowercase }) => ({
-    page: {
-        flex: 1,
-        backgroundColor: colors.sheet,
-    },
-
-    header: {
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 8,
-    },
-
-    content: {
-        paddingHorizontal: 20,
-    },
-
-    title: {
-        color: colors.text,
-        fontFamily: fonts.heavy,
-        fontSize: sizes.title,
-        letterSpacing: -1.2,
-        marginTop: 4,
-    },
-
     heading: {
         color: lowercase ? colors.accent : colors.text,
         fontFamily: fonts.bold,
