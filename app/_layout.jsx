@@ -27,6 +27,7 @@ import CountSheet from "../src/components/CountSheet";
 import DayDone from "../src/components/DayDone";
 import LookChange from "../src/components/LookChange";
 import Opening from "../src/components/Opening";
+import Question from "../src/components/Question";
 import { TIMER_ID } from "../src/utils/notifications";
 import { getOpening } from "../src/utils/opening";
 
@@ -132,6 +133,7 @@ function App() {
 
             {token && (opening === "full" || opening === "short") && <Opening key={look.name} />}
             {change && <LookChange key={change.id} name={change.name} x={change.x} y={change.y} />}
+            <Question />
         </GestureHandlerRootView>
     );
 }

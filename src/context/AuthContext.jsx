@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { saveAuthToken, clearAuthToken, getAuthToken } from "../api/api";
 import { useLook } from "./LookContext";
+import { showAlert } from "../utils/alert";
 import { getAvatarForm } from "../utils/avatar";
 import { cancelAllReminders } from "../utils/notifications";
 import { getLoginOpening } from "../utils/opening";
-import { Alert } from "react-native";
 
 const AuthContext = createContext();
 
@@ -94,7 +94,7 @@ export const AuthProvider = ({ children }) => {
             setUser(response.data.data);
         } catch (error) {
             console.log("Avatar upload error:", error.response?.data || error.message);
-            Alert.alert("Couldn't change the picture. Try again.");
+            showAlert("Couldn't change the picture. Try again.");
         }
     };
 
@@ -102,15 +102,15 @@ export const AuthProvider = ({ children }) => {
         try {
             await api.delete("/profile");
             await clearSession();
-            Alert.alert("Account Deleted", "Your account has been permanently removed.");
+            showAlert("Account Deleted", "Your account has been permanently removed.");
         } catch (error) {
             console.log("Delete account error:", error.response?.data || error.message);
-            Alert.alert("Couldn't delete your account. Try again.");
+            showAlert("Couldn't delete your account. Try again.");
         }
     };
 
     const logout = () => {
-        Alert.alert("Log out", "Are you sure you want to log out?", [
+        showAlert("Log out", "Are you sure you want to log out?", [
             { text: "Cancel", style: "cancel" },
             {
                 text: "Log out",

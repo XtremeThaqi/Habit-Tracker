@@ -1,9 +1,10 @@
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import HabitForm from "../../src/components/HabitForm";
 import HabitMissing from "../../src/components/HabitMissing";
 import Row from "../../src/components/Row";
 import { useHabits } from "../../src/context/HabitContext";
+import { showAlert } from "../../src/utils/alert";
 import { createStyles } from "../../src/utils/createStyles";
 
 export default function EditHabit() {
@@ -23,7 +24,7 @@ export default function EditHabit() {
     };
 
     const reset = () => {
-        Alert.alert(
+        showAlert(
             "Reset Habit",
             "This action cannot be undone. All completed days and progress will be removed.",
             [
@@ -41,7 +42,7 @@ export default function EditHabit() {
     };
 
     const remove = () => {
-        Alert.alert(
+        showAlert(
             "Delete Habit",
             "This action will permanently delete this habit and all its history. This cannot be undone.",
             [

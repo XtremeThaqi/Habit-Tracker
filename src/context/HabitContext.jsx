@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { AppState } from "react-native";
 import * as Haptics from "expo-haptics";
 import api from "../api/api";
 import { useAuth } from "./AuthContext";
+import { showAlert } from "../utils/alert";
 import {
     formatDate, getCompletion, getCurrentStreak, getDays, getDoneDays, getLastDays, isCompletedOnDate, isPlanned,
     milestones, today,
@@ -16,7 +17,7 @@ const HabitContext = createContext();
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const showSaveError = () => Alert.alert("Couldn't save. Check your connection.");
+const showSaveError = () => showAlert("Couldn't save. Check your connection.");
 
 // two versions of one day. Undefined means that nothing is done
 function isSame(habit, a, b) {
@@ -409,7 +410,7 @@ export const HabitProvider = ({ children }) => {
             setHabits([]);
         } catch (error) {
             console.log("Clear habits error:", error.response?.data || error.message);
-            Alert.alert("Couldn't delete your habits. Try again.");
+            showAlert("Couldn't delete your habits. Try again.");
         }
     };
 

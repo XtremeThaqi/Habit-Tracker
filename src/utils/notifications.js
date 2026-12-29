@@ -1,6 +1,7 @@
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { showAlert } from "./alert";
 import { getDays } from "./dates";
 import { inMinutes } from "./goals";
 
@@ -79,7 +80,7 @@ export async function askForPermission() {
     if (isWeb) return true;
     await createChannel();
     const { granted } = await Notifications.requestPermissionsAsync();
-    if (!granted) Alert.alert("Allow notifications in your phone settings.");
+    if (!granted) showAlert("Allow notifications in your phone settings.");
     return granted;
 }
 

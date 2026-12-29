@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import WeekCard from "./WeekCard";
@@ -7,6 +7,7 @@ import Button from "../Button";
 import Text from "../Text";
 import Up from "../Up";
 import { useLook } from "../../context/LookContext";
+import { showAlert } from "../../utils/alert";
 import { createStyles } from "../../utils/createStyles";
 import { getPart, useClock } from "../../utils/motion";
 import { sharePicture } from "../../utils/picture";
@@ -38,7 +39,7 @@ export default function WeekShare({ week, top }) {
             await sharePicture(picture.current, PICTURE);
         } catch (error) {
             console.log("Share error:", error.message);
-            Alert.alert("Couldn't make the picture. Try again.");
+            showAlert("Couldn't make the picture. Try again.");
         }
         isSharing.current = false;
     };

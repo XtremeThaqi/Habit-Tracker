@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Text from "./Text";
 import { useAuth } from "../context/AuthContext";
 import { useLook } from "../context/LookContext";
+import { showAlert } from "../utils/alert";
 import { createStyles } from "../utils/createStyles";
 
 export default function ProfileCard() {
@@ -16,7 +17,7 @@ export default function ProfileCard() {
     const pickImage = async () => {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
-            Alert.alert("Allow photos in your phone settings.");
+            showAlert("Allow photos in your phone settings.");
             return;
         }
 

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import Screen from "../../src/components/Screen";
 import ProfileCard from "../../src/components/ProfileCard";
@@ -10,6 +10,7 @@ import LookPicker from "../../src/components/LookPicker";
 import { useParts } from "../../src/components/parts";
 import { useAuth } from "../../src/context/AuthContext";
 import { useHabits } from "../../src/context/HabitContext";
+import { showAlert } from "../../src/utils/alert";
 import { createStyles } from "../../src/utils/createStyles";
 
 export default function You() {
@@ -26,7 +27,7 @@ export default function You() {
     );
 
     const askClearHabits = () => {
-        Alert.alert(
+        showAlert(
             "Clear All Habits",
             "Are you sure you want to delete all your habits? This action cannot be undone.",
             [
@@ -38,7 +39,7 @@ export default function You() {
 
     // two questions, because nothing can bring an account back
     const askDeleteAccount = () => {
-        Alert.alert(
+        showAlert(
             "Delete Account?",
             "This action is permanent. All of your habits, streaks, and account data will be deleted forever.",
             [
@@ -49,7 +50,7 @@ export default function You() {
     };
 
     const askDeleteAccountAgain = () => {
-        Alert.alert(
+        showAlert(
             "Are you absolutely sure?",
             "This cannot be undone. Are you certain you want to permanently erase your profile?",
             [
