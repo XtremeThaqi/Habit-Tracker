@@ -46,7 +46,7 @@ function PcPage({ width, height }) {
             {isWide && (
                 <View style={[s.info, !fontsLoaded && !fontsError && s.hidden]}>
                     <Text style={s.logo} aria-label="Habit">h<Text style={s.slash}>/</Text></Text>
-                    <Text style={s.title} role="heading">Small habits, every day.</Text>
+                    <Text style={s.title} role="heading">Small habits,{"\n"}every day.</Text>
                     <Text style={s.text}>
                         An app for iPhone and Android, made with React Native. This is the real app, so tap around.
                     </Text>
