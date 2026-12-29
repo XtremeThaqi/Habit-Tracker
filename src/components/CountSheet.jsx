@@ -19,18 +19,19 @@ export default function CountSheet({ habit, onClose }) {
     const { saveCount } = useHabits();
     const [text, setText] = useState(String(getProgress(habit)));
     const field = useRef(null);
-    const saveTap = useRef(null); // null when the sheet closes without Save
+    const saved = useRef(null); // the number and the tap, null when the sheet closes without saving
+    const isDone = getProgress(habit) === habit.target;
 
-    const save = (event, close) => {
-        if (!text) return;
-        saveTap.current = event;
+    const save = (number, event, close) => {
+        if (saved.current) return; // only the first tap counts
+        saved.current = { number, event };
         close();
     };
 
     // the number changes after the sheet is gone, so the animations can be seen
     const finish = () => {
         onClose();
-        if (saveTap.current) saveCount(habit.id, Number(text), saveTap.current);
+        if (saved.current) saveCount(habit.id, saved.current.number, saved.current.event);
     };
 
     return (
@@ -47,7 +48,7 @@ export default function CountSheet({ habit, onClose }) {
                                 ref={field}
                                 value={text}
                                 onChangeText={(value) => setText(getDigits(value))}
-                                onSubmitEditing={(event) => save(event, close)}
+                                onSubmitEditing={(event) => text && save(Number(text), event, close)}
                                 submitBehavior="submit"
                                 keyboardType="number-pad"
                                 maxLength={5}
@@ -60,7 +61,22 @@ export default function CountSheet({ habit, onClose }) {
                         </View>
                         <Text style={s.goal} numberOfLines={2}>{getOfGoal(habit)}</Text>
                     </View>
-                    <Button title="Save" style={s.button} disabled={!text} onPress={(event) => save(event, close)} />
+                    <View style={s.buttons}>
+                        {!isDone && (
+                            <Button
+                                title="All done"
+                                outline
+                                style={[s.button, s.allDone]}
+                                onPress={(event) => save(habit.target, event, close)}
+                            />
+                        )}
+                        <Button
+                            title="Save"
+                            style={s.button}
+                            disabled={!text}
+                            onPress={(event) => save(Number(text), event, close)}
+                        />
+                    </View>
                 </>
             )}
         </Sheet>
@@ -124,9 +140,22 @@ const useStyles = createStyles(({ colors, fonts, sizes, radius, sheetRadius }) =
         lineHeight: 20,
     },
 
-    button: {
-        height: 58,
+    buttons: {
+        flexDirection: "row",
+        gap: 10,
         marginTop: 12,
+    },
+
+    button: {
+        flex: 1,
+        height: 58,
+        paddingHorizontal: 10,
+    },
+
+    allDone: {
+        backgroundColor: "transparent",
+        borderWidth: 1,
+        paddingHorizontal: 9, // with the border it is as wide as Save
     },
 
     // the page doesn't show between the sheet and the keyboard while they move
