@@ -87,7 +87,6 @@ export const looks = {
             cardText: "#FFFFFF",
             cardBar: "#FFFFFF",
         },
-        // the tab bar follows the light or dark mode of the phone
         tabBar: {
             light: {
                 active: "#0C0C0E",
@@ -95,13 +94,6 @@ export const looks = {
                 pill: "rgba(12, 12, 14, 0.09)",
                 fill: "#FFFFFF",
                 line: "#D9DBE0",
-            },
-            dark: {
-                active: "#FFFFFF",
-                other: "rgba(255, 255, 255, 0.82)",
-                pill: "rgba(255, 255, 255, 0.18)",
-                fill: "#1C1E22",
-                line: "#3A3D45",
             },
         },
     },

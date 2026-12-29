@@ -20,7 +20,7 @@ export function LookProvider({ children }) {
             .catch(() => setName("ink"));
     }, []);
 
-    // Ink follows the phone, so its tab bar can be light or dark. The other looks are always dark
+    // In Ink the alerts follow the phone. The other looks are always dark
     useEffect(() => {
         if (Platform.OS !== "web") Appearance.setColorScheme(look.dark ? "dark" : "auto");
     }, [look.dark]);

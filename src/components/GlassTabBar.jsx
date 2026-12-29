@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Image, Pressable, View, useColorScheme } from "react-native";
+import { AccessibilityInfo, Image, Pressable, View } from "react-native";
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Text from "./Text";
@@ -30,8 +30,7 @@ export default function GlassTabBar({ active, onPress }) {
     const { look } = useLook();
     const s = useStyles();
     const glass = useGlass();
-    const phoneMode = useColorScheme();
-    const mode = look.dark || phoneMode === "dark" ? "dark" : "light";
+    const mode = look.dark ? "dark" : "light";
     const colors = look.tabBar[mode];
 
     const items = tabs.map(({ name, title, icon }) => {
