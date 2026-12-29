@@ -25,6 +25,13 @@ export function LookProvider({ children }) {
         if (Platform.OS !== "web") Appearance.setColorScheme(look.dark ? "dark" : "auto");
     }, [look.dark]);
 
+    // the bar of the browser has the colour of the look
+    useEffect(() => {
+        if (Platform.OS !== "web") return;
+        document.querySelector("meta[name=theme-color]")?.setAttribute("content", look.colors.bg);
+        document.body.style.backgroundColor = look.colors.bg;
+    }, [look]);
+
     const setLook = (newName) => {
         if (newName === "terminal" && !calm) setOpening("full");
         setName(newName);

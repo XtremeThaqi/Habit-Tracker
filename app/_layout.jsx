@@ -28,6 +28,7 @@ import DayDone from "../src/components/DayDone";
 import LookChange from "../src/components/LookChange";
 import Opening from "../src/components/Opening";
 import Question from "../src/components/Question";
+import Website from "../src/components/Website";
 import { TIMER_ID } from "../src/utils/notifications";
 import { getOpening } from "../src/utils/opening";
 
@@ -142,14 +143,16 @@ function App() {
 
 export default function RootLayout() {
     return (
-        <LookProvider>
-            <AuthProvider>
-                <HabitProvider>
-                    <TimerProvider>
-                        <App />
-                    </TimerProvider>
-                </HabitProvider>
-            </AuthProvider>
-        </LookProvider>
+        <Website>
+            <LookProvider>
+                <AuthProvider>
+                    <HabitProvider>
+                        <TimerProvider>
+                            <App />
+                        </TimerProvider>
+                    </HabitProvider>
+                </AuthProvider>
+            </LookProvider>
+        </Website>
     );
 }

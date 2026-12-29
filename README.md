@@ -14,6 +14,7 @@ Habit is a phone app that helps you keep small habits every day. You check them 
 - Your week: a short look back at the last week, with a picture to share
 - A daily reminder, and one for each habit
 - Three looks: Ink, Terminal and Summit
+- A demo, to try it without an account
 
 ![Details, the timer and Your week](docs/screens.png)
 
@@ -88,6 +89,10 @@ EXPO_PUBLIC_API_URL=https://your-api.onrender.com
 ```
 
 Start Expo again with `npx expo start --clear` after a change.
+
+The website is the same app and runs on Vercel, the settings are in `vercel.json`. It needs `EXPO_PUBLIC_API_URL` in the project settings. On a PC it shows the app in a phone.
+
+A demo is a new user with example habits. It is over after 24 hours. Old demos are deleted when the API starts, when somebody makes a new one, or with `php artisan demos:delete`.
 
 ## Tests
 

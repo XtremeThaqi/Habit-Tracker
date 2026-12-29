@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npx expo export -p web && sed -i \"s|/share.png|${VERCEL_PROJECT_PRODUCTION_URL:+https://$VERCEL_PROJECT_PRODUCTION_URL}/share.png|\" dist/index.html",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/((?!_expo/|assets/).*)", "destination": "/index.html" }],
+  "headers": [
+    {
+      "source": "/(_expo/static|assets)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

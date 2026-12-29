@@ -19,7 +19,7 @@ import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 import { everyDay, getDays, getDaysText } from "../utils/dates";
 import { getType, units } from "../utils/goals";
-import { DEFAULT_TIME, askForPermission } from "../utils/notifications";
+import { DEFAULT_TIME, askForPermission, canRemind } from "../utils/notifications";
 import { goBack } from "../utils/pages";
 
 const FIRST_ICON = Object.values(ICON_CATEGORIES)[0][0].name;
@@ -151,17 +151,19 @@ export default function HabitForm({ title, command, buttonText, errorText, habit
                     </View>
                     <DayPicker days={days} onChange={setDays} />
 
-                    <View style={s.reminder}>
-                        <Row
-                            icon="bell-outline"
-                            title="Remind me"
-                            text={reminderOn ? `${getDaysText(days)} at ${time}` : "Off"}
-                            height={70}
-                            onPress={reminderOn ? () => setShowPicker(true) : null}
-                        >
-                            <Toggle value={reminderOn} onChange={toggleReminder} label="Remind me" />
-                        </Row>
-                    </View>
+                    {canRemind && (
+                        <View style={s.reminder}>
+                            <Row
+                                icon="bell-outline"
+                                title="Remind me"
+                                text={reminderOn ? `${getDaysText(days)} at ${time}` : "Off"}
+                                height={70}
+                                onPress={reminderOn ? () => setShowPicker(true) : null}
+                            >
+                                <Toggle value={reminderOn} onChange={toggleReminder} label="Remind me" />
+                            </Row>
+                        </View>
+                    )}
 
                     {children}
                 </ScrollView>

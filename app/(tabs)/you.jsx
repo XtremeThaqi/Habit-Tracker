@@ -12,6 +12,7 @@ import { useAuth } from "../../src/context/AuthContext";
 import { useHabits } from "../../src/context/HabitContext";
 import { showAlert } from "../../src/utils/alert";
 import { createStyles } from "../../src/utils/createStyles";
+import { canRemind } from "../../src/utils/notifications";
 import { openPage } from "../../src/utils/pages";
 
 export default function You() {
@@ -69,8 +70,12 @@ export default function You() {
                 <Heading style={s.lookHeading}>Look</Heading>
                 <LookPicker />
 
-                <Heading style={s.reminderHeading}>Reminder</Heading>
-                <ReminderCard />
+                {canRemind && (
+                    <>
+                        <Heading style={s.reminderHeading}>Reminder</Heading>
+                        <ReminderCard />
+                    </>
+                )}
 
                 <View style={s.card}>
                     <Row icon="shield-check-outline" title="Privacy" arrow onPress={() => openPage("/privacy")} />

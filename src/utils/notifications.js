@@ -6,6 +6,7 @@ import { getDays } from "./dates";
 import { inMinutes } from "./goals";
 
 const isWeb = Platform.OS === "web";
+export const canRemind = !isWeb; // the browser can't, so it doesn't show the reminders
 const CHANNEL = "reminders";
 const DAILY_ID = "daily-reminder";
 export const TIMER_ID = "timer";
