@@ -4,7 +4,7 @@ import { useLook } from "./LookContext";
 import { showAlert } from "../utils/alert";
 import { getAvatarForm, pickAvatar } from "../utils/avatar";
 import { TOO_MANY_TEXT } from "../utils/errors";
-import { cancelAllReminders } from "../utils/notifications";
+import { cancelAllReminders, clearDailyReminder } from "../utils/notifications";
 import { getLoginOpening } from "../utils/opening";
 
 const AuthContext = createContext();
@@ -74,6 +74,7 @@ export const AuthProvider = ({ children }) => {
 
     // the opening and the token change together, so Habits can't be seen before it
     const openSession = async (response) => {
+        await clearDailyReminder();
         await saveAuthToken(response.data.token);
         setOpening(await getLoginOpening());
         setToken(response.data.token);

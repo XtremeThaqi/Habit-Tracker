@@ -105,6 +105,9 @@ export async function setDailyTime(time) {
     await addToQueue(scheduleDaily);
 }
 
+// the next account on this phone starts without the reminder of the old one
+export const clearDailyReminder = () => AsyncStorage.multiRemove([DAILY_KEY, DAILY_TIME_KEY]);
+
 export function syncReminders(habits) {
     return addToQueue(async () => {
         const { granted } = await Notifications.getPermissionsAsync();

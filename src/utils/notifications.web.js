@@ -78,6 +78,9 @@ export const setDailyReminder = (on) => saveSetting(DAILY_KEY, String(on));
 
 export const setDailyTime = (time) => saveSetting(DAILY_TIME_KEY, time);
 
+// the next account in this browser starts without the reminder of the old one
+export const clearDailyReminder = () => AsyncStorage.multiRemove([DAILY_KEY, DAILY_TIME_KEY]);
+
 // the server knows the habits, it only needs this browser
 export function syncReminders() {
     if (isAllowed()) return saveSubscription();
