@@ -28,7 +28,7 @@ Habit is a phone app that helps you keep small habits every day. You check them 
 You need:
 
 - Node.js 22.13 or newer
-- PHP 8.2 or newer with the extensions `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` and `zip`
+- PHP 8.2 or newer with the extensions `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `curl` and `bcmath`
 - Composer
 - MySQL on port 3306, for example from XAMPP
 - Expo Go for SDK 58 on your phone
@@ -93,6 +93,20 @@ Start Expo again with `npx expo start --clear` after a change.
 The website is the same app and runs on Vercel, the settings are in `vercel.json`. It needs `EXPO_PUBLIC_API_URL` in the project settings. On a PC it shows the app in a phone.
 
 A demo is a new user with example habits. It is over after 24 hours. Old demos are deleted when the API starts, when somebody makes a new one, or with `php artisan demos:delete`.
+
+### Reminders on the website
+
+The app on the phone plans its reminders itself. A browser can't do that, so the API sends them with Web Push. On an iPhone it works only when Habit is on the Home Screen.
+
+The API needs these 4 settings, on Render or in `backend/.env`:
+
+- `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` - make them once with `npx web-push generate-vapid-keys`
+- `VAPID_SUBJECT` - `mailto:` and your email, or the address of the website
+- `CRON_KEY` - a long random text
+
+The website needs the same public key as `EXPO_PUBLIC_VAPID_KEY`. Without it the reminders don't show there.
+
+Something has to call the API every minute, for example cron-job.org: `POST /api/reminders/send` with the header `X-Cron-Key` and the `CRON_KEY`. A reminder that is more than 15 minutes late is not sent anymore.
 
 ## Tests
 

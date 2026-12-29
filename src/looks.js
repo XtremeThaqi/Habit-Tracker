@@ -32,6 +32,7 @@ export const looks = {
             text: 16,
             number: 34,
             typed: 64, // how much of a count is done
+            time: 54, // Select Time on the website
             progress: 34,
             input: 20,
             award: 20,
@@ -131,6 +132,7 @@ export const looks = {
             text: 13,
             number: 30,
             typed: 56,
+            time: 46,
             progress: 24,
             input: 20,
             award: 17,
@@ -224,6 +226,7 @@ export const looks = {
             text: 16,
             number: 34,
             typed: 64,
+            time: 54,
             progress: 34,
             input: 20,
             award: 20,

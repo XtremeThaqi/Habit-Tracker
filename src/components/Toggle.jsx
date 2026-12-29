@@ -1,4 +1,4 @@
-import { Pressable, Switch } from "react-native";
+import { Platform, Pressable, Switch, View } from "react-native";
 import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
@@ -14,9 +14,25 @@ export default function Toggle({ value, onChange, label }) {
                 onPress={() => onChange(!value)}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: value }}
+                aria-checked={value} // web only
                 accessibilityLabel={label}
             >
                 <Text style={[s.text, value && s.on]}>{value ? "[on]" : "[off]"}</Text>
+            </Pressable>
+        );
+    }
+
+    // the browser would draw a very small one
+    if (Platform.OS === "web") {
+        return (
+            <Pressable
+                style={[s.track, value && s.trackOn]}
+                onPress={() => onChange(!value)}
+                role="switch"
+                aria-checked={value}
+                aria-label={label}
+            >
+                <View style={[s.thumb, value && s.thumbOn]} />
             </Pressable>
         );
     }
@@ -29,7 +45,6 @@ export default function Toggle({ value, onChange, label }) {
             trackColor={{ false: colors.missed, true: colors.done }}
             ios_backgroundColor={colors.missed}
             thumbColor={value ? colors.onDone : colors.thumbOff}
-            activeThumbColor={colors.onDone} // web only
             style={{ alignSelf: "center" }} // iOS puts a Switch at the top without this
         />
     );
@@ -54,5 +69,30 @@ const useStyles = createStyles(({ colors, fonts, sizes }) => ({
 
     on: {
         color: colors.accent,
+    },
+
+    track: {
+        width: 54,
+        height: 32,
+        padding: 3,
+        borderRadius: 16,
+        backgroundColor: colors.missed,
+    },
+
+    trackOn: {
+        backgroundColor: colors.done,
+    },
+
+    thumb: {
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        backgroundColor: colors.thumbOff,
+        transitionDuration: "150ms",
+    },
+
+    thumbOn: {
+        backgroundColor: colors.onDone,
+        transform: "translateX(22px)",
     },
 }));

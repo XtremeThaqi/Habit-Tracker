@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import Row from "./Row";
 import TimePicker from "./TimePicker";
 import Toggle from "./Toggle";
 import { createStyles } from "../utils/createStyles";
 import {
-    DEFAULT_TIME, askForPermission, getDailyReminder, setDailyReminder, setDailyTime,
+    DEFAULT_TIME, askForPermission, getDailyReminder, needsHomeScreen, setDailyReminder, setDailyTime,
 } from "../utils/notifications";
 
 export default function ReminderCard() {
@@ -13,6 +13,7 @@ export default function ReminderCard() {
     const [on, setOn] = useState(false);
     const [time, setTime] = useState(DEFAULT_TIME);
     const [showPicker, setShowPicker] = useState(false);
+    const isSaving = useRef(false); // on the website the server has to answer first
 
     useEffect(() => {
         getDailyReminder().then((saved) => {
@@ -21,19 +22,28 @@ export default function ReminderCard() {
         });
     }, []);
 
+    // false = the server didn't get it, only on the website
     const toggle = async (value) => {
+        if (isSaving.current) return;
+        isSaving.current = true;
         setOn(value);
-        if (value && !(await askForPermission())) {
-            setOn(false);
-            return;
-        }
-        await setDailyReminder(value);
+        const allowed = !value || (await askForPermission());
+        if (!allowed || (await setDailyReminder(value)) === false) setOn(!value);
+        isSaving.current = false;
     };
 
-    const pickTime = (newTime) => {
+    const pickTime = async (newTime) => {
         setTime(newTime);
-        setDailyTime(newTime);
+        if ((await setDailyTime(newTime)) === false) setTime(time);
     };
+
+    if (needsHomeScreen) {
+        return (
+            <View style={s.card}>
+                <Row icon="bell-outline" title="Daily reminder" text="Add Habit to your Home Screen first." height={70} />
+            </View>
+        );
+    }
 
     return (
         <View style={s.card}>

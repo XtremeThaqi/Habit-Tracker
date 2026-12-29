@@ -41,16 +41,24 @@ export default function TimePicker({ time, onPick, onClose }) {
         );
     }
 
-    if (Platform.OS === "ios") {
-        return (
-            <Sheet style={s.container} onClose={onClose}>
-                {(close) => (
-                    <>
-                        <View style={s.header}>
-                            <Text style={s.cancel} onPress={close}>Cancel</Text>
-                            <Text style={s.title}>Select Time</Text>
-                            <Text style={s.done} onPress={() => { onPick(toTime(date)); close(); }}>Done</Text>
-                        </View>
+    return (
+        <Sheet style={s.container} onClose={onClose}>
+            {(close) => (
+                <>
+                    <View style={s.header}>
+                        <Text style={s.cancel} onPress={close}>Cancel</Text>
+                        <Text style={s.title}>Select Time</Text>
+                        <Text style={s.done} onPress={() => { onPick(toTime(date)); close(); }}>Done</Text>
+                    </View>
+                    {Platform.OS === "web" ? (
+                        <input
+                            type="time"
+                            aria-label="Time"
+                            defaultValue={time}
+                            onChange={({ target }) => target.value && setDate(toDate(target.value))}
+                            style={s.input}
+                        />
+                    ) : (
                         <DateTimePicker
                             value={date}
                             mode="time"
@@ -61,16 +69,14 @@ export default function TimePicker({ time, onPick, onClose }) {
                             textColor={look.colors.text}
                             themeVariant={look.dark ? "dark" : "light"}
                         />
-                    </>
-                )}
-            </Sheet>
-        );
-    }
-
-    return null;
+                    )}
+                </>
+            )}
+        </Sheet>
+    );
 }
 
-const useStyles = createStyles(({ colors, fonts, radius }) => ({
+const useStyles = createStyles(({ dark, colors, fonts, sizes, radius }) => ({
     container: {
         backgroundColor: colors.card,
         borderTopLeftRadius: radius,
@@ -102,5 +108,25 @@ const useStyles = createStyles(({ colors, fonts, radius }) => ({
         color: colors.text,
         fontFamily: fonts.bold,
         fontSize: 17,
+    },
+
+    // web only
+    input: {
+        boxSizing: "border-box",
+        width: "100%",
+        height: 92,
+        marginTop: 10,
+        padding: 0,
+        color: colors.text,
+        colorScheme: dark ? "dark" : "light",
+        backgroundColor: colors.bg,
+        borderStyle: "solid",
+        borderWidth: radius ? 0 : 1,
+        borderColor: colors.line,
+        borderRadius: radius,
+        outlineStyle: "none",
+        fontFamily: fonts.heading,
+        fontSize: sizes.time,
+        textAlign: "center",
     },
 }));

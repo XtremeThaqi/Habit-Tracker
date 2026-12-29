@@ -4,7 +4,7 @@ export const LAST_CHANGED = "29 December 2026";
 export const privacy = [
     {
         title: "What Habit saves",
-        text: "Your name, your email and your password. The password is saved so that nobody can read it, not even me. Your habits with their reminder times, your check-offs and awards. Your picture, if you add one. It has a long secret address, and everybody who knows this address can open it.",
+        text: "Your name, your email and your password. The password is saved so that nobody can read it, not even me. Your habits with their reminder times, your check-offs and awards. Your picture, if you add one. It has a long secret address, and everybody who knows this address can open it. If you turn on reminders on the website, also the address for your notifications, your daily reminder time and your time zone.",
     },
     {
         title: "Why",
@@ -12,11 +12,11 @@ export const privacy = [
     },
     {
         title: "Where",
-        text: "On servers of Render and TiDB Cloud in Frankfurt, Germany. The website runs on Vercel, and Render uses Cloudflare. They see your IP address, like every server.",
+        text: "Your data is saved on servers in Frankfurt, Germany. The companies that run the servers and the website see your IP address, like on every website. Reminders go through your browser's notification service, for example Apple or Google.",
     },
     {
         title: "On your phone",
-        text: "Your login, your look and the daily reminder stay on your phone or in your browser.",
+        text: "Your login and your look stay on your phone or in your browser. In the app, the daily reminder does too.",
     },
     {
         title: "Delete everything",

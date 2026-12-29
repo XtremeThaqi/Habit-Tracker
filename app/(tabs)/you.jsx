@@ -12,7 +12,7 @@ import { useAuth } from "../../src/context/AuthContext";
 import { useHabits } from "../../src/context/HabitContext";
 import { showAlert } from "../../src/utils/alert";
 import { createStyles } from "../../src/utils/createStyles";
-import { canRemind } from "../../src/utils/notifications";
+import { canRemind, needsHomeScreen } from "../../src/utils/notifications";
 import { openPage } from "../../src/utils/pages";
 
 export default function You() {
@@ -70,7 +70,7 @@ export default function You() {
                 <Heading style={s.lookHeading}>Look</Heading>
                 <LookPicker />
 
-                {canRemind && (
+                {(canRemind || needsHomeScreen) && (
                     <>
                         <Heading style={s.reminderHeading}>Reminder</Heading>
                         <ReminderCard />

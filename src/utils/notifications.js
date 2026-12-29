@@ -5,8 +5,10 @@ import { showAlert } from "./alert";
 import { getDays } from "./dates";
 import { inMinutes } from "./goals";
 
-const isWeb = Platform.OS === "web";
-export const canRemind = !isWeb; // the browser can't, so it doesn't show the reminders
+// not in every browser, see notifications.web.js
+export const canRemind = true;
+export const needsHomeScreen = false;
+
 const CHANNEL = "reminders";
 const DAILY_ID = "daily-reminder";
 export const TIMER_ID = "timer";
@@ -78,7 +80,6 @@ async function scheduleDaily() {
 
 // call this only when the user turns a reminder on
 export async function askForPermission() {
-    if (isWeb) return true;
     await createChannel();
     const { granted } = await Notifications.requestPermissionsAsync();
     if (!granted) showAlert("Allow notifications in your phone settings.");
@@ -93,7 +94,6 @@ export async function getDailyReminder() {
 
 export async function setDailyReminder(on) {
     await AsyncStorage.setItem(DAILY_KEY, String(on));
-    if (isWeb) return;
     await addToQueue(() =>
         on ? scheduleDaily() : Notifications.cancelScheduledNotificationAsync(DAILY_ID)
     );
@@ -102,12 +102,10 @@ export async function setDailyReminder(on) {
 // it has the same id as before, so the phone replaces the old time
 export async function setDailyTime(time) {
     await AsyncStorage.setItem(DAILY_TIME_KEY, time);
-    if (isWeb) return;
     await addToQueue(scheduleDaily);
 }
 
 export function syncReminders(habits) {
-    if (isWeb) return;
     return addToQueue(async () => {
         const { granted } = await Notifications.getPermissionsAsync();
         if (!granted) return;
@@ -124,7 +122,6 @@ export function syncReminders(habits) {
 
 // when a timer is over. The phone asks for permission the first time, the timer works also without it
 export function scheduleTimerNotification(habit, endsAt) {
-    if (isWeb) return;
     return addToQueue(async () => {
         await createChannel();
         const { granted } = await Notifications.requestPermissionsAsync();
@@ -138,18 +135,16 @@ export function scheduleTimerNotification(habit, endsAt) {
 }
 
 export function cancelTimerNotification() {
-    if (isWeb) return;
     return addToQueue(() => Notifications.cancelScheduledNotificationAsync(TIMER_ID));
 }
 
 // true when a tap on a reminder started the app
 export function wasOpenedFromReminder() {
-    if (isWeb || !Notifications.getLastNotificationResponse()) return false;
+    if (!Notifications.getLastNotificationResponse()) return false;
     Notifications.clearLastNotificationResponse();
     return true;
 }
 
 export function cancelAllReminders() {
-    if (isWeb) return;
     return addToQueue(() => Notifications.cancelAllScheduledNotificationsAsync());
 }
