@@ -31,7 +31,20 @@ class User extends Authenticatable
             "email_verified_at" =>
             "datetime",
             "password" => "hashed",
+            "demo_until" => "datetime", // only a demo has this, it is over then
         ];
+    }
+
+    public function isDemo(): bool
+    {
+        return $this->demo_until !== null;
+    }
+
+    // the habits, the awards and the picture go with it
+    public function deleteWithTokens(): void
+    {
+        $this->tokens()->delete();
+        $this->delete();
     }
 
     public function habits(): HasMany

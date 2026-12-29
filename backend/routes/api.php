@@ -11,6 +11,8 @@ Route::middleware("throttle:login")->group(function (): void {
     Route::post("/login", [AuthController::class, "login"]);
 });
 
+Route::post("/demo", [AuthController::class, "demo"])->middleware("throttle:demo");
+
 Route::get("/avatars/{name}", [AuthController::class, "showAvatar"]);
 
 Route::middleware("auth:sanctum")->group(function (): void {

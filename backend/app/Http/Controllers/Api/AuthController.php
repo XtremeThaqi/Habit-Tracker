@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateAvatarRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Avatar;
 use App\Models\User;
+use App\Services\DemoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -77,13 +78,31 @@ class AuthController extends Controller
     }
 
 
+    // a new user with habits, so everybody can try the app without an account
+    public function demo(DemoService $demoService): JsonResponse
+    {
+        $demoService->deleteOld();
+        $user = $demoService->create();
+        $token = $user->createToken("demo", ["*"], $user->demo_until)->plainTextToken;
+
+        return response()->json([
+            "user" => new UserResource($user),
+            "token" => $token,
+        ], 201);
+    }
+
+
     public function logout(
         Request $request
     ): JsonResponse {
 
-        $request->user()
-            ->currentAccessToken()
-            ?->delete();
+        $user = $request->user();
+
+        if ($user->isDemo()) {
+            $user->deleteWithTokens();
+        } else {
+            $user->currentAccessToken()?->delete();
+        }
 
         return response()->json([
             "message" => "Logged out successfully.",
@@ -133,10 +152,7 @@ class AuthController extends Controller
 
     public function destroy(Request $request): JsonResponse
     {
-        $user = $request->user();
-
-        $user->tokens()->delete();
-        $user->delete(); // the habits, the awards and the picture go with it
+        $request->user()->deleteWithTokens();
 
         return response()->json([
             "message" => "Account deleted successfully."

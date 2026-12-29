@@ -4,12 +4,16 @@ set -u
 
 sed "s/__PORT__/${PORT:-10000}/" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
-migrate() {
-    # as the user of PHP, or PHP can't write in the files that this makes
-    setpriv --reuid=www-data --regid=www-data --init-groups php artisan migrate --force --no-interaction \
-        || echo "[start] The migrations failed. Check the DB_ values and deploy again."
+# as the user of PHP, or PHP can't write in the files that this makes
+artisan() {
+    setpriv --reuid=www-data --regid=www-data --init-groups php artisan "$@" --no-interaction
+}
+
+prepare() {
+    artisan migrate --force || echo "[start] The migrations failed. Check the DB_ values and deploy again."
+    artisan demos:delete || echo "[start] The old demos are still there."
 }
 
 php-fpm --daemonize
-migrate &
+prepare &
 exec nginx -g 'daemon off;'

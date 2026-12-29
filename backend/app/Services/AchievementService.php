@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Habit;
 use App\Models\User;
+use App\Models\UserAchievement;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -54,17 +55,18 @@ class AchievementService
     {
         $earned = $user->achievements()->pluck('achievement_id');
 
-        return collect(self::DEFINITIONS)
+        $new = collect(self::DEFINITIONS)
             ->filter(fn (array $award) => ! $earned->contains($award['id']) && $best[$award['type']] >= $award['goal'])
-            ->map(function (array $award) use ($user) {
-                $achievement = $user->achievements()->firstOrCreate(
-                    ['achievement_id' => $award['id']],
-                    ['unlocked_at' => now()]
-                );
-
-                return [...$award, 'unlocked_at' => $achievement->unlocked_at->toISOString()];
-            })
             ->values();
+
+        // another phone can have unlocked it in the meantime
+        UserAchievement::query()->insertOrIgnore($new->map(fn (array $award) => [
+            'user_id' => $user->id,
+            'achievement_id' => $award['id'],
+            'unlocked_at' => now(),
+        ])->all());
+
+        return $new->map(fn (array $award) => [...$award, 'unlocked_at' => now()->toISOString()]);
     }
 
     // the best and the current number for each type of award
