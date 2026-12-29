@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    // the keys of the reminders on the website
+    'vapid' => [
+        'publicKey' => env('VAPID_PUBLIC_KEY'),
+        'privateKey' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT'), // "mailto:" and an email, or the address of the website
+    ],
+
+    // whoever sends the reminders every minute needs this key
+    'cron' => [
+        'key' => env('CRON_KEY'),
+    ],
+
 ];

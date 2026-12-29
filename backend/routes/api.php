@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HabitCompletionController;
 use App\Http\Controllers\Api\HabitController;
+use App\Http\Controllers\Api\ReminderController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware("throttle:login")->group(function (): void {
@@ -12,6 +13,8 @@ Route::middleware("throttle:login")->group(function (): void {
 });
 
 Route::post("/demo", [AuthController::class, "demo"])->middleware("throttle:demo");
+
+Route::post("/reminders/send", [ReminderController::class, "send"])->middleware("throttle:reminders");
 
 Route::get("/avatars/{name}", [AuthController::class, "showAvatar"]);
 
@@ -24,5 +27,6 @@ Route::middleware("auth:sanctum")->group(function (): void {
     Route::apiResource("habits", HabitController::class)->except("show");
     Route::post("/habits/{habit}/complete", [HabitCompletionController::class, "store"]);
     Route::delete("/habits/{habit}/reset", [HabitController::class, "reset"]);
+    Route::put("/push-subscription", [ReminderController::class, "subscribe"]);
     Route::get("/achievements", [AchievementController::class, "index"]);
 });

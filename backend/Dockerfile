@@ -3,7 +3,7 @@ FROM php:8.4-fpm-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates nginx unzip \
-    && docker-php-ext-install -j"$(nproc)" opcache pdo_mysql \
+    && docker-php-ext-install -j"$(nproc)" bcmath opcache pdo_mysql \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
 
 # the logs go to Render, and TiDB has a certificate that the system knows
