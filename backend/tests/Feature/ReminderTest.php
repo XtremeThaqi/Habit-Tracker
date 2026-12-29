@@ -156,8 +156,36 @@ class ReminderTest extends TestCase
         $this->sendAt('2026-12-28 20:00:00')->assertExactJson(['sent' => 2]);
         $this->assertSame([
             [self::APPLE, 'Read', 'Time for your habit.'],
-            [self::APPLE, 'Habit', "Don't forget your habits today."],
+            [self::APPLE, '1 habit left today', 'Read'],
         ], $this->sender->sent);
+    }
+
+    public function test_the_daily_one_has_the_names_of_the_open_habits_like_in_the_app(): void
+    {
+        [$user] = $this->newUser(['daily_time' => '20:00']);
+        foreach (['Gym', 'Done', 'Walk', 'Read'] as $i => $name) { // the app shows the newest first
+            $this->newHabit($user, ['name' => $name, 'reminder_time' => null])
+                ->forceFill(['created_at' => now()->subDays(9 - $i)])->save();
+        }
+        $user->habits()->firstWhere('name', 'Done')->completions()->create(['date' => '2026-12-28', 'completed' => true]);
+        $this->newHabit($user, ['name' => 'Tuesday', 'reminder_time' => null])
+            ->forceFill(['schedule' => [['from' => '2026-12-01', 'days' => [2]]]])->save();
+
+        $this->sendAt('2026-12-28 20:00:00');
+        $this->assertSame([[self::APPLE, '3 habits left today', 'Read, Walk, Gym']], $this->sender->sent);
+    }
+
+    public function test_many_long_names_still_fit_in_a_push_message(): void
+    {
+        [$user] = $this->newUser(['daily_time' => '20:00']);
+        for ($i = 0; $i < 20; $i++) {
+            $this->newHabit($user, ['name' => str_repeat('ë', 255), 'reminder_time' => null]);
+        }
+
+        $this->sendAt('2026-12-28 20:00:00');
+        [[, $title, $body]] = $this->sender->sent;
+        $this->assertSame('20 habits left today', $title);
+        $this->assertSame(303, mb_strlen($body)); // 300 and "..."
     }
 
     public function test_the_time_is_the_time_of_the_browser(): void
@@ -175,7 +203,7 @@ class ReminderTest extends TestCase
         $this->sendAt('2026-12-29 00:30:00'); // 18:30 in New York
         $this->sendAt('2026-12-29 02:00:00'); // 20:00 in New York
         $this->assertSame([self::APPLE, self::GOOGLE, self::GOOGLE], array_column($this->sender->sent, 0));
-        $this->assertSame(['Read', 'Habit', 'Read'], $this->titles());
+        $this->assertSame(['Read', '1 habit left today', 'Read'], $this->titles());
     }
 
     public function test_only_the_right_key_can_send(): void

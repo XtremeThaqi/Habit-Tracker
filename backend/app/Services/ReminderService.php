@@ -7,11 +7,14 @@ use App\Models\PushSubscription;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 // finds the reminders that are due now, for the browsers
 class ReminderService
 {
     private const MAX_LATE = 15; // minutes, an older one is not sent anymore
+
+    private const MAX_TEXT = 300; // a push message has only 4 KB
 
     public function __construct(private PushSender $sender) {}
 
@@ -28,6 +31,7 @@ class ReminderService
             ->with(['completions' => fn ($query) => $query
                 ->where('completed', true)
                 ->where('date', '>=', $now->copy()->subDays(2)->toDateString())])
+            ->latest() // like in the app
             ->get()
             ->groupBy('user_id');
 
@@ -76,11 +80,12 @@ class ReminderService
             ]);
 
         $day = $this->getDueDay($subscription->daily_time, $subscription, $now);
-        if ($day && $habits->contains(fn (Habit $habit) => $this->isOpen($habit, $day))) {
+        $open = $day ? $habits->filter(fn (Habit $habit) => $this->isOpen($habit, $day)) : collect();
+        if ($open->isNotEmpty()) {
             $messages->push([
                 'subscription' => $subscription,
-                'title' => 'Habit',
-                'body' => "Don't forget your habits today.",
+                'title' => $open->count().' '.Str::plural('habit', $open->count()).' left today',
+                'body' => Str::limit($open->implode('name', ', '), self::MAX_TEXT),
             ]);
         }
 
