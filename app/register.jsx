@@ -3,8 +3,8 @@ import AuthForm from "../src/components/AuthForm";
 import Text from "../src/components/Text";
 import { useAuth } from "../src/context/AuthContext";
 import { createStyles } from "../src/utils/createStyles";
-import { checkPassword } from "../src/utils/errors";
 import { openPage } from "../src/utils/pages";
+import { PASSWORD_HINT, checkPassword } from "../src/utils/password";
 
 const fields = [
     {
@@ -26,7 +26,7 @@ const fields = [
     {
         key: "password",
         label: "Password",
-        placeholder: "At least 8 characters",
+        hint: PASSWORD_HINT,
         password: true,
         autoCapitalize: "none",
         autoComplete: "new-password",

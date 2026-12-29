@@ -6,6 +6,7 @@ use App\Models\Habit;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DemoTest extends TestCase
@@ -197,7 +198,8 @@ class DemoTest extends TestCase
 
     public function test_nobody_can_turn_a_normal_user_into_a_demo(): void
     {
-        $values = ['name' => 'Me', 'email' => 'me@example.com', 'password' => 'password', 'password_confirmation' => 'password'];
+        Http::fake(); // no leaked password
+        $values = ['name' => 'Me', 'email' => 'me@example.com', 'password' => 'password1', 'password_confirmation' => 'password1'];
         $id = $this->postJson('/api/register', [...$values, 'demo_until' => '2020-01-01'])->assertCreated()->json('user.id');
 
         $this->artisan('demos:delete')->assertSuccessful();

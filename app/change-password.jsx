@@ -7,7 +7,7 @@ import Text from "../src/components/Text";
 import { useAuth } from "../src/context/AuthContext";
 import { showAlert } from "../src/utils/alert";
 import { createStyles } from "../src/utils/createStyles";
-import { checkPassword } from "../src/utils/errors";
+import { PASSWORD_HINT, checkPassword } from "../src/utils/password";
 
 const fields = [
     {
@@ -22,7 +22,7 @@ const fields = [
     {
         key: "password",
         label: "New password",
-        placeholder: "At least 8 characters",
+        hint: PASSWORD_HINT,
         password: true,
         autoCapitalize: "none",
         autoComplete: "new-password",

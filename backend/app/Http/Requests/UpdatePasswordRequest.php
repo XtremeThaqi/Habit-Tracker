@@ -6,6 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePasswordRequest extends FormRequest
 {
+    use PasswordRules;
+
     protected $stopOnFirstFailure = true; // the app shows only one error
 
     // nobody knows the password of a demo
@@ -18,15 +20,15 @@ class UpdatePasswordRequest extends FormRequest
     {
         return [
             'old_password' => ['required', 'string', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'different:old_password'],
+            'password' => ['bail', 'required', 'string', 'different:old_password', $this->newPassword()],
         ];
     }
 
     public function messages(): array
     {
         return [
+            ...$this->passwordMessages(),
             'old_password.current_password' => 'The old password is wrong.',
-            'password.min' => 'The password needs at least 8 characters.',
             'password.different' => 'The new password is the same as the old one.',
         ];
     }

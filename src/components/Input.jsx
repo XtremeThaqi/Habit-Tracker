@@ -6,8 +6,8 @@ import TextField from "./TextField";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 
-// a text field with a label. password adds the eye button
-export default function Input({ label, password, onLayout, ...props }) {
+// a text field with a label. password adds the eye button, hint is a placeholder that can have two lines
+export default function Input({ label, password, hint, onLayout, ...props }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const [visible, setVisible] = useState(false);
@@ -23,6 +23,11 @@ export default function Input({ label, password, onLayout, ...props }) {
                     secureTextEntry={password && !visible}
                     style={s.input}
                 />
+                {hint && !props.value && (
+                    <View style={s.hint}>
+                        <Text style={s.hintText}>{hint}</Text>
+                    </View>
+                )}
                 {password && (
                     <Pressable
                         style={s.eye}
@@ -42,7 +47,7 @@ export default function Input({ label, password, onLayout, ...props }) {
     );
 }
 
-const useStyles = createStyles(({ colors, fonts, radius, card }) => ({
+const useStyles = createStyles(({ colors, fonts, sizes, radius, card }) => ({
     label: {
         color: colors.text,
         fontFamily: fonts.semibold,
@@ -68,6 +73,24 @@ const useStyles = createStyles(({ colors, fonts, radius, card }) => ({
         paddingHorizontal: 16,
         borderRadius: radius,
         outlineStyle: "none", // web only
+    },
+
+    // over the field, a tap goes through it
+    hint: {
+        position: "absolute",
+        top: 0,
+        bottom: 0,
+        left: 16,
+        right: 56,
+        justifyContent: "center",
+        pointerEvents: "none",
+    },
+
+    hintText: {
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: sizes.name,
+        lineHeight: 20,
     },
 
     eye: {

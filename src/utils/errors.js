@@ -6,6 +6,3 @@ export function getErrorText({ response }) {
     if (response.status === 429) return TOO_MANY_TEXT;
     return response.data?.message || "Something went wrong. Try again.";
 }
-
-export const checkPassword = ({ password }) =>
-    password.length < 8 ? "The password needs at least 8 characters." : null;
