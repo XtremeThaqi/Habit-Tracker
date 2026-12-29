@@ -39,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perHour(50)->by(Str::lower(User::query()->where('email', $email)->value('email') ?? $email));
         });
 
+        // somebody who finds an open phone can't guess the old password
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinutes(15, 10)->by($request->user()->id));
+
+        RateLimiter::for('avatar', fn (Request $request) => Limit::perHour(10)->by($request->user()->id));
+
         // a demo needs no password, but it writes a lot
         RateLimiter::for('demo', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 

@@ -15,7 +15,7 @@ return [
 
     'exposed_headers' => [],
 
-    'max_age' => 0,
+    'max_age' => 7200, // 2 hours, or the browser asks before every request
 
     'supports_credentials' => false,
 

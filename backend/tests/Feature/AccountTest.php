@@ -13,12 +13,30 @@ class AccountTest extends TestCase
     // the smallest real picture of each type
     private const PICTURES = [
         'png' => 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'jpg' => '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
         'webp' => 'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA',
     ];
 
+    private array $files = []; // PHP deletes them when the test is over
+
+    // not UploadedFile::fake(), because that takes the type from the name
+    private function file(string $name, string $content, ?string $type = null): UploadedFile
+    {
+        $this->files[] = $file = tmpfile();
+        fwrite($file, $content);
+
+        return new UploadedFile(stream_get_meta_data($file)['uri'], $name, $type, null, true);
+    }
+
     private function picture(string $type = 'png', string $end = ''): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent("me.$type", base64_decode(self::PICTURES[$type]).$end);
+        return $this->file("me.$type", base64_decode(self::PICTURES[$type]).$end);
+    }
+
+    // a png that says it is so wide
+    private function widePicture(int $width): UploadedFile
+    {
+        return $this->file('me.png', substr_replace(base64_decode(self::PICTURES['png']), pack('N', $width), 16, 4));
     }
 
     public function test_deleting_an_account_deletes_its_tokens(): void
@@ -110,7 +128,8 @@ class AccountTest extends TestCase
         $this->options('/api/habits/1', [], ['Origin' => $website, ...$ask])
             ->assertNoContent()
             ->assertHeader('Access-Control-Allow-Origin', $website)
-            ->assertHeader('Access-Control-Allow-Headers', 'authorization');
+            ->assertHeader('Access-Control-Allow-Headers', 'authorization')
+            ->assertHeader('Access-Control-Max-Age', 7200);
 
         foreach (['https://example.com', 'https://habit-erblin.vercel.app.example.com', 'http://localhost:3000'] as $wrong) {
             $this->withHeader('Origin', $wrong)->postJson('/api/login')->assertHeaderMissing('Access-Control-Allow-Origin');
@@ -155,19 +174,62 @@ class AccountTest extends TestCase
 
     public function test_only_real_small_pictures_are_saved(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($user = User::factory()->create());
+        $php = '<?php echo 1;';
         $files = [
-            UploadedFile::fake()->createWithContent('me.jpg', '<?php echo 1;'),
-            UploadedFile::fake()->createWithContent('me.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
-            UploadedFile::fake()->createWithContent('me.gif', base64_decode('R0lGODlhAQABAAAAACw=')),
-            UploadedFile::fake()->createWithContent('me.jpg', "\xFF\xD8\xFF\xE0\x00\x10JFIF"), // only the start of a picture
-            $this->picture('png', str_repeat('a', 500 * 1024)),
+            'php' => $this->file('photo.php', $php),
+            'php with the name of a picture' => $this->file('photo.jpg', $php),
+            'php with the type of a picture' => $this->file('photo.jpg', $php, 'image/jpeg'),
+            'svg' => $this->file('me.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/svg+xml'),
+            'gif' => $this->file('me.gif', base64_decode('R0lGODlhAQABAAAAACw='), 'image/gif'),
+            'text' => $this->file('me.txt', 'Hello', 'text/plain'),
+            'only the start of a picture' => $this->file('me.jpg', "\xFF\xD8\xFF\xE0\x00\x10JFIF"),
+            'too big' => $this->picture('png', str_repeat('a', 500 * 1024)),
+            'too many pixels' => $this->widePicture(2001),
         ];
 
-        foreach ($files as $file) {
-            $this->postJson('/api/profile/avatar', ['avatar' => $file])->assertUnprocessable();
+        foreach ($files as $name => $file) {
+            $status = $this->postJson('/api/profile/avatar', ['avatar' => $file])->status();
+            $this->assertSame(422, $status, $name);
         }
         $this->assertDatabaseCount('avatars', 0);
+        $this->assertNull($user->fresh()->avatar);
+
+        $this->postJson('/api/profile/avatar', ['avatar' => $this->widePicture(2000)])->assertOk();
+    }
+
+    public function test_code_in_a_real_picture_never_runs(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $code = '<?php echo 1; ?><script>alert(1)</script>';
+
+        $url = $this->postJson('/api/profile/avatar', ['avatar' => $this->picture('jpg', $code)])->assertOk()->json('data.avatar');
+
+        $response = $this->get($url)->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        $this->assertSame(base64_decode(self::PICTURES['jpg']).$code, $response->getContent());
+    }
+
+    public function test_only_ten_pictures_in_an_hour_for_each_user(): void
+    {
+        $upload = fn () => $this->postJson('/api/profile/avatar', ['avatar' => $this->picture()]);
+
+        $this->actingAs($user = User::factory()->create());
+        foreach (range(1, 10) as $try) {
+            $upload()->assertOk();
+        }
+        $saved = $user->fresh()->avatar;
+        $upload()->assertTooManyRequests();
+        $this->assertSame($saved, $user->fresh()->avatar);
+
+        $this->actingAs(User::factory()->create());
+        $upload()->assertOk();
+
+        $this->actingAs($user);
+        $this->travel(61)->minutes();
+        $upload()->assertOk();
     }
 
     public function test_addresses_are_https_behind_the_proxy(): void

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\UpdateAvatarRequest;
+use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Avatar;
 use App\Models\User;
@@ -119,6 +120,21 @@ class AuthController extends Controller
         );
     }
 
+    // logs out all other phones and browsers, this one stays
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        DB::transaction(function () use ($user, $request) {
+            $user->update(["password" => $request->validated("password")]);
+            $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+        });
+
+        return response()->json([
+            "message" => "Password changed successfully.",
+        ]);
+    }
+
     public function updateAvatar(
         UpdateAvatarRequest $request
     ): UserResource {
@@ -147,6 +163,7 @@ class AuthController extends Controller
             "Content-Type" => $avatar->type,
             "Cache-Control" => "private, max-age=31536000, immutable",
             "X-Content-Type-Options" => "nosniff",
+            "Content-Security-Policy" => "default-src 'none'; sandbox",
         ]);
     }
 

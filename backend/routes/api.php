@@ -22,7 +22,8 @@ Route::middleware("auth:sanctum")->group(function (): void {
     Route::post("/logout", [AuthController::class, "logout"]);
     Route::get("/profile", [AuthController::class, "profile"]);
     Route::delete("/profile", [AuthController::class, "destroy"]);
-    Route::post("/profile/avatar", [AuthController::class, "updateAvatar"]);
+    Route::put("/profile/password", [AuthController::class, "updatePassword"])->middleware("throttle:password");
+    Route::post("/profile/avatar", [AuthController::class, "updateAvatar"])->middleware("throttle:avatar");
     Route::delete("/habits/delete-all", [HabitController::class, "destroyAll"]);
     Route::apiResource("habits", HabitController::class)->except("show");
     Route::post("/habits/{habit}/complete", [HabitCompletionController::class, "store"]);

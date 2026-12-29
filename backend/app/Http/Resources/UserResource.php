@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'created_at' => $this->created_at?->toISOString(),
             "avatar" => $this->avatar ? url("api/avatars/" . $this->avatar) : null,
+            "is_demo" => $this->isDemo(),
         ];
     }
 }

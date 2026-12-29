@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->throttleApi();
 
+        // a password can have a space at the end. Laravel knows this only for "password"
+        $middleware->trimStrings(except: ['old_password']);
+
         // Render sends https to its proxy and http to here. The address of the user comes from nginx, see deploy/nginx.conf
         $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO);
     })
