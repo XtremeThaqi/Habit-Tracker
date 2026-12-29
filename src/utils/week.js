@@ -31,7 +31,8 @@ function getStrongest(habits, dates) {
 // null when nothing was planned in it
 export function getYourWeek(habits) {
     const weeks = getLastWeeks(3);
-    if (weeks[2][6] !== today()) weeks.pop();
+    const isSunday = weeks[2][6] === today();
+    if (!isSunday) weeks.pop();
     const [datesBefore, dates] = weeks.slice(-2);
 
     const days = getWeek(habits, dates);
@@ -42,6 +43,7 @@ export function getYourWeek(habits) {
     const parts = days.map((day) => (day.total ? day.done / day.total : 0));
 
     return {
+        title: isSunday ? "Your week" : "Last week",
         number: getWeekNumber(dates),
         days,
         done,

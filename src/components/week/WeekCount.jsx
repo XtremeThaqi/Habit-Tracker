@@ -10,9 +10,9 @@ import { getDateRange } from "../../utils/dates";
 import { getPart, useClock } from "../../utils/motion";
 
 function getCompareText(more) {
-    if (more > 0) return `That is ${more} more than last week.`;
-    if (more < 0) return `That is ${-more} less than last week.`;
-    return "The same as last week.";
+    if (more > 0) return `That is ${more} more than the week before.`;
+    if (more < 0) return `That is ${-more} less than the week before.`;
+    return "The same as the week before.";
 }
 
 // page 1: how much was done, and the days
@@ -21,7 +21,7 @@ export default function WeekCount({ week, top }) {
     const s = useStyles();
     const clock = useClock(1100, useReducedMotion());
     const grow = useDerivedValue(() => getPart(clock.value, 0, 900));
-    const { days, done, total, more } = week;
+    const { title, days, done, total, more } = week;
 
     let text = `${done === 1 ? "habit" : "habits"} done out of ${total}.`;
     let compare = more === null ? null : getCompareText(more);
@@ -33,7 +33,7 @@ export default function WeekCount({ week, top }) {
     return (
         <View style={[s.page, { top: top + 103 }]}>
             <Up clock={clock} delay={0} style={s.top}>
-                <Text style={s.title}>Your week</Text>
+                <Text style={s.title}>{title}</Text>
                 <Text style={s.dates}>{getDateRange(days[0].date, days[6].date)}</Text>
             </Up>
             <Text style={s.number} allowFontScaling={false}><CountUp value={done} grow={grow} /></Text>

@@ -12,15 +12,16 @@ export default function WeekHeader({ week, habits }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const { done, total } = countWeek(week);
+    const yourWeek = getYourWeek(habits);
 
     return (
         <View style={s.header}>
             <Text style={s.title}>This week</Text>
             <Text style={s.sum}>{done} of {total} done</Text>
-            {getYourWeek(habits) && (
+            {yourWeek && (
                 <Pressable style={s.button} hitSlop={8} onPress={() => openPage("/week")} accessibilityRole="button">
                     <MaterialCommunityIcons name="play" size={18} color={colors.link} />
-                    <Text style={s.link}>Your week</Text>
+                    <Text style={s.link}>{yourWeek.title}</Text>
                 </Pressable>
             )}
         </View>
