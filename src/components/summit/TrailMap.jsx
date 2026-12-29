@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
+import { useIsFocused } from "expo-router";
 import Animated, {
-    Easing, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue,
-    useSharedValue, withDelay, withSequence, withTiming,
+    Easing, cancelAnimation, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue,
+    useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
@@ -14,9 +15,17 @@ import { createStyles } from "../../utils/createStyles";
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const MAX_CAMPS = 8;
 const WALK = 900; // ms to the next camp
+const PULSE = 900; // ms
+const PULSE_EVERY = 4000; // ms from the start of one to the start of the next
 const HEIGHT = 356;
 const DOT = 27;
 const RING = 80;
+
+// the ring spreads out once
+const pulse = () => withSequence(
+    withTiming(0, { duration: 0 }),
+    withTiming(1, { duration: PULSE, easing: Easing.out(Easing.quad) })
+);
 
 // from base camp, one camp per habit. You are at done / count of the way
 export default function TrailMap({ done, count, top }) {
@@ -28,6 +37,8 @@ export default function TrailMap({ done, count, top }) {
     const [walk, setWalk] = useState({ from: done, to: done }); // the dashes stay in front of the dot while it walks
     const part = useSharedValue(done / count);
     const ring = useSharedValue(1);
+    const atTop = done === count; // never on a rest day, there it is 0 of 1
+    const isPulsing = useIsFocused() && atTop;
 
     if (walk.to !== done) setWalk({ from: walk.to, to: done });
 
@@ -35,15 +46,23 @@ export default function TrailMap({ done, count, top }) {
         part.value = withTiming(done / count, { duration: WALK, easing: Easing.inOut(Easing.quad) });
     }, [done, count]);
 
-    // the ring spreads out when the dot arrives
+    // one pulse when the dot arrives at a camp, but not at base camp
     useOnCheck((check) => {
+        if (atTop) return; // the effect below does it
         ring.value = 1;
-        if (!check.done) return;
-        ring.value = withDelay(WALK, withSequence(
-            withTiming(0, { duration: 0 }),
-            withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) })
-        ));
+        if (check.done && done > 0) ring.value = withDelay(WALK, pulse());
     });
+
+    // at the top it pulses again and again. With Reduce Motion withRepeat ends at once
+    useEffect(() => {
+        if (!isPulsing) return;
+        const rest = withDelay(PULSE_EVERY - PULSE, withTiming(1, { duration: 0 }));
+        ring.value = withDelay(WALK, withRepeat(withSequence(pulse(), rest), -1));
+        return () => {
+            cancelAnimation(ring);
+            ring.value = 1;
+        };
+    }, [isPulsing]);
 
     useAnimatedReaction(
         () => Math.floor(part.value * count + 0.001),
