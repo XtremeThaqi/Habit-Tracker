@@ -1,7 +1,7 @@
 // shows the reminders of the website, see src/utils/notifications.web.js
 self.addEventListener("push", (event) => {
-    const { title, body } = event.data ? event.data.json() : { title: "Habit" };
-    event.waitUntil(self.registration.showNotification(title, { body, icon: "/icon-192.png" }));
+    const { title } = event.data ? event.data.json() : { title: "Habit" };
+    event.waitUntil(self.registration.showNotification(title, { icon: "/icon-192.png" }));
 });
 
 self.addEventListener("notificationclick", (event) => {

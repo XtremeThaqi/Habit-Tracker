@@ -43,7 +43,7 @@ class ReminderTest extends TestCase
             {
                 return array_map(function (array $message) {
                     $endpoint = $message['subscription']->endpoint;
-                    $this->sent[] = [$endpoint, $message['title'], $message['body']];
+                    $this->sent[] = [$endpoint, $message['title']];
 
                     return array_key_exists($endpoint, $this->status) ? $this->status[$endpoint] : 201;
                 }, $messages);
@@ -108,7 +108,7 @@ class ReminderTest extends TestCase
         $this->sendAt('2026-12-28 20:00:00');
         $this->sendAt('2026-12-28 20:00:40');
         $this->sendAt('2026-12-28 20:01:00');
-        $this->assertSame([[self::APPLE, 'Read', 'Time for your habit.']], $this->sender->sent);
+        $this->assertSame([[self::APPLE, 'Read']], $this->sender->sent);
 
         $this->sendAt('2026-12-29 20:00:05');
         $this->assertCount(2, $this->sender->sent);
@@ -154,38 +154,42 @@ class ReminderTest extends TestCase
             ->completions()->create(['date' => '2026-12-28', 'completed' => false, 'progress' => 4]);
 
         $this->sendAt('2026-12-28 20:00:00')->assertExactJson(['sent' => 2]);
-        $this->assertSame([
-            [self::APPLE, 'Read', 'Time for your habit.'],
-            [self::APPLE, '1 habit left today', 'Read'],
-        ], $this->sender->sent);
+        $this->assertSame(['Read, 4 of 10 pages', '1 habit left today'], $this->titles());
     }
 
-    public function test_the_daily_one_has_the_names_of_the_open_habits_like_in_the_app(): void
+    public function test_the_title_has_the_progress_only_for_a_started_count(): void
     {
-        [$user] = $this->newUser(['daily_time' => '20:00']);
-        foreach (['Gym', 'Done', 'Walk', 'Read'] as $i => $name) { // the app shows the newest first
-            $this->newHabit($user, ['name' => $name, 'reminder_time' => null])
-                ->forceFill(['created_at' => now()->subDays(9 - $i)])->save();
-        }
-        $user->habits()->firstWhere('name', 'Done')->completions()->create(['date' => '2026-12-28', 'completed' => true]);
-        $this->newHabit($user, ['name' => 'Tuesday', 'reminder_time' => null])
-            ->forceFill(['schedule' => [['from' => '2026-12-01', 'days' => [2]]]])->save();
+        [$user] = $this->newUser();
+        $count = ['type' => 'metric', 'target' => 10000, 'unit' => 'steps'];
+        $day = ['date' => '2026-12-28', 'completed' => false];
+
+        $this->newHabit($user, ['name' => 'Walk', ...$count])->completions()->create([...$day, 'progress' => 6200]);
+        $this->newHabit($user, ['name' => 'Water', ...$count, 'target' => 8, 'unit' => null])->completions()->create([...$day, 'progress' => 6]);
+        $this->newHabit($user, ['name' => 'Run', ...$count]);
+        $this->newHabit($user, ['name' => 'Swim', ...$count])->completions()->create([...$day, 'progress' => 0]);
+        $this->newHabit($user, ['name' => 'Bike', ...$count])->completions()->create([...$day, 'date' => '2026-12-27', 'progress' => 500]);
+        $this->newHabit($user, ['name' => 'Read']);
+        $this->newHabit($user, ['name' => 'Yoga', 'type' => 'timer', 'target' => 25])->completions()->create([...$day, 'elapsed_seconds' => 600]);
 
         $this->sendAt('2026-12-28 20:00:00');
-        $this->assertSame([[self::APPLE, '3 habits left today', 'Read, Walk, Gym']], $this->sender->sent);
+        $this->assertEqualsCanonicalizing(
+            ['Walk, 6,200 of 10,000 steps', 'Water, 6 of 8', 'Run', 'Swim', 'Bike', 'Read', 'Yoga'],
+            $this->titles()
+        );
     }
 
-    public function test_many_long_names_still_fit_in_a_push_message(): void
+    public function test_the_daily_one_counts_the_open_habits(): void
     {
         [$user] = $this->newUser(['daily_time' => '20:00']);
-        for ($i = 0; $i < 20; $i++) {
-            $this->newHabit($user, ['name' => str_repeat('ë', 255), 'reminder_time' => null]);
+        foreach (['Gym', 'Walk', 'Read'] as $name) {
+            $this->newHabit($user, ['name' => $name, 'reminder_time' => null]);
         }
+        $this->newHabit($user, ['reminder_time' => null])->completions()->create(['date' => '2026-12-28', 'completed' => true]);
+        $this->newHabit($user, ['reminder_time' => null])
+            ->forceFill(['schedule' => [['from' => '2026-12-01', 'days' => [2]]]])->save(); // only on Tuesdays
 
         $this->sendAt('2026-12-28 20:00:00');
-        [[, $title, $body]] = $this->sender->sent;
-        $this->assertSame('20 habits left today', $title);
-        $this->assertSame(303, mb_strlen($body)); // 300 and "..."
+        $this->assertSame(['3 habits left today'], $this->titles());
     }
 
     public function test_the_time_is_the_time_of_the_browser(): void
@@ -195,7 +199,10 @@ class ReminderTest extends TestCase
             'endpoint' => self::GOOGLE, 'timezone' => 'America/New_York', 'daily_time' => '18:30',
         ])->assertNoContent();
         // in New York it is still Monday
-        $this->newHabit($user)->completions()->create(['date' => '2026-12-29', 'completed' => true]);
+        $this->newHabit($user, ['type' => 'metric', 'target' => 10, 'unit' => 'pages'])->completions()->createMany([
+            ['date' => '2026-12-28', 'completed' => false, 'progress' => 4],
+            ['date' => '2026-12-29', 'completed' => true, 'progress' => 10],
+        ]);
 
         $this->sendAt('2026-12-28 20:00:00');
         $this->assertSame([self::APPLE], array_column($this->sender->sent, 0));
@@ -203,7 +210,7 @@ class ReminderTest extends TestCase
         $this->sendAt('2026-12-29 00:30:00'); // 18:30 in New York
         $this->sendAt('2026-12-29 02:00:00'); // 20:00 in New York
         $this->assertSame([self::APPLE, self::GOOGLE, self::GOOGLE], array_column($this->sender->sent, 0));
-        $this->assertSame(['Read', '1 habit left today', 'Read'], $this->titles());
+        $this->assertSame(['Read, 4 of 10 pages', '1 habit left today', 'Read, 4 of 10 pages'], $this->titles());
     }
 
     public function test_only_the_right_key_can_send(): void
@@ -332,12 +339,11 @@ class ReminderTest extends TestCase
         $browser = fn (string $endpoint, string $key) => new PushSubscription([
             'endpoint' => $endpoint, 'public_key' => $key, 'auth_token' => 'BTBZMqHH6r4Tts7J_aSIgg',
         ]);
-        $text = ['title' => 'Read', 'body' => 'Time for your habit.'];
 
         $status = (new PushSender)->send([
-            ['subscription' => $browser(self::APPLE, 'B'.str_repeat('x', 86)), ...$text],
-            ['subscription' => $browser(self::GOOGLE, self::PUBLIC_KEY), ...$text],
-            ['subscription' => $browser(self::APPLE, self::PUBLIC_KEY), ...$text],
+            ['subscription' => $browser(self::APPLE, 'B'.str_repeat('x', 86)), 'title' => 'Read'],
+            ['subscription' => $browser(self::GOOGLE, self::PUBLIC_KEY), 'title' => 'Read'],
+            ['subscription' => $browser(self::APPLE, self::PUBLIC_KEY), 'title' => 'Read'],
         ]);
 
         ksort($status);

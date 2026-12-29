@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Habit;
+use App\Models\HabitCompletion;
 use App\Models\PushSubscription;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -13,8 +14,6 @@ use Illuminate\Support\Str;
 class ReminderService
 {
     private const MAX_LATE = 15; // minutes, an older one is not sent anymore
-
-    private const MAX_TEXT = 300; // a push message has only 4 KB
 
     public function __construct(private PushSender $sender) {}
 
@@ -29,9 +28,7 @@ class ReminderService
         $habits = Habit::query()
             ->whereIn('user_id', $subscriptions->pluck('user_id')->unique())
             ->with(['completions' => fn ($query) => $query
-                ->where('completed', true)
                 ->where('date', '>=', $now->copy()->subDays(2)->toDateString())])
-            ->latest() // like in the app
             ->get()
             ->groupBy('user_id');
 
@@ -67,29 +64,32 @@ class ReminderService
 
     private function getMessages(PushSubscription $subscription, Collection $habits, Carbon $now): Collection
     {
-        $messages = $habits
-            ->filter(function (Habit $habit) use ($subscription, $now) {
-                $day = $this->getDueDay($habit->reminder_time, $subscription, $now);
-
-                return $day && $this->isOpen($habit, $day);
-            })
-            ->map(fn (Habit $habit) => [
-                'subscription' => $subscription,
-                'title' => $habit->name,
-                'body' => 'Time for your habit.',
-            ]);
-
-        $day = $this->getDueDay($subscription->daily_time, $subscription, $now);
-        $open = $day ? $habits->filter(fn (Habit $habit) => $this->isOpen($habit, $day)) : collect();
-        if ($open->isNotEmpty()) {
-            $messages->push([
-                'subscription' => $subscription,
-                'title' => $open->count().' '.Str::plural('habit', $open->count()).' left today',
-                'body' => Str::limit($open->implode('name', ', '), self::MAX_TEXT),
-            ]);
+        $messages = collect();
+        foreach ($habits as $habit) {
+            $day = $this->getDueDay($habit->reminder_time, $subscription, $now);
+            if ($day && $this->isOpen($habit, $day)) {
+                $messages->push(['subscription' => $subscription, 'title' => $this->getTitle($habit, $day)]);
+            }
         }
 
-        return $messages->values();
+        $day = $this->getDueDay($subscription->daily_time, $subscription, $now);
+        $open = $day ? $habits->filter(fn (Habit $habit) => $this->isOpen($habit, $day))->count() : 0;
+        if ($open) {
+            $messages->push(['subscription' => $subscription, 'title' => $open.' '.Str::plural('habit', $open).' left today']);
+        }
+
+        return $messages;
+    }
+
+    // "Walk, 6,200 of 10,000 steps" for a count that is started, otherwise only the name
+    private function getTitle(Habit $habit, string $day): string
+    {
+        $progress = $this->getCompletion($habit, $day)?->progress;
+        if ($habit->kind() !== 'metric' || ! $progress) {
+            return $habit->name;
+        }
+
+        return rtrim($habit->name.', '.number_format($progress).' of '.number_format($habit->target).' '.$habit->unit);
     }
 
     // the date where the user is, when this time came since the last check. Otherwise null
@@ -110,7 +110,11 @@ class ReminderService
 
     private function isOpen(Habit $habit, string $day): bool
     {
-        return $habit->isPlannedOn($day)
-            && ! $habit->completions->contains(fn ($completion) => $completion->date->toDateString() === $day);
+        return $habit->isPlannedOn($day) && ! $this->getCompletion($habit, $day)?->completed;
+    }
+
+    private function getCompletion(Habit $habit, string $day): ?HabitCompletion
+    {
+        return $habit->completions->first(fn (HabitCompletion $completion) => $completion->date->toDateString() === $day);
     }
 }

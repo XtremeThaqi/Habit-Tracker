@@ -30,7 +30,7 @@ class PushSender extends WebPush
         $this->setReuseVAPIDHeaders(true);
     }
 
-    // each message has a subscription, a title and a body. Returns the status of each one, null when it failed
+    // each message has a subscription and a title. Returns the status of each one, null when it failed
     public function send(array $messages): array
     {
         $requests = array_filter(array_map($this->encrypt(...), $messages));
@@ -61,7 +61,7 @@ class PushSender extends WebPush
         try {
             $browser = $message['subscription'];
             $payload = Encryption::padPayload(
-                json_encode(['title' => $message['title'], 'body' => $message['body']]),
+                json_encode(['title' => $message['title']]),
                 Encryption::MAX_COMPATIBILITY_PAYLOAD_LENGTH,
                 ContentEncoding::aes128gcm
             );
