@@ -1,3 +1,4 @@
 node_modules/
 .expo/
 design/
+.env.local

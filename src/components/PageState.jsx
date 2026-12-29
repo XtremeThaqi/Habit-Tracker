@@ -5,16 +5,19 @@ import Text from "./Text";
 import { useLook } from "../context/LookContext";
 import { createStyles } from "../utils/createStyles";
 import { openPage } from "../utils/pages";
+import { useWaking, WAKING_TEXT } from "../utils/useWaking";
 
 // what a tab shows instead of its page: loading, no connection or no habits
 export default function PageState({ loading, error, onRetry, name = "habits", emptyText }) {
     const { colors } = useLook().look;
     const s = useStyles();
+    const waking = useWaking(loading);
 
     if (loading) {
         return (
             <View style={s.container}>
                 <ActivityIndicator size="large" color={colors.muted} />
+                {waking && <Text style={[s.text, s.waking]}>{WAKING_TEXT}</Text>}
             </View>
         );
     }
@@ -68,5 +71,9 @@ const useStyles = createStyles(({ colors, fonts, tabSpace }) => ({
         textAlign: "center",
         maxWidth: 260,
         marginBottom: 28,
+    },
+
+    waking: {
+        marginTop: 20,
     },
 }));

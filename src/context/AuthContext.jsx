@@ -8,6 +8,8 @@ import { Alert } from "react-native";
 
 const AuthContext = createContext();
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export const AuthProvider = ({ children }) => {
     const { setOpening } = useLook();
     const [user, setUser] = useState(null);
@@ -53,7 +55,8 @@ export const AuthProvider = ({ children }) => {
         }
         setToken(savedToken);
         setLoading(false); // now the habits load too
-        if (savedToken) await loadProfile();
+        // the app opens without the name when the server sleeps
+        if (savedToken) await Promise.race([loadProfile(), wait(2000)]);
         setProfileLoading(false);
     };
 

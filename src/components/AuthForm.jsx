@@ -5,6 +5,7 @@ import Input from "./Input";
 import Text from "./Text";
 import { useParts } from "./parts";
 import { createStyles } from "../utils/createStyles";
+import { useWaking, WAKING_TEXT } from "../utils/useWaking";
 
 // used by Log in and Create account.
 // fields = [{ key, label, ...props of the input }], check returns an error text or nothing
@@ -14,6 +15,7 @@ export default function AuthForm({ command, title, text, fields, check, button, 
     const [values, setValues] = useState({});
     const [error, setError] = useState("");
     const [sending, setSending] = useState(false);
+    const waking = useWaking(sending);
     const isSending = useRef(false); // the state is too slow for a fast double press
     const page = useRef(null);
     const inputs = useRef({});
@@ -86,7 +88,9 @@ export default function AuthForm({ command, title, text, fields, check, button, 
                     );
                 })}
 
-                <Text style={s.error} accessibilityLiveRegion="polite">{error}</Text>
+                <Text style={[s.error, waking && s.waking]} accessibilityLiveRegion="polite">
+                    {waking ? WAKING_TEXT : error}
+                </Text>
                 <Button title={button} onPress={submit} loading={sending} />
 
                 <View style={s.footer}>
@@ -128,6 +132,10 @@ const useStyles = createStyles(({ colors, fonts, sizes }) => ({
         lineHeight: 18,
         minHeight: 18, // the button stays where it is when an error comes
         marginVertical: 5,
+    },
+
+    waking: {
+        color: colors.muted,
     },
 
     footer: {
