@@ -8,13 +8,13 @@ import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 
 // the map gets the space that the form doesn't need, so it is lower on Create account
-export default function AuthPage({ ref, fieldCount, children }) {
+export default function AuthPage({ ref, fieldCount, extraHeight, children }) {
     const { colors } = useLook().look;
     const s = useStyles();
     const { bottom } = useSafeAreaInsets();
     const { width, height: screen } = useWindowDimensions();
     const bottomSpace = Math.max(bottom, 26);
-    const height = Math.max(100, Math.min(300, screen - bottomSpace - 232 - fieldCount * 102));
+    const height = Math.max(100, Math.min(300, screen - bottomSpace - 232 - fieldCount * 102 - extraHeight));
 
     const scale = width / 390;
     const mapHeight = height / scale;

@@ -117,6 +117,8 @@ function App() {
                         <Stack.Screen name="login" />
                         <Stack.Screen name="register" />
                     </Stack.Protected>
+
+                    <Stack.Screen name="privacy" />
                 </Stack>
             </ThemeProvider>
 

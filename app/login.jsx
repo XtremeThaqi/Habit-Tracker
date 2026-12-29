@@ -24,7 +24,7 @@ const fields = [
 ];
 
 export default function Login() {
-    const { login } = useAuth();
+    const { login, startDemo } = useAuth();
 
     return (
         <AuthForm
@@ -34,6 +34,8 @@ export default function Login() {
             fields={fields}
             button="Log in"
             onSubmit={({ email, password }) => login(email.trim(), password)}
+            second={{ title: "Try it without an account", onPress: startDemo }}
+            extraHeight={74}
             question="New here?"
             link="Create an account"
             onLink={() => openPage("/register")}

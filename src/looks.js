@@ -28,6 +28,8 @@ export const looks = {
         },
         sizes: {
             auth: 38,
+            title: 38, // Privacy
+            text: 16,
             number: 34,
             typed: 64, // how much of a count is done
             progress: 34,
@@ -125,6 +127,8 @@ export const looks = {
         },
         sizes: {
             auth: 30,
+            title: 24, // Privacy
+            text: 13,
             number: 30,
             typed: 56,
             progress: 24,
@@ -142,6 +146,7 @@ export const looks = {
         },
         card: { backgroundColor: "#0F1713", borderWidth: 1, borderColor: "#24352B" },
         field: { borderWidth: 1, borderColor: "#24352B" },
+        round: { borderRadius: 0, backgroundColor: "#0F1713", borderWidth: 1, borderColor: "#24352B" },
         colors: {
             bg: "#0A100D",
             sheet: "#0A100D",
@@ -215,6 +220,8 @@ export const looks = {
         },
         sizes: {
             auth: 38,
+            title: 38, // Privacy
+            text: 16,
             number: 34,
             typed: 64,
             progress: 34,

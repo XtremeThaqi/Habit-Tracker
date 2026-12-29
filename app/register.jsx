@@ -1,6 +1,9 @@
 import { router } from "expo-router";
 import AuthForm from "../src/components/AuthForm";
+import Text from "../src/components/Text";
 import { useAuth } from "../src/context/AuthContext";
+import { createStyles } from "../src/utils/createStyles";
+import { openPage } from "../src/utils/pages";
 
 const fields = [
     {
@@ -35,6 +38,7 @@ const checkPassword = ({ password }) =>
 
 export default function Register() {
     const { register } = useAuth();
+    const s = useStyles();
 
     return (
         <AuthForm
@@ -45,9 +49,33 @@ export default function Register() {
             check={checkPassword}
             button="Create account"
             onSubmit={({ name, email, password }) => register(name.trim(), email.trim(), password)}
+            extraHeight={54}
             question="Already have an account?"
             link="Log in"
             onLink={() => router.dismissTo("/login")}
-        />
+        >
+            <Text style={s.privacy}>
+                By creating an account you accept the{" "}
+                <Text style={s.link} onPress={() => openPage("/privacy")} accessibilityRole="link">privacy policy</Text>.
+            </Text>
+        </AuthForm>
     );
 }
+
+const useStyles = createStyles(({ colors, fonts, sizes }) => ({
+    privacy: {
+        alignSelf: "center",
+        maxWidth: 235,
+        color: colors.muted,
+        fontFamily: fonts.regular,
+        fontSize: sizes.small,
+        lineHeight: 20,
+        textAlign: "center",
+        marginTop: 14,
+    },
+
+    link: {
+        color: colors.text,
+        fontFamily: fonts.bold,
+    },
+}));

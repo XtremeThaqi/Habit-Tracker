@@ -8,14 +8,17 @@ import { createStyles } from "../utils/createStyles";
 import { useWaking, WAKING_TEXT } from "../utils/useWaking";
 
 // used by Log in and Create account.
-// fields = [{ key, label, ...props of the input }], check returns an error text or nothing
-export default function AuthForm({ command, title, text, fields, check, button, onSubmit, question, link, onLink }) {
+// fields = [{ key, label, ...props of the input }], check returns an error text or nothing.
+// second = { title, onPress }, one more button. children are under the buttons, extraHeight is how high both are
+export default function AuthForm({
+    command, title, text, fields, check, button, onSubmit, second, extraHeight, question, link, onLink, children,
+}) {
     const s = useStyles();
     const { AuthPage } = useParts();
     const [values, setValues] = useState({});
     const [error, setError] = useState("");
-    const [sending, setSending] = useState(false);
-    const waking = useWaking(sending);
+    const [sending, setSending] = useState(null); // the title of the button that was pressed
+    const waking = useWaking(!!sending);
     const isSending = useRef(false); // the state is too slow for a fast double press
     const page = useRef(null);
     const inputs = useRef({});
@@ -37,20 +40,13 @@ export default function AuthForm({ command, title, text, fields, check, button, 
         setError("");
     };
 
-    const submit = async () => {
+    const send = async (title, request) => {
         if (isSending.current) return;
-        const isEmpty = fields.some(({ key }) => !values[key]?.trim());
-        const problem = isEmpty ? "Fill in all fields." : check?.(values);
-        if (problem) {
-            setError(problem);
-            return;
-        }
-
         isSending.current = true;
-        setSending(true);
+        setSending(title);
         setError("");
         try {
-            await onSubmit(values);
+            await request();
         } catch (error) {
             console.log("Auth error:", error.response?.data || error.message);
             if (!error.response) setError("Can't connect. Check your internet.");
@@ -58,12 +54,19 @@ export default function AuthForm({ command, title, text, fields, check, button, 
             else setError(error.response.data?.message || "Something went wrong. Try again.");
         }
         isSending.current = false;
-        setSending(false);
+        setSending(null);
+    };
+
+    const submit = () => {
+        const isEmpty = fields.some(({ key }) => !values[key]?.trim());
+        const problem = isEmpty ? "Fill in all fields." : check?.(values);
+        if (problem) setError(problem);
+        else send(button, () => onSubmit(values));
     };
 
     return (
         <KeyboardAvoidingView behavior="padding" style={s.page}>
-            <AuthPage ref={page} command={command} fieldCount={fields.length}>
+            <AuthPage ref={page} command={command} fieldCount={fields.length} extraHeight={extraHeight}>
                 <Text style={s.title}>{title}</Text>
                 <Text style={s.text}>{text}</Text>
 
@@ -91,7 +94,17 @@ export default function AuthForm({ command, title, text, fields, check, button, 
                 <Text style={[s.error, waking && s.waking]} accessibilityLiveRegion="polite">
                     {waking ? WAKING_TEXT : error}
                 </Text>
-                <Button title={button} onPress={submit} loading={sending} />
+                <Button title={button} onPress={submit} loading={sending === button} />
+                {second && (
+                    <Button
+                        title={second.title}
+                        outline
+                        style={s.second}
+                        onPress={() => send(second.title, second.onPress)}
+                        loading={sending === second.title}
+                    />
+                )}
+                {children}
 
                 <View style={s.footer}>
                     <Text style={s.text}>
@@ -136,6 +149,12 @@ const useStyles = createStyles(({ colors, fonts, sizes }) => ({
 
     waking: {
         color: colors.muted,
+    },
+
+    second: {
+        marginTop: 16,
+        borderWidth: 1,
+        backgroundColor: "transparent",
     },
 
     footer: {

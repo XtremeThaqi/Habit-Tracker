@@ -17,7 +17,7 @@ export default function Button({ title, icon, iconColor, onPress, disabled, load
             style={[s.button, outline && s.outline, disabled && s.disabled, style]}
         >
             {loading ? (
-                <ActivityIndicator color={colors.onDone} />
+                <ActivityIndicator color={outline ? colors.outline : colors.onDone} />
             ) : (
                 <>
                     {icon && <MaterialCommunityIcons name={icon} size={22} color={iconColor || colors.buttonIcon} />}

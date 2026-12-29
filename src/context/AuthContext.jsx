@@ -86,6 +86,10 @@ export const AuthProvider = ({ children }) => {
         await openSession(await api.post("/login", { email, password }));
     };
 
+    const startDemo = async () => {
+        await openSession(await api.post("/demo"));
+    };
+
     const updateAvatar = async (image) => {
         try {
             const response = await api.post("/profile/avatar", await getAvatarForm(image), {
@@ -137,6 +141,7 @@ export const AuthProvider = ({ children }) => {
                 loadProfile,
                 register,
                 login,
+                startDemo,
                 logout,
                 updateAvatar,
                 deleteAccount,

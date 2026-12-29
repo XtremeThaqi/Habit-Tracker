@@ -12,6 +12,7 @@ import { useAuth } from "../../src/context/AuthContext";
 import { useHabits } from "../../src/context/HabitContext";
 import { showAlert } from "../../src/utils/alert";
 import { createStyles } from "../../src/utils/createStyles";
+import { openPage } from "../../src/utils/pages";
 
 export default function You() {
     const s = useStyles();
@@ -72,7 +73,8 @@ export default function You() {
                 <ReminderCard />
 
                 <View style={s.card}>
-                    <Row icon="logout" title="Log out" onPress={logout} />
+                    <Row icon="shield-check-outline" title="Privacy" arrow onPress={() => openPage("/privacy")} />
+                    <Row icon="logout" title="Log out" line onPress={logout} />
                     <Row icon="restart" title="Delete all habits" danger line onPress={askClearHabits} />
                     <Row icon="trash-can-outline" title="Delete account" danger line onPress={askDeleteAccount} />
                 </View>
