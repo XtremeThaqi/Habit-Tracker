@@ -15,7 +15,8 @@ async function toDataUrl(url) {
 export async function sharePicture(view, { width, height }) {
     const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText);
     let css = rules.join("\n");
-    for (const [, url] of css.matchAll(/url\("(.+?)"\)/g)) css = css.replace(url, await toDataUrl(url));
+    // what is data already stays, and the Content-Security-Policy doesn't allow to load it
+    for (const [, url] of css.matchAll(/url\("(?!data:)(.+?)"\)/g)) css = css.replace(url, await toDataUrl(url));
 
     const html = new XMLSerializer().serializeToString(view);
     const image = new Image();

@@ -92,6 +92,8 @@ Start Expo again with `npx expo start --clear` after a change.
 
 The website is the same app and runs on Vercel, the settings are in `vercel.json`. It needs `EXPO_PUBLIC_API_URL` in the project settings. On a PC it shows the app in a phone.
 
+With your own addresses, write the one of your website in `backend/config/cors.php` and the one of your API in `vercel.json`, or the browser blocks the requests.
+
 A demo is a new user with example habits. It is over after 24 hours. Old demos are deleted when the API starts, when somebody makes a new one, or with `php artisan demos:delete`.
 
 ### Reminders on the website
