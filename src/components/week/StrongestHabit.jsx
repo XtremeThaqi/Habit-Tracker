@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import HabitIcon from "../HabitIcon";
 import Text from "../Text";
 import Up from "../Up";
 import { numbers } from "../../data/numbers";
@@ -44,7 +44,7 @@ export default function StrongestHabit({ week, top }) {
         <View style={[s.page, { top: top + 103 }]}>
             <Up clock={clock} delay={0}><Text style={s.title}>Your strongest habit</Text></Up>
             <Up clock={clock} delay={100} style={s.icon}>
-                <MaterialCommunityIcons name={habit.emoji} size={110} color={colors.accent} />
+                <HabitIcon habit={habit} size={110} color={colors.accent} />
             </Up>
             <Up clock={clock} delay={200}>
                 <Text

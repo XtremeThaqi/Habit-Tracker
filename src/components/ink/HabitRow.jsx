@@ -2,9 +2,11 @@ import { useRef } from "react";
 import { Animated, Pressable, View } from "react-native";
 import Bump from "../Bump";
 import Check from "../Check";
+import HabitIcon from "../HabitIcon";
 import Text from "../Text";
 import { DayDots } from "../Dots";
 import { useHabits } from "../../context/HabitContext";
+import { useLook } from "../../context/LookContext";
 import { useMinutesLeft } from "../../context/TimerContext";
 import { createStyles } from "../../utils/createStyles";
 import { getLastDays, isCompletedOnDate, today } from "../../utils/dates";
@@ -13,6 +15,7 @@ import { openPage } from "../../utils/pages";
 
 export default function HabitRow({ habit }) {
     const { completeHabit } = useHabits();
+    const { colors } = useLook().look;
     const s = useStyles();
     const scale = useRef(new Animated.Value(1)).current;
     const done = isCompletedOnDate(habit, today());
@@ -47,6 +50,7 @@ export default function HabitRow({ habit }) {
 
             <View style={s.info}>
                 <View style={s.nameRow}>
+                    <View style={s.icon}><HabitIcon habit={habit} size={18} color={colors.muted} /></View>
                     <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
                     <Text style={s.goal}>{getRowText(habit, minutesLeft)}</Text>
                 </View>
@@ -102,17 +106,21 @@ const useStyles = createStyles(({ colors, fonts }) => ({
 
     info: {
         flex: 1,
-        marginRight: 8,
+        marginRight: 4,
         gap: 7,
     },
 
     nameRow: {
         flexDirection: "row",
         alignItems: "baseline",
-        gap: 8,
     },
 
-    // a long name gets shorter, not the goal
+    icon: {
+        alignSelf: "center",
+        marginRight: 6,
+    },
+
+    // a long name gets shorter, not the icon and not the goal
     name: {
         flexShrink: 1,
         color: colors.text,
@@ -122,6 +130,8 @@ const useStyles = createStyles(({ colors, fonts }) => ({
     },
 
     goal: {
+        flexShrink: 0,
+        marginLeft: 8,
         color: colors.muted,
         fontFamily: fonts.regular,
         fontSize: 14,

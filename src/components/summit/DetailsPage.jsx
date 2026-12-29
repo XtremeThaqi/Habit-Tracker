@@ -4,9 +4,11 @@ import Mountain, { MOUNTAIN_HEIGHT } from "./Mountain";
 import ScrollPage from "./ScrollPage";
 import BottomButton from "../BottomButton";
 import Bump from "../Bump";
+import HabitIcon from "../HabitIcon";
 import RoundButton from "../RoundButton";
 import Text from "../Text";
 import TodayButton from "../TodayButton";
+import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { milestones } from "../../utils/dates";
 import { getPlanText } from "../../utils/goals";
@@ -32,6 +34,7 @@ function InfoRow({ label, value }) {
 }
 
 export default function DetailsPage({ habit, onBack, onEdit }) {
+    const { colors } = useLook().look;
     const s = useStyles();
     const { top } = useSafeAreaInsets();
     const { width } = useWindowDimensions();
@@ -49,6 +52,7 @@ export default function DetailsPage({ habit, onBack, onEdit }) {
                     <View style={[s.mountain, { top: top + 127 }]}><Mountain habit={habit} next={next} /></View>
                     <View style={[s.header, { top: top + 9 }]}>
                         <RoundButton icon="chevron-left" label="Back" onPress={onBack} />
+                        <HabitIcon habit={habit} size={32} color={colors.accent} />
                         <RoundButton icon="pencil-outline" label="Edit habit" onPress={onEdit} />
                     </View>
                     <View style={[s.names, { top: top + 65 }]}>
@@ -89,6 +93,7 @@ const useStyles = createStyles(({ colors, fonts }) => ({
         left: 20,
         right: 20,
         flexDirection: "row",
+        alignItems: "center",
         justifyContent: "space-between",
     },
 

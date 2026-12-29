@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import Bump from "../Bump";
 import Check from "../Check";
+import HabitIcon from "../HabitIcon";
 import Text from "../Text";
 import { useHabits } from "../../context/HabitContext";
 import { useLook } from "../../context/LookContext";
@@ -30,7 +30,7 @@ export default function HabitRow({ habit }) {
                     {habit.streak}
                 </Text>
             </Bump>
-            <MaterialCommunityIcons name={habit.emoji} size={26} color={colors.text} />
+            <HabitIcon habit={habit} size={26} color={colors.text} />
             <View style={s.info}>
                 <Text style={s.name} numberOfLines={1}>{habit.name}</Text>
                 {goal && <Text style={s.goal}>{goal}</Text>}

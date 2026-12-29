@@ -2,10 +2,12 @@ import { ScrollView, View } from "react-native";
 import YearDots from "./YearDots";
 import BottomButton from "../BottomButton";
 import Bump from "../Bump";
+import HabitIcon from "../HabitIcon";
 import RoundButton from "../RoundButton";
 import Screen from "../Screen";
 import Text from "../Text";
 import TodayButton from "../TodayButton";
+import { useLook } from "../../context/LookContext";
 import { createStyles } from "../../utils/createStyles";
 import { getBestStreak, getDoneDays } from "../../utils/dates";
 import { getPlanText } from "../../utils/goals";
@@ -32,6 +34,7 @@ function Stat({ value, label, first, accent, habit }) {
 }
 
 export default function DetailsPage({ habit, onBack, onEdit }) {
+    const { colors } = useLook().look;
     const s = useStyles();
     const year = String(new Date().getFullYear());
     const plan = getPlanText(habit);
@@ -41,6 +44,7 @@ export default function DetailsPage({ habit, onBack, onEdit }) {
         <Screen>
             <View style={s.header}>
                 <RoundButton icon="chevron-left" label="Back" onPress={onBack} />
+                <HabitIcon habit={habit} size={32} color={colors.accent} />
                 <RoundButton icon="pencil-outline" label="Edit habit" onPress={onEdit} />
             </View>
 
@@ -63,6 +67,7 @@ export default function DetailsPage({ habit, onBack, onEdit }) {
 const useStyles = createStyles(({ colors, fonts }) => ({
     header: {
         flexDirection: "row",
+        alignItems: "center",
         justifyContent: "space-between",
         paddingHorizontal: 20,
         paddingTop: 10,
