@@ -16,8 +16,9 @@ class UpdateAvatarRequest extends FormRequest
         return [
             "avatar" => [
                 "required",
-                "image",
-                "max:5120",
+                "mimes:jpg,png,webp",
+                "max:500",
+                "dimensions:max_width=2000,max_height=2000",
             ],
         ];
     }

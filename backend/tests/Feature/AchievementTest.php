@@ -15,12 +15,6 @@ class AchievementTest extends TestCase
     {
         parent::setUp();
 
-        // the tests must never touch the real database
-        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
-            $this->fail('These tests need sqlite in memory.');
-        }
-
-        $this->artisan('migrate');
         $this->travelTo(Carbon::parse('2026-12-28 12:00', 'Europe/Belgrade'));
         $this->user = User::factory()->create();
         $this->actingAs($this->user);

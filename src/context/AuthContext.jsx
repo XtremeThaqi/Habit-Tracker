@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api, { saveAuthToken, clearAuthToken, getAuthToken } from "../api/api";
 import { useLook } from "./LookContext";
+import { getAvatarForm } from "../utils/avatar";
 import { cancelAllReminders } from "../utils/notifications";
 import { getLoginOpening } from "../utils/opening";
 import { Alert } from "react-native";
@@ -84,15 +85,8 @@ export const AuthProvider = ({ children }) => {
 
     const updateAvatar = async (image) => {
         try {
-            const formData = new FormData();
-            formData.append("avatar", {
-                uri: image.uri,
-                name: image.fileName || "avatar.jpg",
-                type: image.mimeType || "image/jpeg",
-            });
-            const response = await api.post("/profile/avatar", formData, {
+            const response = await api.post("/profile/avatar", await getAvatarForm(image), {
                 headers: { "Content-Type": "multipart/form-data" },
-                timeout: 60000,
             });
             setUser(response.data.data);
         } catch (error) {

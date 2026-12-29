@@ -24,7 +24,6 @@ export default function ProfileCard() {
             mediaTypes: ["images"],
             allowsEditing: true,
             aspect: [1, 1],
-            quality: 0.5, // the server refuses files over 5 MB
         });
         if (result.canceled) return;
 

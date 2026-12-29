@@ -7,11 +7,14 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\UpdateAvatarRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Avatar;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -101,39 +104,39 @@ class AuthController extends Controller
         UpdateAvatarRequest $request
     ): UserResource {
         $user = $request->user();
-        if ($user->avatar) {
-            Storage::disk("public")
-                ->delete(
-                    $user->avatar
-                );
-        }
+        $file = $request->file("avatar");
+        $name = Str::random(40); // new for every picture, so nobody sees the old one
 
-        $path =
-            $request
-            ->file("avatar")
-            ->store(
-                "avatars",
-                "public"
-            );
+        DB::transaction(function () use ($user, $file, $name) {
+            $user->update(["avatar" => $name]);
+            $user->picture()->updateOrCreate([], [
+                "name" => $name,
+                "type" => $file->getMimeType(),
+                "data" => $file->getContent(),
+            ]);
+        });
 
-        $user->update([
-            "avatar" => $path,
+        return new UserResource($user);
+    }
+
+    // everybody can open it who knows the name, because a picture can't send a token
+    public function showAvatar(string $name): Response
+    {
+        $avatar = Avatar::query()->where("name", $name)->firstOrFail();
+
+        return response($avatar->data, 200, [
+            "Content-Type" => $avatar->type,
+            "Cache-Control" => "private, max-age=31536000, immutable",
+            "X-Content-Type-Options" => "nosniff",
         ]);
-
-        return new UserResource(
-            $user->refresh()
-        );
     }
 
     public function destroy(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        if ($user->avatar) {
-            Storage::disk("public")->delete($user->avatar);
-        }
         $user->tokens()->delete();
-        $user->delete();
+        $user->delete(); // the habits, the awards and the picture go with it
 
         return response()->json([
             "message" => "Account deleted successfully."

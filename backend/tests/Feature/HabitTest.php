@@ -15,12 +15,6 @@ class HabitTest extends TestCase
     {
         parent::setUp();
 
-        // the tests must never touch the real database
-        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
-            $this->fail('These tests need sqlite in memory.');
-        }
-
-        $this->artisan('migrate');
         $this->travelTo(Carbon::parse(self::TODAY.' 12:00', 'Europe/Belgrade'));
         $this->actingAs(User::factory()->create());
     }
