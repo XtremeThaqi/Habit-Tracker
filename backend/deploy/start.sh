@@ -12,6 +12,7 @@ artisan() {
 prepare() {
     artisan migrate --force || echo "[start] The migrations failed. Check the DB_ values and deploy again."
     artisan demos:delete || echo "[start] The old demos are still there."
+    artisan sanctum:prune-expired || echo "[start] The old logins are still there."
 }
 
 php-fpm --daemonize

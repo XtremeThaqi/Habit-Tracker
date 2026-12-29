@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +26,18 @@ class AppServiceProvider extends ServiceProvider
     {
         // 10 tries in a minute, so nobody can guess a password
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // and 50 in an hour for one account, when they come from many addresses. The database finds an account also with
+        // é for e, so the saved email counts
+        RateLimiter::for('email', function (Request $request) {
+            $email = $request->input('email');
+
+            if (! is_string($email)) {
+                return Limit::none(); // the login refuses it
+            }
+
+            return Limit::perHour(50)->by(Str::lower(User::query()->where('email', $email)->value('email') ?? $email));
+        });
 
         // a demo needs no password, but it writes a lot
         RateLimiter::for('demo', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));

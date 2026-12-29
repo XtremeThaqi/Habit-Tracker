@@ -61,6 +61,71 @@ class AccountTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->postJson('/api/login', $values)->assertOk();
     }
 
+    public function test_one_account_has_a_limit_for_tries_from_many_addresses(): void
+    {
+        User::factory()->create(['email' => 'me@example.com']);
+        $login = fn (int $ip, mixed $email, string $password = 'wrong') => $this
+            ->withServerVariables(['REMOTE_ADDR' => "203.0.113.$ip"])
+            ->postJson('/api/login', ['email' => $email, 'password' => $password]);
+
+        foreach (range(1, 50) as $ip) {
+            $login($ip, $ip % 2 ? 'me@example.com' : 'ME@Example.com')->assertUnprocessable();
+        }
+
+        $login(51, 'me@example.com', 'password')->assertTooManyRequests();
+        $login(52, 'other@example.com')->assertUnprocessable();
+        $login(53, ['me@example.com'])->assertUnprocessable();
+        $this->travel(61)->minutes();
+        $login(51, 'me@example.com', 'password')->assertOk();
+    }
+
+    public function test_a_login_ends_after_one_year(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('mobile-app')->plainTextToken;
+
+        $this->travel(364)->days();
+        $new = $user->createToken('mobile-app')->accessToken;
+        $this->withToken($token)->getJson('/api/profile')->assertOk();
+
+        $this->travel(2)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/profile')->assertUnauthorized();
+
+        $this->travel(1)->days();
+        $this->artisan('sanctum:prune-expired')->assertSuccessful(); // like when the server starts
+        $this->assertSame([$new->id], $user->tokens()->pluck('id')->all());
+    }
+
+    public function test_only_the_own_website_can_use_the_api(): void
+    {
+        foreach (['https://habit-erblin.vercel.app', 'http://localhost:8081'] as $website) {
+            $this->withHeader('Origin', $website)->postJson('/api/login')
+                ->assertUnprocessable()
+                ->assertHeader('Access-Control-Allow-Origin', $website)
+                ->assertHeaderMissing('Access-Control-Allow-Credentials');
+        }
+
+        $ask = ['Access-Control-Request-Method' => 'PUT', 'Access-Control-Request-Headers' => 'authorization'];
+        $this->options('/api/habits/1', [], ['Origin' => $website, ...$ask])
+            ->assertNoContent()
+            ->assertHeader('Access-Control-Allow-Origin', $website)
+            ->assertHeader('Access-Control-Allow-Headers', 'authorization');
+
+        foreach (['https://example.com', 'https://habit-erblin.vercel.app.example.com', 'http://localhost:3000'] as $wrong) {
+            $this->withHeader('Origin', $wrong)->postJson('/api/login')->assertHeaderMissing('Access-Control-Allow-Origin');
+            $this->options('/api/habits/1', [], ['Origin' => $wrong, ...$ask])->assertHeaderMissing('Access-Control-Allow-Origin');
+        }
+    }
+
+    public function test_the_app_on_the_phone_sends_no_origin_and_still_works(): void
+    {
+        $user = User::factory()->create();
+
+        $token = $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])->assertOk()->json('token');
+        $this->withToken($token)->getJson('/api/profile')->assertOk();
+    }
+
     public function test_fast_taps_are_fine_but_there_is_a_limit(): void
     {
         $this->actingAs(User::factory()->create());

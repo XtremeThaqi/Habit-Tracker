@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware("throttle:login")->group(function (): void {
     Route::post("/register", [AuthController::class, "register"]);
-    Route::post("/login", [AuthController::class, "login"]);
+    Route::post("/login", [AuthController::class, "login"])->middleware("throttle:email");
 });
 
 Route::post("/demo", [AuthController::class, "demo"])->middleware("throttle:demo");
