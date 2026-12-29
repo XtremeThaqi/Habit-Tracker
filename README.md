@@ -49,7 +49,6 @@ You need:
    cp .env.example .env
    php artisan key:generate
    php artisan migrate
-   php artisan storage:link
    cd ..
    ```
 
@@ -77,6 +76,18 @@ npm run api
 ```
 npm start
 ```
+
+## Online
+
+The API can also run on Render, with `backend/Dockerfile` and a MySQL or TiDB database. Render needs these values: `APP_KEY`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`.
+
+The app uses the online API when its address is in the file `.env.local` in the main folder. Without it the app uses the API on your computer.
+
+```
+EXPO_PUBLIC_API_URL=https://your-api.onrender.com
+```
+
+Start Expo again with `npx expo start --clear` after a change.
 
 ## Tests
 

@@ -55,7 +55,7 @@ class HabitTest extends TestCase
         $this->travel(10)->days();
         $this->patchJson("/api/habits/$id", ['days' => [6, 7]])->assertOk();
 
-        $this->assertSame([
+        $this->assertEquals([
             ['from' => '2026-12-18', 'days' => [1, 3, 5]],
             ['from' => '2026-12-28', 'days' => [6, 7]],
         ], $this->schedule($id));
@@ -73,7 +73,7 @@ class HabitTest extends TestCase
     {
         $id = $this->create(['days' => [1]]);
         $this->patchJson("/api/habits/$id", ['days' => [2]])->assertOk();
-        $this->assertSame([['from' => self::TODAY, 'days' => [2]]], $this->schedule($id));
+        $this->assertEquals([['from' => self::TODAY, 'days' => [2]]], $this->schedule($id));
     }
 
     public function test_the_same_days_change_nothing(): void

@@ -33,8 +33,12 @@ class HabitCompletionController extends Controller
 
         $date = $validated["date"] ?? now(AchievementService::TIMEZONE)->toDateString();
 
-        // tries again when another phone saves the same day at the same time
-        $completion = DB::transaction(fn () => $this->saveDay($habit, $date, $validated), 2);
+        // the lock lets another phone wait that saves the same day at the same moment
+        $completion = DB::transaction(function () use ($habit, $date, $validated) {
+            Habit::query()->lockForUpdate()->findOrFail($habit->id);
+
+            return $this->saveDay($habit, $date, $validated);
+        }, 2);
 
         // Unlock achievements after change
         $unlocked = $achievementService->unlockFor($request->user());
