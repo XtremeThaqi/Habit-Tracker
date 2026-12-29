@@ -3,7 +3,8 @@ import HabitForm from "../src/components/HabitForm";
 import { useHabits } from "../src/context/HabitContext";
 
 export default function Create() {
-    const { addHabit } = useHabits();
+    const { habits, addHabit } = useHabits();
+    const isFull = habits.length >= 100; // the server takes no more
 
     const save = async (values) => {
         const habit = await addHabit(values);
@@ -16,7 +17,7 @@ export default function Create() {
             title="New habit"
             command="add"
             buttonText="Create habit"
-            errorText="Unable to create habit. Please try again."
+            errorText={isFull ? "You can have at most 100 habits." : "Unable to create habit. Please try again."}
             onSave={save}
         />
     );

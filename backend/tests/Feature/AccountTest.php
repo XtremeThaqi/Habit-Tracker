@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AccountTest extends TestCase
@@ -48,6 +49,25 @@ class AccountTest extends TestCase
         $this->postJson('/api/login', [...$values, 'password' => 'password'])->assertOk();
     }
 
+    public function test_tries_to_log_in_count_for_each_person(): void
+    {
+        $values = ['email' => User::factory()->create()->email, 'password' => 'password'];
+        foreach (range(1, 11) as $try) {
+            $this->postJson('/api/login', [...$values, 'password' => 'wrong']);
+        }
+
+        $this->postJson('/api/login', $values)->assertTooManyRequests();
+        $this->withHeader('X-Forwarded-For', '203.0.113.9')->postJson('/api/login', $values)->assertTooManyRequests();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->postJson('/api/login', $values)->assertOk();
+    }
+
+    public function test_fast_taps_are_fine_but_there_is_a_limit(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->getJson('/api/profile')->assertOk()->assertHeader('X-RateLimit-Limit', 600);
+    }
+
     public function test_a_picture_is_saved_and_has_a_new_address_every_time(): void
     {
         $this->actingAs($user = User::factory()->create());
@@ -83,6 +103,25 @@ class AccountTest extends TestCase
             $this->postJson('/api/profile/avatar', ['avatar' => $file])->assertUnprocessable();
         }
         $this->assertDatabaseCount('avatars', 0);
+    }
+
+    public function test_addresses_are_https_behind_the_proxy(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->withHeader('X-Forwarded-Proto', 'https');
+
+        $url = $this->postJson('/api/profile/avatar', ['avatar' => $this->picture()])->json('data.avatar');
+        $this->assertStringStartsWith('https://', $url);
+    }
+
+    public function test_errors_show_no_code(): void
+    {
+        config(['app.debug' => false]);
+        Route::get('/api/broken', fn () => DB::table('missing')->get());
+
+        $this->getJson('/api/broken')->assertServerError()->assertExactJson(['message' => 'Server Error']);
+        $this->actingAs(User::factory()->create());
+        $this->patchJson('/api/habits/0')->assertNotFound()->assertExactJson(['message' => 'Not found.']);
     }
 
     public function test_habits_send_the_time_of_a_check_off(): void

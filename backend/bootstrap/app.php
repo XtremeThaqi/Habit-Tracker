@@ -3,6 +3,8 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,11 +16,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(function () {
             return null;
         });
+
+        $middleware->throttleApi();
+
+        // Render sends https to its proxy and http to here. The address of the user comes from nginx, see deploy/nginx.conf
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
 
         $exceptions->shouldRenderJsonWhen(function ($request, $e) {
             return $request->is('api/*');
+        });
+
+        // the message of Laravel has the name of the model in it
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            return $request->is('api/*') ? response()->json(['message' => 'Not found.'], 404) : null;
         });
     })
     ->create();

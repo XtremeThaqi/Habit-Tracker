@@ -14,6 +14,8 @@ use Illuminate\Http\Response;
 
 class HabitController extends Controller
 {
+    private const MAX_HABITS = 100;
+
     public function index(Request $request)
     {
         $habits = $request->user()
@@ -30,6 +32,8 @@ class HabitController extends Controller
     public function store(
         StoreHabitRequest $request
     ): HabitResource {
+        abort_if($request->user()->habits()->count() >= self::MAX_HABITS, 422, "You can have at most 100 habits.");
+
         $habit = $request->user()
             ->habits()
             ->make(

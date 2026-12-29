@@ -275,6 +275,18 @@ class HabitTest extends TestCase
             ->assertJsonPath('completion.created_at', $over->toISOString());
     }
 
+    public function test_a_user_can_have_100_habits(): void
+    {
+        $user = User::factory()->create();
+        $user->habits()->createMany(array_fill(0, 99, ['name' => 'Test', 'emoji' => 'book']));
+        $this->actingAs($user);
+
+        $this->create();
+        $this->postJson('/api/habits', ['name' => 'Test', 'emoji' => 'book'])->assertUnprocessable();
+        $this->actingAs(User::factory()->create());
+        $this->create();
+    }
+
     public function test_somebody_elses_habit_is_not_found(): void
     {
         $count = $this->createCount();
